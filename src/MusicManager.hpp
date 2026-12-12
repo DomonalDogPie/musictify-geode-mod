@@ -20,6 +20,7 @@ public:
     int currentIndex() const { return m_index; }
     bool isPlaying() const { return m_playing; }
     std::string statusMessage() const { return m_status; }
+    void setStatus(std::string const& s) { m_status = s; }
 
     bool addTrack(std::filesystem::path const& path);
     void removeTrack(int index);
@@ -45,7 +46,6 @@ private:
     int m_index = 0;
     bool m_playing = false;
     std::string m_status;
-    // Keep our own channel separate from GD's music? We'll use FMODAudioEngine's system to play a sound.
     FMOD::Channel* m_channel = nullptr;
     FMOD::Sound* m_sound = nullptr;
 };
