@@ -627,15 +627,6 @@ void MusicPlayerPopup::onGuidelines(CCObject*) {
     scroll->m_contentLayer->addChild(rules);
     scroll->moveToTop();
 
-    auto closeMenu = CCMenu::create();
-    closeMenu->setPosition({0.f, 0.f});
-    popup->m_mainLayer->addChild(closeMenu);
-    auto closeSpr = ButtonSprite::create("OK", "bigFont.fnt", "GJ_button_01.png", 0.7f);
-    closeSpr->setScale(0.42f);
-    auto closeBtn = CCMenuItemSpriteExtra::create(closeSpr, popup, menu_selector(SimplePopup::onClose));
-    closeBtn->setPosition({cs.width / 2.f, 18.f});
-    closeMenu->addChild(closeBtn);
-
     popup->show();
 }
 
