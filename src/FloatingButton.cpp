@@ -38,6 +38,7 @@ bool FloatingMusicButton::init() {
 
     m_label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt"); // ♪
     m_label->setScale(0.78f);
+    m_label->setOpacity(215);
     m_label->setPosition({m_radius, m_radius + 1.f});
     this->addChild(m_label);
     m_customIconPath = Mod::get()->getSavedValue<std::string>("floating-icon-path", "");
@@ -183,7 +184,7 @@ void FloatingMusicButton::tick(float) {
         m_label->setVisible(true);
         if (!m_customIconPath.empty()) {
             m_customIcon = CCSprite::create(m_customIconPath.c_str());
-            if (m_customIcon) { m_customIcon->setPosition({m_radius, m_radius}); m_customIcon->setScale(std::min(1.f, 34.f / std::max(1.f, m_customIcon->getContentSize().width))); this->addChild(m_customIcon, 2); m_label->setVisible(false); }
+            if (m_customIcon) { m_customIcon->setPosition({m_radius, m_radius}); m_customIcon->setScale(std::min(1.f, 34.f / std::max(1.f, m_customIcon->getContentSize().width))); m_customIcon->setOpacity(175); this->addChild(m_customIcon, 2); m_label->setVisible(false); }
         }
     }
     // Keep visual in sync (playing state color)
