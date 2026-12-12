@@ -182,14 +182,21 @@ MusicPlayerPopup* MusicPlayerPopup::create() {
 
 static CCSize popupSizeForScreen() {
     auto win = CCDirector::get()->getWinSize();
-    // Match the wide, landscape player shown in the reference while staying
-    // within the visible screen on phones and portrait devices.
+    // Keep the primary player inset and within the viewport on every aspect ratio.
     float w = std::clamp(win.width - 36.f, 280.f, 1000.f);
     float h = std::clamp(win.height - 28.f, 240.f, 660.f);
-    if (win.width < win.height) {
-        w = std::min(w, win.width - 24.f);
-        h = std::min(h, win.height - 24.f);
-    }
+    w = std::min(w, std::max(1.f, win.width - 24.f));
+    h = std::min(h, std::max(1.f, win.height - 24.f));
+    return {w, h};
+}
+
+static CCSize popupSizeWithinScreen(float maxWidth, float maxHeight,
+                                    float minWidth, float minHeight) {
+    auto win = CCDirector::get()->getWinSize();
+    float w = std::clamp(win.width - 24.f, minWidth, maxWidth);
+    float h = std::clamp(win.height - 24.f, minHeight, maxHeight);
+    w = std::min(w, std::max(1.f, win.width - 24.f));
+    h = std::min(h, std::max(1.f, win.height - 24.f));
     return {w, h};
 }
 
@@ -597,10 +604,8 @@ void MusicPlayerPopup::onFiles(CCObject*) {
 }
 
 void MusicPlayerPopup::onAudioEffects(CCObject*) {
-    auto win = CCDirector::get()->getWinSize();
-    float pw = std::clamp(win.width - 30.f, 280.f, 430.f);
-    float ph = std::clamp(win.height - 30.f, 250.f, 330.f);
-    auto popup = SimplePopup::create(pw, ph, "Audio Effects");
+    auto popupSize = popupSizeWithinScreen(430.f, 330.f, 280.f, 250.f);
+    auto popup = SimplePopup::create(popupSize.width, popupSize.height, "Audio Effects");
     if (!popup) return;
     auto cs = popup->m_mainLayer->getContentSize();
     addThemeBackground(popup->m_mainLayer, cs);
@@ -667,10 +672,8 @@ void MusicPlayerPopup::onAudioEffects(CCObject*) {
 }
 
 void MusicPlayerPopup::onSearch(CCObject*) {
-    auto win = CCDirector::get()->getWinSize();
-    float pw = std::clamp(win.width - 30.f, 280.f, 420.f);
-    float ph = std::clamp(win.height - 30.f, 250.f, 310.f);
-    auto popup = SimplePopup::create(pw, ph, "Search Music");
+    auto popupSize = popupSizeWithinScreen(420.f, 310.f, 280.f, 250.f);
+    auto popup = SimplePopup::create(popupSize.width, popupSize.height, "Search Music");
     if (!popup) return;
 
     auto cs = popup->m_mainLayer->getContentSize();
@@ -774,10 +777,8 @@ void MusicPlayerPopup::onSearch(CCObject*) {
 }
 
 void MusicPlayerPopup::onSettings(CCObject*) {
-    auto win = CCDirector::get()->getWinSize();
-    float pw = std::clamp(win.width - 28.f, 280.f, 620.f);
-    float ph = std::clamp(win.height - 28.f, 270.f, 410.f);
-    auto popup = SimplePopup::create(pw, ph, "Personalize Musictify");
+    auto popupSize = popupSizeWithinScreen(620.f, 410.f, 280.f, 270.f);
+    auto popup = SimplePopup::create(popupSize.width, popupSize.height, "Personalize Musictify");
     if (!popup) return;
     auto cs = popup->m_mainLayer->getContentSize();
     addThemeBackground(popup->m_mainLayer, cs);
@@ -937,10 +938,8 @@ void MusicPlayerPopup::onUploadIcon(CCObject*) {
 }
 
 void MusicPlayerPopup::onDownload(CCObject*) {
-    auto win = CCDirector::get()->getWinSize();
-    float pw = std::clamp(win.width - 30.f, 280.f, 380.f);
-    float ph = std::clamp(win.height - 30.f, 230.f, 270.f);
-    auto popup = SimplePopup::create(pw, ph, "Search / Download Music");
+    auto popupSize = popupSizeWithinScreen(380.f, 270.f, 280.f, 230.f);
+    auto popup = SimplePopup::create(popupSize.width, popupSize.height, "Search / Download Music");
     if (!popup) return;
 
     auto cs = popup->m_mainLayer->getContentSize();
@@ -1070,12 +1069,12 @@ void MusicPlayerPopup::onGuidelines(CCObject*) {
         "chatFont.fnt"
     );
     rules->setAnchorPoint({0.5f, 1.f});
-    float textScale = cs.width < 500.f ? 0.34f : 0.42f;
+    float textScale = std::clamp(std::min(cs.width / 760.f, cs.height / 700.f), 0.28f, 0.42f);
     rules->setScale(textScale);
-    rules->setWidth((cs.width - 100.f) / rules->getScale());
+    rules->setWidth((cs.width - 56.f) / textScale);
     rules->setAlignment(kCCTextAlignmentLeft);
     rules->setColor(playerTextColor());
-    rules->setPosition({cs.width / 2.f, cs.height - 92.f});
+    rules->setPosition({cs.width / 2.f, cs.height - 82.f});
     popup->m_mainLayer->addChild(rules, 2);
 
     popup->show();
