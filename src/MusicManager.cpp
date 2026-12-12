@@ -130,20 +130,38 @@ bool MusicManager::addTrack(std::filesystem::path const& path) {
     return true;
 }
 
+void MusicManager::releaseAudio(bool resumeGameMusic) {
+    if (m_channel) {
+        m_channel->stop();
+        m_channel = nullptr;
+    }
+    if (m_sound) {
+        m_sound->release();
+        m_sound = nullptr;
+    }
+    m_baseFrequency = 0.f;
+    m_playing = false;
+
+    if (resumeGameMusic) {
+        auto* engine = FMODAudioEngine::sharedEngine();
+        if (engine) engine->resumeAllMusic();
+    }
+}
+
 void MusicManager::removeTrack(int index) {
     if (index < 0 || index >= static_cast<int>(m_tracks.size())) return;
     bool wasCurrent = (index == m_index);
+    if (wasCurrent) releaseAudio(true);
+
     m_tracks.erase(m_tracks.begin() + index);
     if (m_tracks.empty()) {
-        stop();
         m_index = 0;
-    } else {
-        if (wasCurrent) {
-            stop();
-            if (m_index >= static_cast<int>(m_tracks.size())) m_index = static_cast<int>(m_tracks.size()) - 1;
-        } else if (index < m_index) {
-            m_index -= 1;
+    } else if (wasCurrent) {
+        if (m_index >= static_cast<int>(m_tracks.size())) {
+            m_index = static_cast<int>(m_tracks.size()) - 1;
         }
+    } else if (index < m_index) {
+        m_index -= 1;
     }
     save();
 }
@@ -235,6 +253,11 @@ bool MusicManager::playIndex(int index) {
 
 void MusicManager::selectIndex(int index) {
     if (index < 0 || index >= static_cast<int>(m_tracks.size())) return;
+    if (index != m_index && (m_channel || m_sound)) {
+        // A paused channel belongs to the old selection; discard it so Play
+        // cannot accidentally resume a different song than the selected row.
+        releaseAudio(true);
+    }
     m_index = index;
     save();
     m_status = "Selected: " + m_tracks[m_index].name;
@@ -288,20 +311,26 @@ void MusicManager::togglePlayStop() {
 
 void MusicManager::next() {
     if (m_tracks.empty()) return;
+    bool wasPlaying = m_playing;
     m_index = (m_index + 1) % static_cast<int>(m_tracks.size());
     save();
-    if (m_playing) playFile(m_tracks[m_index].path);
-    else {
+    if (wasPlaying) {
+        playFile(m_tracks[m_index].path);
+    } else {
+        if (m_channel || m_sound) releaseAudio(true);
         m_status = "Selected: " + m_tracks[m_index].name;
     }
 }
 
 void MusicManager::prev() {
     if (m_tracks.empty()) return;
+    bool wasPlaying = m_playing;
     m_index = (m_index - 1 + static_cast<int>(m_tracks.size())) % static_cast<int>(m_tracks.size());
     save();
-    if (m_playing) playFile(m_tracks[m_index].path);
-    else {
+    if (wasPlaying) {
+        playFile(m_tracks[m_index].path);
+    } else {
+        if (m_channel || m_sound) releaseAudio(true);
         m_status = "Selected: " + m_tracks[m_index].name;
     }
 }
