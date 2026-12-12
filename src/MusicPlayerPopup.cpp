@@ -192,12 +192,19 @@ bool MusicPlayerPopup::init() {
 
     float scrollW = contentW - 8.f;
     float scrollH = std::max(42.f, listH - 24.f);
-    m_scroll = geode::ScrollLayer::create({scrollW, scrollH});
+    // Vertical playlist scrolling: allow touch-drag, wheel, and clip all rows
+    // to the playlist viewport. The scroll layer remains fixed inside the panel.
+    m_scroll = geode::ScrollLayer::create({scrollW, scrollH}, true, true);
     m_scroll->setPosition({left + 4.f, listBottom + 4.f});
+    m_scroll->enableScrollWheel(true);
+    m_scroll->enableTouchClipping(true);
+    m_scroll->setStealingTouches(true);
+    m_scroll->setCancelTouchLimit(8.f);
     m_mainLayer->addChild(m_scroll);
 
     m_listMenu = CCMenu::create();
-    m_listMenu->setPosition({0, 0});
+    m_listMenu->setAnchorPoint({0.f, 0.f});
+    m_listMenu->setPosition({0.f, 0.f});
     m_listMenu->setContentSize({scrollW, scrollH});
     m_scroll->m_contentLayer->addChild(m_listMenu);
 
