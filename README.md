@@ -1,13 +1,13 @@
-# Musictify (v3.4.2)
+# Musictify (v0.0.0)
 
 Musictify is a customizable music-player mod for **Geometry Dash**, built for the **Geode** mod loader. It lets you import local audio files, organize a playlist, and control playback from an in-game popup and floating music button.
 
 ## Mod information
 
-- **Mod name:** Musictify (v3.4.2)
+- **Mod name:** Musictify (v0.0.0)
 - **Mod ID:** `dominaldogpie.musictify`
 - **Developer:** DominalDogPie
-- **Current version:** `v3.4.2`
+- **Current version:** `v0.0.0`
 - **Geometry Dash target:** 2.2091
 - **Geode SDK target:** 6.0.0
 
