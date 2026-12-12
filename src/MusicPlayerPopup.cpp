@@ -46,6 +46,21 @@ static std::string toLowerStr(std::string s) {
     return s;
 }
 
+class SimplePopup : public geode::Popup {
+protected:
+    bool init(float w, float h, std::string const& title) {
+        if (!Popup::init(w, h)) return false;
+        this->setTitle(title);
+        return true;
+    }
+public:
+    static SimplePopup* create(float w, float h, std::string const& title) {
+        auto ret = new SimplePopup();
+        if (ret && ret->init(w, h, title)) { ret->autorelease(); return ret; }
+        CC_SAFE_DELETE(ret); return nullptr;
+    }
+};
+
 static int musictifyTheme() {
     return std::clamp(Mod::get()->getSavedValue<int>("player-theme", 0), 0, 1);
 }
