@@ -1,6 +1,9 @@
 #include "MusicManager.hpp"
 #include <Geode/utils/file.hpp>
 #include <algorithm>
+#include <ctime>
+#include <algorithm>
+#include <fmt/format.h>
 
 using namespace geode::prelude;
 
@@ -27,6 +30,7 @@ void MusicManager::load() {
     auto root = parsed.unwrap();
     if (!root.isObject()) return;
 
+    bool needsSave = false;
     if (root.contains("tracks") && root["tracks"].isArray()) {
         auto arrOpt = root["tracks"].asArray();
         if (arrOpt.isOk()) {
@@ -41,17 +45,35 @@ void MusicManager::load() {
                     auto n = t["name"].asString();
                     if (n.isOk()) ti.name = n.unwrap();
                 }
+                if (t.contains("addedAt")) {
+                    auto added = t["addedAt"].asInt();
+                    if (added.isOk()) ti.addedAt = added.unwrap();
+                }
                 if (ti.path.empty()) continue;
                 if (ti.name.empty()) ti.name = std::filesystem::path(ti.path).filename().string();
+                if (ti.addedAt <= 0) {
+                    // Older playlists had no import timestamp; preserve them with a migration timestamp.
+                    ti.addedAt = static_cast<std::int64_t>(std::time(nullptr));
+                    needsSave = true;
+                }
                 m_tracks.push_back(ti);
             }
         }
+    }
+    // Keep the newest 100 entries if an older playlist exceeds the cap.
+    size_t removedCount = 0;
+    if (m_tracks.size() > 100) {
+        removedCount = m_tracks.size() - 100;
+        m_tracks.erase(m_tracks.begin(), m_tracks.begin() + static_cast<std::ptrdiff_t>(removedCount));
+        needsSave = true;
     }
     if (root.contains("index")) {
         auto idx = root["index"].asInt();
         if (idx.isOk()) m_index = static_cast<int>(idx.unwrap());
     }
+    if (removedCount > 0) m_index = std::max(0, m_index - static_cast<int>(removedCount));
     ensureIndex();
+    if (needsSave) save();
 }
 
 void MusicManager::save() {
@@ -61,6 +83,7 @@ void MusicManager::save() {
         auto o = matjson::makeObject({});
         o["path"] = t.path;
         o["name"] = t.name;
+        o["addedAt"] = t.addedAt;
         arr.push(o);
     }
     root["tracks"] = arr;
@@ -98,6 +121,7 @@ bool MusicManager::addTrack(std::filesystem::path const& path) {
     }
     TrackInfo ti;
     ti.path = ps;
+    ti.addedAt = static_cast<std::int64_t>(std::time(nullptr));
     if (ps.empty()) ti.name = displayNameFor(path);
     else ti.name = displayNameFor(std::filesystem::path(ps));
     m_tracks.push_back(ti);
@@ -178,6 +202,11 @@ bool MusicManager::playFile(std::string const& path) {
 
     m_sound = sound;
     m_channel = channel;
+    float baseFrequency = 0.f;
+    if (channel->getFrequency(&baseFrequency) == FMOD_OK && baseFrequency > 0.f) m_baseFrequency = baseFrequency;
+    else m_baseFrequency = 48000.f;
+    channel->setFrequency(m_baseFrequency * m_speed);
+    channel->setVolume(m_volume);
     m_playing = true;
     auto name = std::filesystem::path(path).filename().string();
     m_status = "Playing: " + name;
@@ -260,8 +289,27 @@ void MusicManager::prev() {
     }
 }
 
+void MusicManager::setPlaybackSpeed(float multiplier) {
+    m_speed = std::clamp(multiplier, 0.f, 2.f);
+    if (!m_channel) return;
+    if (m_speed <= 0.001f) {
+        m_channel->setPaused(true);
+        m_status = "Playback speed: 0.0x (paused)";
+        return;
+    }
+    if (m_baseFrequency > 0.f) m_channel->setFrequency(m_baseFrequency * m_speed);
+    if (m_playing) m_channel->setPaused(false);
+    m_status = fmt::format("Playback speed: {:.1f}x", m_speed);
+}
+
+void MusicManager::setVolume(float volume) {
+    m_volume = std::clamp(volume, 0.f, 1.f);
+    if (m_channel) m_channel->setVolume(m_volume);
+    m_status = fmt::format("Volume: {}%", static_cast<int>(m_volume * 100.f + 0.5f));
+}
+
 void MusicManager::enforcePlaying() {
-    if (!m_playing) return;
+    if (!m_playing || m_speed <= 0.001f) return;
     auto* engine = FMODAudioEngine::sharedEngine();
     if (engine) {
         engine->pauseAllMusic(true);
