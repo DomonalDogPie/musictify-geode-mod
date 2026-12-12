@@ -2,6 +2,8 @@
 #include <Geode/utils/file.hpp>
 #include <algorithm>
 #include <ctime>
+#include <algorithm>
+#include <fmt/format.h>
 
 using namespace geode::prelude;
 
@@ -200,6 +202,11 @@ bool MusicManager::playFile(std::string const& path) {
 
     m_sound = sound;
     m_channel = channel;
+    float baseFrequency = 0.f;
+    if (channel->getFrequency(&baseFrequency) == FMOD_OK && baseFrequency > 0.f) m_baseFrequency = baseFrequency;
+    else m_baseFrequency = 48000.f;
+    channel->setFrequency(m_baseFrequency * m_speed);
+    channel->setVolume(m_volume);
     m_playing = true;
     auto name = std::filesystem::path(path).filename().string();
     m_status = "Playing: " + name;
@@ -280,6 +287,25 @@ void MusicManager::prev() {
     else {
         m_status = "Selected: " + m_tracks[m_index].name;
     }
+}
+
+void MusicManager::setPlaybackSpeed(float multiplier) {
+    m_speed = std::clamp(multiplier, 0.f, 2.f);
+    if (!m_channel) return;
+    if (m_speed <= 0.001f) {
+        m_channel->setPaused(true);
+        m_status = "Playback speed: 0.0x (paused)";
+        return;
+    }
+    if (m_baseFrequency > 0.f) m_channel->setFrequency(m_baseFrequency * m_speed);
+    if (m_playing) m_channel->setPaused(false);
+    m_status = fmt::format("Playback speed: {:.1f}x", m_speed);
+}
+
+void MusicManager::setVolume(float volume) {
+    m_volume = std::clamp(volume, 0.f, 1.f);
+    if (m_channel) m_channel->setVolume(m_volume);
+    m_status = fmt::format("Volume: {}%", static_cast<int>(m_volume * 100.f + 0.5f));
 }
 
 void MusicManager::enforcePlaying() {
