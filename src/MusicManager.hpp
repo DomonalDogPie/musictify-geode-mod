@@ -35,6 +35,10 @@ public:
     void next();
     void prev();
     void enforcePlaying(); // keep GD music paused while custom track is active
+    void setPlaybackSpeed(float multiplier);
+    void setVolume(float volume);
+    float playbackSpeed() const { return m_speed; }
+    float volume() const { return m_volume; }
 
     std::optional<TrackInfo> currentTrack() const;
 
@@ -50,4 +54,7 @@ private:
     std::string m_status;
     FMOD::Channel* m_channel = nullptr;
     FMOD::Sound* m_sound = nullptr;
+    float m_baseFrequency = 0.f;
+    float m_speed = 1.f;
+    float m_volume = 1.f;
 };
