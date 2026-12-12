@@ -284,7 +284,7 @@ void MusicPlayerPopup::refreshNowPlaying() {
 
     if (cur) {
         m_nowLabel->setString(fmt::format("{}", cur->name).c_str());
-        m_nowLabel->limitLabelWidth(contentW * 0.42f, 0.34f, 0.1f);
+        m_nowLabel->limitLabelWidth(contentW - 28.f, 0.34f, 0.1f);
         m_subLabel->setString(mgr.isPlaying() ? "Now playing" : "Paused / selected");
         m_subLabel->setColor(mgr.isPlaying() ? playerAccentColor() : ccColor3B{160, 160, 160});
     } else {
@@ -292,12 +292,12 @@ void MusicPlayerPopup::refreshNowPlaying() {
         m_subLabel->setString("Import with Files or Search/DL");
         m_subLabel->setColor({160, 160, 160});
     }
-    m_subLabel->limitLabelWidth(contentW * 0.42f, 0.34f, 0.1f);
+    m_subLabel->limitLabelWidth(contentW - 28.f, 0.34f, 0.1f);
 
     auto status = mgr.statusMessage();
     if (status.empty()) status = "Ready";
     m_statusLabel->setString(status.c_str());
-    m_statusLabel->limitLabelWidth(contentW * 0.42f, 0.32f, 0.1f);
+    m_statusLabel->limitLabelWidth(contentW - 28.f, 0.32f, 0.1f);
 
 }
 
