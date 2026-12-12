@@ -351,7 +351,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         rows.push_back({i, tracks[i]});
     }
 
-    float rowH = 28.f;
+    float rowH = 40.f;
     float width = m_scroll->getContentSize().width;
     float viewH = m_scroll->getContentSize().height;
     float totalH = std::max(viewH, rowH * std::max<size_t>(rows.size(), 1));
@@ -391,7 +391,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         num->setColor(isCurrent ? playerAccentColor() : (musictifyTheme() == 1 ? ccColor3B{130, 130, 135} : ccColor3B{120, 120, 120}));
         m_listMenu->addChild(num);
 
-        float rightReserved = 54.f; // space for track info and remove
+        float rightReserved = 68.f; // space for track info and remove
         float nameMaxW = std::max(60.f, width - 34.f - rightReserved);
         std::string name = t.name;
         // manual trim guard for very small widths
@@ -415,17 +415,17 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
 
         // info button
         auto qSpr = ButtonSprite::create("?", "bigFont.fnt", "GJ_button_04.png", 0.6f);
-        qSpr->setScale(0.32f);
+        qSpr->setScale(0.46f);
         auto qBtn = CCMenuItemSpriteExtra::create(qSpr, this, menu_selector(MusicPlayerPopup::onTrackInfo));
-        qBtn->setPosition({width - 36.f, y});
+        qBtn->setPosition({width - 44.f, y});
         qBtn->setTag(idx);
         m_listMenu->addChild(qBtn);
 
         // remove button
         auto xSpr = ButtonSprite::create("X", "bigFont.fnt", "GJ_button_06.png", 0.6f);
-        xSpr->setScale(0.32f);
+        xSpr->setScale(0.46f);
         auto xBtn = CCMenuItemSpriteExtra::create(xSpr, this, menu_selector(MusicPlayerPopup::onRemoveTrack));
-        xBtn->setPosition({width - 14.f, y});
+        xBtn->setPosition({width - 17.f, y});
         xBtn->setTag(idx);
         m_listMenu->addChild(xBtn);
     }
