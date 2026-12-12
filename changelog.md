@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.2.0
+- Expanded GitHub Actions builds to Windows x86-64, macOS, iOS, and both Android architectures.
+- Combined successful platform packages into one workflow artifact.
+- Documented Linux as a non-native/Proton-Wine compatibility path because the configured Geode build targets do not include native Linux.
+
+
 ## v2.1.2
 - Fixed two malformed escaped newline sequences in MusicPlayerPopup.cpp that stopped Android compilation.
 
