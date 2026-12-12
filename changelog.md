@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.0.1
+- Improved mobile/small-screen layout so text and controls fit better.
+- Popup scales to different device screen sizes and aspect ratios.
+- Floating button stays on-screen across device sizes.
+
 ## v1.1.1
 - Updated target versions for Android Geometry Dash 2.2091 (Geode 4.10.0).
 - Added GitHub Actions workflow to build Android `.geode` packages.
