@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.3.0
+- Simplified the main Musictify player toolbar into the requested order: Stop, Play, Up, Down, Files, information, and Settings; the popup close X remains in the title-bar corner.
+- Removed the separate lower transport row to reduce clutter while retaining the playlist and now-playing information.
+
+
 ## v2.2.0
 - Expanded GitHub Actions builds to Windows x86-64, macOS, iOS, and both Android architectures.
 - Combined successful platform packages into one workflow artifact.
