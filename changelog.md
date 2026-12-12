@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.3.2
+- Fixed the playlist layout build error caused by referencing an undeclared search-position variable; the playlist now positions itself relative to the toolbar.
+
 ## v2.3.1
 - Added persistent import timestamps to playlist entries and display them in the playlist and Track Info.
 - Reordered the playlist display newest-first, numbered 1 (newest) through 100 (oldest).
