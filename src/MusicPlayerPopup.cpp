@@ -137,6 +137,7 @@ bool MusicPlayerPopup::init() {
     if (!Popup::init(ps.width, ps.height)) return false;
     this->setTitle("Musictify");
     if (m_title) m_title->setVisible(false);
+    if (m_closeBtn) m_closeBtn->setVisible(false);
 
     auto& mgr = MusicManager::get();
     mgr.load();
@@ -799,8 +800,16 @@ void MusicPlayerPopup::onSettings(CCObject*) {
     auto uploadBtn = CCMenuItemExt::createSpriteExtra(uploadSpr, [self](auto) {
         if (self) self->onUploadIcon(nullptr);
     });
-    uploadBtn->setPosition({cs.width / 2.f, 19.f});
+    uploadBtn->setPosition({cs.width * 0.70f, 19.f});
     menu->addChild(uploadBtn);
+
+    auto effectsSpr = ButtonSprite::create("Audio FX", "bigFont.fnt", "GJ_button_01.png", 0.72f);
+    effectsSpr->setScale(std::clamp(cs.width / 950.f, 0.32f, 0.44f));
+    auto effectsBtn = CCMenuItemExt::createSpriteExtra(effectsSpr, [self](auto) {
+        if (self) self->onAudioEffects(nullptr);
+    });
+    effectsBtn->setPosition({cs.width * 0.28f, 19.f});
+    menu->addChild(effectsBtn);
 
     popup->show();
 }
