@@ -6,6 +6,7 @@ on:
     branches:
       - "main"
       - "master"
+      - "ui/floating-player-guidelines"
 
 jobs:
   build:
