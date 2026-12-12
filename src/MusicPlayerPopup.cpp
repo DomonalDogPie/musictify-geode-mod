@@ -13,6 +13,7 @@
 #include <cctype>
 #include <fstream>
 #include <cstdio>
+#include <cstring>
 
 using namespace geode::prelude;
 
@@ -500,8 +501,8 @@ void MusicPlayerPopup::onSearch(CCObject*) {
 
     auto cs = popup->m_mainLayer->getContentSize();
     auto info = CCLabelBMFont::create(
-        "Search by song name, or paste a direct audio-file URL.\\n"
-        "Only audio files you own or are allowed to download can be imported.\\n"
+        "Search by song name, or paste a direct audio-file URL.\n"
+        "Only audio files you own or are allowed to download can be imported.\n"
         "Video/streaming-page URLs cannot be converted by Musictify.",
         "chatFont.fnt"
     );
