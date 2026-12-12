@@ -33,7 +33,7 @@ protected:
     cocos2d::CCLabelBMFont* m_subLabel = nullptr;
     cocos2d::CCMenu* m_listMenu = nullptr;
     cocos2d::CCMenu* m_actionsMenu = nullptr;
-    cocos2d::CCMenuItemSpriteExtra* m_playButton = nullptr;
+    CCMenuItemSpriteExtra* m_playButton = nullptr;
     cocos2d::CCPoint m_playButtonPosition;
     float m_playButtonScale = 0.4f;
     geode::ScrollLayer* m_scroll = nullptr;
