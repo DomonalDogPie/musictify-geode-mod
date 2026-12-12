@@ -15,9 +15,9 @@
 #include <cstdio>
 
 // Appearance presets are persisted per user and applied whenever the player opens.
-struct MusictifyPalette { ccColor4B bg, accent, panel, list, rowA, rowB; };
+struct MusictifyPalette { cocos2d::ccColor4B bg, accent, panel, list, rowA, rowB; };
 static MusictifyPalette getMusictifyPalette() {
-    int theme = Mod::get()->getSavedValue<int>("appearance-theme", 0);
+    int theme = geode::Mod::get()->getSavedValue<int>("appearance-theme", 0);
     switch ((theme % 4 + 4) % 4) {
         case 1: return {{12, 24, 42, 245}, {30, 144, 255, 255}, {20, 42, 66, 255}, {9, 20, 34, 255}, {22, 39, 58, 255}, {15, 30, 47, 255}}; // YouTube-style blue
         case 2: return {{25, 18, 30, 245}, {250, 70, 95, 255}, {48, 29, 43, 255}, {20, 13, 24, 255}, {43, 26, 39, 255}, {33, 20, 31, 255}}; // Apple-style rose
@@ -213,7 +213,6 @@ bool MusicPlayerPopup::init() {
     m_statusLabel->setAnchorPoint({0.f, 0.5f});
     m_statusLabel->setScale(0.32f);
     m_statusLabel->setPosition({left + 10.f, pad + 14.f});
-    auto palette = getMusictifyPalette();
     m_statusLabel->setColor({palette.accent.r, palette.accent.g, palette.accent.b});
     m_statusLabel->limitLabelWidth(contentW - 150.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_statusLabel);
@@ -313,6 +312,8 @@ void MusicPlayerPopup::refreshNowPlaying() {
     auto status = mgr.statusMessage();
     if (status.empty()) status = "Ready";
     m_statusLabel->setString(status.c_str());
+    auto palette = getMusictifyPalette();
+    m_statusLabel->setColor({palette.accent.r, palette.accent.g, palette.accent.b});
     m_statusLabel->limitLabelWidth(contentW - 150.f, 0.32f, 0.1f);
 
     if (m_playStopBtn) {
