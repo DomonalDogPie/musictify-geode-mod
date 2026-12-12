@@ -157,60 +157,74 @@ bool MusicPlayerPopup::init() {
     accent->setPosition({pad, pad});
     m_mainLayer->addChild(accent, 0);
 
-    // Header
+    // Compact header: exit on the left, file import and search on the right.
+    auto topMenu = CCMenu::create();
+    topMenu->setPosition({0, 0});
+    m_mainLayer->addChild(topMenu);
+
+    auto exitSpr = ButtonSprite::create("X", "bigFont.fnt", "GJ_button_06.png", 0.72f);
+    exitSpr->setScale(0.42f);
+    auto exitBtn = CCMenuItemSpriteExtra::create(exitSpr, this, menu_selector(MusicPlayerPopup::onClose));
+    exitBtn->setPosition({left + 18.f, cs.height - 27.f});
+    topMenu->addChild(exitBtn);
+
     auto title = CCLabelBMFont::create("Musictify", "goldFont.fnt");
     title->setAnchorPoint({0.f, 0.5f});
-    title->setScale(0.82f);
-    title->setPosition({left + 10.f, cs.height - 46.f});
+    title->setScale(0.70f);
+    title->setPosition({left + 42.f, cs.height - 27.f});
     title->setColor(playerAccentColor());
+    title->limitLabelWidth(contentW * 0.38f, 0.70f, 0.1f);
     m_mainLayer->addChild(title);
 
-    auto by = CCLabelBMFont::create("by DominalDogPie | Made by AI", "chatFont.fnt");
+    auto by = CCLabelBMFont::create("Music player", "chatFont.fnt");
     by->setAnchorPoint({0.f, 0.5f});
-    by->setScale(0.40f);
-    by->setPosition({left + 10.f, cs.height - 68.f});
+    by->setScale(0.32f);
+    by->setPosition({left + 43.f, cs.height - 48.f});
     by->setColor(playerMutedColor());
-    by->limitLabelWidth(contentW - 70.f, 0.38f, 0.1f);
+    by->limitLabelWidth(contentW * 0.38f, 0.32f, 0.1f);
     m_mainLayer->addChild(by);
 
-    // Keep the header uncluttered like the reference popup.
+    float topButtonScale = std::clamp(contentW / 760.f, 0.30f, 0.42f);
+    auto filesSpr = ButtonSprite::create("Files", "bigFont.fnt", "GJ_button_05.png", 0.72f);
+    filesSpr->setScale(topButtonScale);
+    auto filesBtn = CCMenuItemSpriteExtra::create(filesSpr, this, menu_selector(MusicPlayerPopup::onFiles));
+    filesBtn->setPosition({right - 43.f, cs.height - 27.f});
+    topMenu->addChild(filesBtn);
 
-    // Responsive toolbar: eight evenly spaced controls with readable labels.
+    auto searchSpr = ButtonSprite::create("Search", "bigFont.fnt", "GJ_button_04.png", 0.72f);
+    searchSpr->setScale(topButtonScale);
+    auto searchBtn = CCMenuItemSpriteExtra::create(searchSpr, this, menu_selector(MusicPlayerPopup::onSearch));
+    searchBtn->setPosition({right - 112.f, cs.height - 27.f});
+    topMenu->addChild(searchBtn);
+
+    // Main transport/settings row.
     float toolbarY = cs.height - 82.f;
-    auto actionsMenu = CCMenu::create();
-    actionsMenu->setPosition({0, 0});
-    m_mainLayer->addChild(actionsMenu);
+    m_actionsMenu = CCMenu::create();
+    m_actionsMenu->setPosition({0, 0});
+    m_mainLayer->addChild(m_actionsMenu);
 
-    float toolbarGap = contentW / 8.f;
+    float toolbarGap = contentW / 5.f;
     float toolbarStart = left + toolbarGap * 0.5f;
-    float toolbarScale = std::clamp(toolbarGap / 118.f, 0.28f, 0.48f);
+    m_playButtonPosition = {toolbarStart, toolbarY};
+    m_playButtonScale = std::clamp(toolbarGap / 118.f, 0.30f, 0.46f);
     auto addToolbarButton = [&](char const* label, SEL_MenuHandler sel, int index, char const* bg) {
         auto spr = ButtonSprite::create(label, "bigFont.fnt", bg, 0.72f);
-        spr->setScale(toolbarScale);
+        spr->setScale(m_playButtonScale);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
         btn->setPosition({toolbarStart + toolbarGap * index, toolbarY});
-        actionsMenu->addChild(btn);
+        m_actionsMenu->addChild(btn);
         return btn;
     };
-    addToolbarButton("Play", menu_selector(MusicPlayerPopup::onPlay), 0, "GJ_button_01.png");
-    addToolbarButton("Prev", menu_selector(MusicPlayerPopup::onPrev), 1, "GJ_button_04.png");
-    addToolbarButton("Next", menu_selector(MusicPlayerPopup::onNext), 2, "GJ_button_04.png");
-    addToolbarButton("Files", menu_selector(MusicPlayerPopup::onFiles), 3, "GJ_button_05.png");
-    addToolbarButton("Search", menu_selector(MusicPlayerPopup::onSearch), 4, "GJ_button_05.png");
+    auto playSpr = ButtonSprite::create("Play", "bigFont.fnt", "GJ_button_01.png", 0.72f);
+    playSpr->setScale(m_playButtonScale);
+    m_playButton = CCMenuItemSpriteExtra::create(playSpr, this, menu_selector(MusicPlayerPopup::onPlay));
+    m_playButton->setPosition(m_playButtonPosition);
+    m_actionsMenu->addChild(m_playButton);
 
-    auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
-    if (infoSpr) {
-        infoSpr->setScale(toolbarScale * 1.35f);
-        auto infoBtn = CCMenuItemSpriteExtra::create(infoSpr, this, menu_selector(MusicPlayerPopup::onGuidelines));
-        infoBtn->setPosition({toolbarStart + toolbarGap * 5.f, toolbarY});
-        actionsMenu->addChild(infoBtn);
-        auto ex = CCLabelBMFont::create("!", "bigFont.fnt");
-        ex->setScale(0.38f);
-        ex->setPosition({infoSpr->getContentSize().width / 2.f, infoSpr->getContentSize().height / 2.f + 1.f});
-        infoSpr->addChild(ex);
-    }
-    addToolbarButton("Audio FX", menu_selector(MusicPlayerPopup::onAudioEffects), 6, "GJ_button_05.png");
-    addToolbarButton("Settings", menu_selector(MusicPlayerPopup::onSettings), 7, "GJ_button_04.png");
+    addToolbarButton("Up", menu_selector(MusicPlayerPopup::onPrev), 1, "GJ_button_04.png");
+    addToolbarButton("Down", menu_selector(MusicPlayerPopup::onNext), 2, "GJ_button_04.png");
+    addToolbarButton("Settings", menu_selector(MusicPlayerPopup::onSettings), 3, "GJ_button_05.png");
+    addToolbarButton("!", menu_selector(MusicPlayerPopup::onGuidelines), 4, "GJ_button_04.png");
 
     // Adaptive layout: never force a minimum playlist height that overlaps the player panel.
     float bottomH = std::clamp(cs.height * 0.18f, 70.f, 118.f);
@@ -292,6 +306,19 @@ void MusicPlayerPopup::refreshControls() {
 
 void MusicPlayerPopup::refreshNowPlaying() {
     auto& mgr = MusicManager::get();
+    if (m_actionsMenu) {
+        if (m_playButton) {
+            m_actionsMenu->removeChild(m_playButton, true);
+            m_playButton = nullptr;
+        }
+        bool playing = mgr.isPlaying();
+        auto playSpr = ButtonSprite::create(playing ? "Stop" : "Play", "bigFont.fnt",
+            playing ? "GJ_button_06.png" : "GJ_button_01.png", 0.72f);
+        playSpr->setScale(m_playButtonScale);
+        m_playButton = CCMenuItemSpriteExtra::create(playSpr, this, menu_selector(MusicPlayerPopup::onPlay));
+        m_playButton->setPosition(m_playButtonPosition);
+        m_actionsMenu->addChild(m_playButton);
+    }
     auto cur = mgr.currentTrack();
     auto cs = m_mainLayer->getContentSize();
     float contentW = cs.width - 32.f;
@@ -369,15 +396,21 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
 
         bool isCurrent = (mgr.currentIndex() == idx);
 
-        // Plain library rows: no rank/leaderboard numbers or competitive styling.
+        // Number tracks 1-100 in newest-first display order (1 is newest).
+        auto numberLabel = CCLabelBMFont::create(fmt::format("{}.", static_cast<int>(r) + 1).c_str(), "bigFont.fnt");
+        numberLabel->setAnchorPoint({0.f, 0.5f});
+        numberLabel->setScale(0.28f);
+        numberLabel->setPosition({7.f, y});
+        numberLabel->setColor(playerMutedColor());
+        m_listMenu->addChild(numberLabel);
+
         float rightReserved = 68.f; // space for track info and remove
-        float nameMaxW = std::max(60.f, width - 18.f - rightReserved);
+        float nameMaxW = std::max(52.f, width - 48.f - rightReserved);
         std::string name = t.name;
-        // manual trim guard for very small widths
         auto nameLabel = CCLabelBMFont::create(name.c_str(), "bigFont.fnt");
         nameLabel->setAnchorPoint({0.f, 0.5f});
         nameLabel->setScale(0.30f);
-        nameLabel->setPosition({12.f, y + 7.f});
+        nameLabel->setPosition({30.f, y + 7.f});
         nameLabel->limitLabelWidth(nameMaxW, 0.30f, 0.1f);
         nameLabel->setColor(isCurrent ? playerAccentColor() : playerTextColor());
         m_listMenu->addChild(nameLabel);
@@ -385,18 +418,17 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         auto addedLabel = CCLabelBMFont::create(addedAtString(t.addedAt).c_str(), "chatFont.fnt");
         addedLabel->setAnchorPoint({0.f, 0.5f});
         addedLabel->setScale(0.25f);
-        addedLabel->setPosition({12.f, y - 9.f});
+        addedLabel->setPosition({30.f, y - 9.f});
         addedLabel->setColor(playerMutedColor());
         addedLabel->limitLabelWidth(nameMaxW, 0.25f, 0.1f);
         m_listMenu->addChild(addedLabel);
 
-        // clickable area to play
         auto hit = CCMenuItemSpriteExtra::create(
             CCLayerColor::create({0,0,0,0}, nameMaxW + 28.f, rowH - 2.f),
             this,
             menu_selector(MusicPlayerPopup::onPlayTrack)
         );
-        hit->setPosition({(nameMaxW + 28.f) / 2.f + 2.f, y});
+        hit->setPosition({(nameMaxW + 28.f) / 2.f + 18.f, y});
         hit->setTag(idx);
         m_listMenu->addChild(hit);
 
