@@ -378,7 +378,7 @@ void MusicPlayerPopup::onFiles(CCObject*) {
     options.filters.push_back(filter);
 
     Ref<MusicPlayerPopup> self = this;
-    async::spawn(file::pick(file::PickMode::OpenFile, options), [self](Result<std::optional<std::filesystem::path>> result) {
+    async::spawn(file::pick(file::PickMode::OpenFile, options), [self](file::PickResult result) {
         if (!self) return;
         if (result.isOk()) {
             auto opt = result.unwrap();
@@ -395,8 +395,9 @@ void MusicPlayerPopup::onFiles(CCObject*) {
             self->refreshControls();
         } else {
             auto err = result.unwrapErr();
-            if (!err.empty() && err != "Cancelled" && err != "cancelled") {
-                FLAlertLayer::create("Musictify", fmt::format("Could not open file:\n{}", err).c_str(), "OK")->show();
+            auto errStr = fmt::format("{}", err);
+            if (!errStr.empty() && errStr != "Cancelled" && errStr != "cancelled") {
+                FLAlertLayer::create("Musictify", fmt::format("Could not open file:\n{}", errStr).c_str(), "OK")->show();
             }
         }
     });
