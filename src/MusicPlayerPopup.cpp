@@ -115,7 +115,7 @@ bool MusicPlayerPopup::init() {
 
     // Search row
     float searchY = cs.height - 64.f;
-    float searchW = std::max(120.f, contentW * 0.48f);
+    float searchW = std::clamp(contentW * 0.42f, 92.f, 160.f);
     auto searchBg = CCLayerColor::create({40, 40, 40, 255}, searchW, 22.f);
     searchBg->setPosition({left + 6.f, searchY - 11.f});
     m_mainLayer->addChild(searchBg);
@@ -142,17 +142,11 @@ bool MusicPlayerPopup::init() {
         return btn;
     };
 
-    float btnX = left + 6.f + searchW + 10.f;
-    float rightBtnEdge = right - 28.f;
-    float filesX = btnX + 28.f;
-    float dlX = std::min(rightBtnEdge - 8.f, filesX + 72.f);
-    // if narrow, stack a bit tighter
-    if (cs.width < 360.f) {
-        filesX = btnX + 22.f;
-        dlX = std::min(rightBtnEdge - 2.f, filesX + 60.f);
-    }
-    mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 360.f ? 0.34f : 0.40f);
-    mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
+    float btnX = left + 6.f + searchW + 8.f;
+    float filesX = btnX + 22.f;
+    float dlX = std::min(filesX + 58.f, right - 28.f);
+    mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 340.f ? 0.32f : 0.38f);
+    mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 340.f ? 0.29f : 0.35f);
 
     // Guidelines "!" icon
     auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
@@ -210,7 +204,7 @@ bool MusicPlayerPopup::init() {
         auto spr = ButtonSprite::create(text, "bigFont.fnt", bg, 0.7f);
         spr->setScale(scale);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
-        btn->setPosition({x, pad + 32.f});
+        btn->setPosition({x, pad + 38.f});
         controls->addChild(btn);
         return btn;
     };
