@@ -206,7 +206,7 @@ bool MusicPlayerPopup::init() {
 
     float toolbarGap = contentW / 5.f;
     float toolbarStart = left + toolbarGap * 0.5f;
-    m_playButtonPosition = {toolbarStart, toolbarY};
+    m_playButtonPosition = CCPoint{toolbarStart, toolbarY};
     m_playButtonScale = std::clamp(toolbarGap / 118.f, 0.30f, 0.46f);
     auto addToolbarButton = [&](char const* label, SEL_MenuHandler sel, int index, char const* bg) {
         auto spr = ButtonSprite::create(label, "bigFont.fnt", bg, 0.72f);
@@ -759,7 +759,7 @@ void MusicPlayerPopup::onSettings(CCObject*) {
         card->setPosition({x - cardW * 0.5f, cardY - cardH * 0.5f});
         popup->m_mainLayer->addChild(card, 0);
 
-        auto cover = CCLayerColor::create(theme.accent, cardW - 22.f, cardH * 0.40f);
+        auto cover = CCLayerColor::create(ccColor4B{theme.accent.r, theme.accent.g, theme.accent.b, 255}, cardW - 22.f, cardH * 0.40f);
         cover->setPosition({11.f, cardH * 0.49f});
         card->addChild(cover);
 
