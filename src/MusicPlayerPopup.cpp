@@ -148,13 +148,53 @@ bool MusicPlayerPopup::init() {
     float right = cs.width - pad - 8.f;
     float contentW = right - left;
 
-    // Warm brown/orange frame from the supplied Geometry Dash reference.
-    auto panel = CCLayerColor::create(playerPanelColor(), cs.width - pad * 2.f, cs.height - pad * 2.f);
+    // Theme-specific gradient background contained entirely inside the Musictify panel.
+    ccColor4B gradientTop;
+    ccColor4B gradientBottom;
+    if (musictifyTheme() == 1) {
+        gradientTop = {255, 250, 252, 255};
+        gradientBottom = {239, 231, 238, 255};
+    } else if (musictifyTheme() == 2) {
+        gradientTop = {39, 12, 18, 255};
+        gradientBottom = {10, 10, 13, 255};
+    } else {
+        gradientTop = {17, 48, 34, 255};
+        gradientBottom = {9, 17, 15, 255};
+    }
+
+    auto panel = CCLayerGradient::create(gradientTop, gradientBottom, {0.f, -1.f});
+    panel->setContentSize({cs.width - pad * 2.f, cs.height - pad * 2.f});
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
 
-    auto accent = CCLayerColor::create(ccColor4B{playerAccentColor().r, playerAccentColor().g, playerAccentColor().b, 255}, 7.f, cs.height - pad * 2.f);
+    // Soft accent details add depth without covering text or controls.
+    auto accentColor = playerAccentColor();
+    auto glow = CCLayerColor::create(
+        ccColor4B{accentColor.r, accentColor.g, accentColor.b, 34},
+        (cs.width - pad * 2.f) * 0.34f, 5.f
+    );
+    glow->setPosition({cs.width - pad - (cs.width - pad * 2.f) * 0.34f, cs.height - pad - 13.f});
+    panel->addChild(glow, 0);
+    glow->runAction(CCRepeatForever::create(CCSequence::create(
+        CCFadeTo::create(2.2f, 12),
+        CCFadeTo::create(2.2f, 38),
+        nullptr
+    )));
+
+    auto lowerGlow = CCLayerColor::create(
+        ccColor4B{accentColor.r, accentColor.g, accentColor.b, 18},
+        (cs.width - pad * 2.f) * 0.22f, 3.f
+    );
+    lowerGlow->setPosition({(cs.width - pad * 2.f) * 0.72f, 18.f});
+    panel->addChild(lowerGlow, 0);
+    lowerGlow->runAction(CCRepeatForever::create(CCSequence::create(
+        CCFadeTo::create(2.8f, 7),
+        CCFadeTo::create(2.8f, 24),
+        nullptr
+    )));
+
+    auto accent = CCLayerColor::create(ccColor4B{accentColor.r, accentColor.g, accentColor.b, 255}, 5.f, cs.height - pad * 2.f);
     accent->setPosition({pad, pad});
     m_mainLayer->addChild(accent, 0);
 
