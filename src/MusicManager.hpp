@@ -47,6 +47,7 @@ private:
     void ensureIndex();
     std::string displayNameFor(std::filesystem::path const& p) const;
     bool playFile(std::string const& path);
+    void releaseAudio(bool resumeGameMusic = true);
 
     std::vector<TrackInfo> m_tracks;
     int m_index = 0;
