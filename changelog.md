@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.0.3
+- Restyled the Rules & Guidelines popup to match the main Musictify player, with the warm brown panel, green accent, centered title, and wider responsive layout.
+
+
 ## v2.0.2
 - Fixed playlist row positioning so track content stays within the playlist viewport.
 - Corrected Rules & Guidelines line breaks and popup text layout.
