@@ -6,6 +6,8 @@
 - Reworked theme preview cards to stack neatly on narrow phone layouts.
 - Corrected Up/Down navigation to follow the visible newest-first playlist order.
 - Fixed playback state handling at 0.0x and restored Geometry Dash music when an audio file cannot be opened.
+- Fixed stale paused audio after changing or removing the selected track, so Play resumes the selected library item.
+- Kept settings, search, audio-effects, and download dialogs within the available screen area on narrow devices.
 - Aligned package, CMake, and documentation version metadata; corrected the developer spelling to match the repository owner.
 
 ## v3.4.0
