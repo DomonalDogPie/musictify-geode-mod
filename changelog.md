@@ -1,8 +1,13 @@
 # Changelog
 
+## v2.1.0
+- Made the right-side floating player button draggable and persistent.
+- Refreshed the MusicPlayerPopup layout, playlist, track information, and playback controls.
+- Improved the overall in-game music player experience while preserving existing functionality.
+
 ## v1.1.1
 - Updated target versions for Android Geometry Dash 2.2091 (Geode 4.10.0).
-- Added GitHub Actions workflow to build Android `.geode` packages.
+- Added GitHub Actions workflow to build Android .geode packages.
 
 ## v1.1.0
 - Added a floating draggable **♪** button that appears in the main menu, during gameplay/practice mode, and in the editor (Create mode).
