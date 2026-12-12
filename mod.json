@@ -1,23 +1,23 @@
 {
-  "geode": "6.0.0",
-  "gd": {
-    "win": "2.2091",
-    "android": "2.2091",
-    "mac": "2.2091",
-    "ios": "2.2091"
-  },
-  "id": "dominaldogpie.musictify",
-  "name": "Musictify",
-  "version": "v2.0.1",
-  "developer": "DominalDogPie",
-  "description": "A Spotify-style in-game music player for Geometry Dash. Import or download tracks, play in menus/practice/editor. Made by AI.",
-  "links": {},
-  "tags": [
-    "music",
-    "interface",
-    "utility"
-  ],
-  "resources": {
-    "sprites": []
-  }
+    "geode": "6.0.0",
+    "gd": {
+        "win": "2.2091",
+        "android": "2.2091",
+        "mac": "2.2091",
+        "ios": "2.2091"
+    },
+    "id": "dominaldogpie.musictify",
+    "name": "Musictify (v3.3.0)",
+    "version": "3.3.2",
+    "developer": "DominalDogPie",
+    "description": "A customizable Geometry Dash music player with Spotify-inspired, YouTube Music-inspired, and Apple Music-inspired themes, responsive controls, translucent floating icons, song-name web search, direct authorized audio URL imports, playback speed controls from 0.0x to 2.0x, and volume effects controls.",
+    "links": {},
+    "tags": [
+        "music",
+        "interface",
+        "utility"
+    ],
+    "resources": {
+        "sprites": []
+    }
 }
