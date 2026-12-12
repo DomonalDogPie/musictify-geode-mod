@@ -1,6 +1,7 @@
 #include "MusicManager.hpp"
 #include <Geode/utils/file.hpp>
 #include <algorithm>
+#include <ctime>
 
 using namespace geode::prelude;
 
@@ -27,6 +28,7 @@ void MusicManager::load() {
     auto root = parsed.unwrap();
     if (!root.isObject()) return;
 
+    bool needsSave = false;
     if (root.contains("tracks") && root["tracks"].isArray()) {
         auto arrOpt = root["tracks"].asArray();
         if (arrOpt.isOk()) {
@@ -41,17 +43,32 @@ void MusicManager::load() {
                     auto n = t["name"].asString();
                     if (n.isOk()) ti.name = n.unwrap();
                 }
+                if (t.contains("addedAt")) {
+                    auto added = t["addedAt"].asInt();
+                    if (added.isOk()) ti.addedAt = added.unwrap();
+                }
                 if (ti.path.empty()) continue;
                 if (ti.name.empty()) ti.name = std::filesystem::path(ti.path).filename().string();
+                if (ti.addedAt <= 0) {
+                    // Older playlists had no import timestamp; preserve them with a migration timestamp.
+                    ti.addedAt = static_cast<std::int64_t>(std::time(nullptr));
+                    needsSave = true;
+                }
                 m_tracks.push_back(ti);
             }
         }
+    }
+    // Keep the newest 100 entries if an older playlist exceeds the cap.
+    if (m_tracks.size() > 100) {
+        m_tracks.erase(m_tracks.begin(), m_tracks.end() - 100);
+        needsSave = true;
     }
     if (root.contains("index")) {
         auto idx = root["index"].asInt();
         if (idx.isOk()) m_index = static_cast<int>(idx.unwrap());
     }
     ensureIndex();
+    if (needsSave) save();
 }
 
 void MusicManager::save() {
@@ -61,6 +78,7 @@ void MusicManager::save() {
         auto o = matjson::makeObject({});
         o["path"] = t.path;
         o["name"] = t.name;
+        o["addedAt"] = t.addedAt;
         arr.push(o);
     }
     root["tracks"] = arr;
@@ -98,6 +116,7 @@ bool MusicManager::addTrack(std::filesystem::path const& path) {
     }
     TrackInfo ti;
     ti.path = ps;
+    ti.addedAt = static_cast<std::int64_t>(std::time(nullptr));
     if (ps.empty()) ti.name = displayNameFor(path);
     else ti.name = displayNameFor(std::filesystem::path(ps));
     m_tracks.push_back(ti);
