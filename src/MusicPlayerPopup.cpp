@@ -14,6 +14,18 @@
 #include <fstream>
 #include <cstdio>
 
+// Appearance presets are persisted per user and applied whenever the player opens.
+struct MusictifyPalette { ccColor4B bg, accent, panel, list, rowA, rowB; };
+static MusictifyPalette getMusictifyPalette() {
+    int theme = Mod::get()->getSavedValue<int>("appearance-theme", 0);
+    switch ((theme % 4 + 4) % 4) {
+        case 1: return {{12, 24, 42, 245}, {30, 144, 255, 255}, {20, 42, 66, 255}, {9, 20, 34, 255}, {22, 39, 58, 255}, {15, 30, 47, 255}}; // YouTube-style blue
+        case 2: return {{25, 18, 30, 245}, {250, 70, 95, 255}, {48, 29, 43, 255}, {20, 13, 24, 255}, {43, 26, 39, 255}, {33, 20, 31, 255}}; // Apple-style rose
+        case 3: return {{24, 24, 24, 245}, {255, 170, 55, 255}, {48, 43, 34, 255}, {17, 16, 13, 255}, {42, 39, 31, 255}, {31, 29, 24, 255}}; // warm amber
+        default: return {{18, 18, 18, 245}, {30, 215, 96, 255}, {28, 28, 28, 255}, {12, 12, 12, 255}, {26, 26, 26, 255}, {20, 20, 20, 255}}; // Spotify-style green
+    }
+}
+
 using namespace geode::prelude;
 
 static std::string fileSizeString(std::uintmax_t bytes) {
@@ -73,6 +85,7 @@ bool MusicPlayerPopup::init() {
 
     auto& mgr = MusicManager::get();
     mgr.load();
+    auto palette = getMusictifyPalette();
 
     auto cs = m_mainLayer->getContentSize();
     float pad = 8.f;
@@ -81,12 +94,12 @@ bool MusicPlayerPopup::init() {
     float contentW = right - left;
 
     // Dark Spotify/YT Music-like background
-    auto panel = CCLayerColor::create({18, 18, 18, 245}, cs.width - pad * 2.f, cs.height - pad * 2.f);
+    auto panel = CCLayerColor::create(palette.bg, cs.width - pad * 2.f, cs.height - pad * 2.f);
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
 
-    auto accent = CCLayerColor::create({30, 215, 96, 255}, 5.f, cs.height - pad * 2.f);
+    auto accent = CCLayerColor::create(palette.accent, 5.f, cs.height - pad * 2.f);
     accent->setPosition({pad, pad});
     m_mainLayer->addChild(accent, 0);
 
@@ -95,7 +108,7 @@ bool MusicPlayerPopup::init() {
     title->setAnchorPoint({0.f, 0.5f});
     title->setScale(0.68f);
     title->setPosition({left + 8.f, cs.height - 24.f});
-    title->setColor({30, 215, 96});
+    title->setColor({palette.accent.r, palette.accent.g, palette.accent.b});
     m_mainLayer->addChild(title);
 
     auto by = CCLabelBMFont::create("by DominalDogPie | Made by AI", "chatFont.fnt");
@@ -174,7 +187,7 @@ bool MusicPlayerPopup::init() {
     float listH = std::max(80.f, listTop - listBottom);
 
     // Now playing area
-    auto nowBg = CCLayerColor::create({28, 28, 28, 255}, contentW, bottomH - 6.f);
+    auto nowBg = CCLayerColor::create(palette.panel, contentW, bottomH - 6.f);
     nowBg->setPosition({left, pad + 6.f});
     m_mainLayer->addChild(nowBg);
 
@@ -197,7 +210,7 @@ bool MusicPlayerPopup::init() {
     m_statusLabel->setAnchorPoint({0.f, 0.5f});
     m_statusLabel->setScale(0.32f);
     m_statusLabel->setPosition({left + 10.f, pad + 14.f});
-    m_statusLabel->setColor({30, 215, 96});
+    auto palette = getMusictifyPalette();\n    m_statusLabel->setColor({palette.accent.r, palette.accent.g, palette.accent.b});
     m_statusLabel->limitLabelWidth(contentW - 150.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_statusLabel);
 
@@ -235,7 +248,7 @@ bool MusicPlayerPopup::init() {
     mkCtrl("Next", menu_selector(MusicPlayerPopup::onNext), nextX, cs.width < 360.f ? 0.32f : 0.36f, "GJ_button_04.png");
 
     // Playlist area
-    auto listBg = CCLayerColor::create({12, 12, 12, 255}, contentW, listH);
+    auto listBg = CCLayerColor::create(palette.list, contentW, listH);
     listBg->setPosition({left, listBottom});
     m_mainLayer->addChild(listBg);
 
@@ -284,7 +297,7 @@ void MusicPlayerPopup::refreshNowPlaying() {
         m_nowLabel->setString(fmt::format("{}", cur->name).c_str());
         m_nowLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
         m_subLabel->setString(mgr.isPlaying() ? "Now playing" : "Paused / selected");
-        m_subLabel->setColor(mgr.isPlaying() ? ccColor3B{30, 215, 96} : ccColor3B{160, 160, 160});
+        auto palette = getMusictifyPalette();\n        m_subLabel->setColor(mgr.isPlaying() ? ccColor3B{palette.accent.r, palette.accent.g, palette.accent.b} : ccColor3B{160, 160, 160});
     } else {
         m_nowLabel->setString("No track selected");
         m_subLabel->setString("Import with Files or Search/DL");
@@ -350,7 +363,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         float y = totalH - rowH * (r + 0.5f);
 
         // row background
-        auto rowBg = CCLayerColor::create(r % 2 == 0 ? ccColor4B{26, 26, 26, 255} : ccColor4B{20, 20, 20, 255}, width, rowH - 1.f);
+        auto rowBg = CCLayerColor::create(r % 2 == 0 ? getMusictifyPalette().rowA : getMusictifyPalette().rowB, width, rowH - 1.f);
         rowBg->setPosition({0.f, y - rowH / 2.f + 0.5f});
         m_listMenu->addChild(rowBg);
 
@@ -360,7 +373,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         num->setAnchorPoint({0.f, 0.5f});
         num->setScale(0.32f);
         num->setPosition({4.f, y});
-        num->setColor(isCurrent ? ccColor3B{30, 215, 96} : ccColor3B{120, 120, 120});
+        auto palette = getMusictifyPalette();\n        num->setColor(isCurrent ? ccColor3B{palette.accent.r, palette.accent.g, palette.accent.b} : ccColor3B{120, 120, 120});
         m_listMenu->addChild(num);
 
         float rightReserved = 62.f; // space for ? and X
@@ -372,7 +385,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         nameLabel->setScale(0.28f);
         nameLabel->setPosition({30.f, y});
         nameLabel->limitLabelWidth(nameMaxW, 0.28f, 0.1f);
-        if (isCurrent) nameLabel->setColor({30, 215, 96});
+        if (isCurrent) { auto palette = getMusictifyPalette(); nameLabel->setColor({palette.accent.r, palette.accent.g, palette.accent.b}); }
         m_listMenu->addChild(nameLabel);
 
         // clickable area to play
@@ -473,7 +486,7 @@ void MusicPlayerPopup::onFiles(CCObject*) {
     });
 }
 
-void MusicPlayerPopup::onSearch(CCObject*) {
+void MusicPlayerPopup::onAppearance(CCObject*) {\n    int current = Mod::get()->getSavedValue<int>("appearance-theme", 0);\n    int next = (current + 1) % 4;\n    Mod::get()->setSavedValue<int>("appearance-theme", next);\n    static char const* names[] = {"Spotify Green", "YouTube Blue", "Apple Rose", "Warm Amber"};\n    FLAlertLayer::create("Musictify Style", fmt::format("Style changed to {}. Close and reopen Musictify to apply it.", names[next]).c_str(), "OK")->show();\n}\n\nvoid MusicPlayerPopup::onSearch(CCObject*) {
     onDownload(nullptr);
 }
 
