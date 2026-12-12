@@ -148,53 +148,41 @@ bool MusicPlayerPopup::init() {
 
     // Keep the header uncluttered like the reference popup.
 
-    // Search row
-    float searchY = cs.height - 112.f;
-    float searchW = std::clamp(contentW * 0.36f, 120.f, 340.f);
-    auto searchBg = CCLayerColor::create(musictifyTheme() == 1 ? ccColor4B{235, 235, 240, 255} : ccColor4B{40, 40, 40, 255}, searchW, 22.f);
-    searchBg->setPosition({left + 6.f, searchY - 11.f});
-    m_mainLayer->addChild(searchBg);
-
-    m_searchInput = geode::TextInput::create(searchW - 16.f, "Search playlist...", "chatFont.fnt");
-    m_searchInput->setPosition({left + 6.f + searchW / 2.f, searchY});
-    m_searchInput->setScale(0.78f);
-    m_searchInput->setCallback([this](std::string const& text) {
-        m_filter = text;
-        refreshList(m_filter);
-    });
-    m_mainLayer->addChild(m_searchInput);
-
+    // Simplified main toolbar: Stop, Play, Up, Down, Files, !, Settings.
+    float toolbarY = cs.height - 112.f;
     auto actionsMenu = CCMenu::create();
     actionsMenu->setPosition({0, 0});
     m_mainLayer->addChild(actionsMenu);
 
-    auto mkSmallBtn = [&](char const* label, SEL_MenuHandler sel, float x, float y, char const* bg = "GJ_button_04.png", float scale = 0.40f) {
+    float toolbarScale = std::clamp(contentW / 620.f, 0.25f, 0.46f);
+    float toolbarGap = contentW / 7.f;
+    float toolbarStart = left + toolbarGap * 0.5f;
+    auto addToolbarButton = [&](char const* label, SEL_MenuHandler sel, int index, char const* bg) {
         auto spr = ButtonSprite::create(label, "bigFont.fnt", bg, 0.7f);
-        spr->setScale(scale);
+        spr->setScale(toolbarScale);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
-        btn->setPosition({x, y});
+        btn->setPosition({toolbarStart + toolbarGap * index, toolbarY});
         actionsMenu->addChild(btn);
         return btn;
     };
+    addToolbarButton("Stop", menu_selector(MusicPlayerPopup::onStop), 0, "GJ_button_06.png");
+    addToolbarButton("Play", menu_selector(MusicPlayerPopup::onPlay), 1, "GJ_button_01.png");
+    addToolbarButton("Up", menu_selector(MusicPlayerPopup::onPrev), 2, "GJ_button_04.png");
+    addToolbarButton("Down", menu_selector(MusicPlayerPopup::onNext), 3, "GJ_button_04.png");
+    addToolbarButton("Files", menu_selector(MusicPlayerPopup::onFiles), 4, "GJ_button_05.png");
 
-    float filesX = left + 6.f + searchW + 48.f;
-    float dlX = filesX + (cs.width < 500.f ? 76.f : 122.f);
-    mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 500.f ? 0.34f : 0.48f);
-    mkSmallBtn("Search/URL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 500.f ? 0.34f : 0.48f);
-    mkSmallBtn("Settings", menu_selector(MusicPlayerPopup::onSettings), right - 48.f, searchY, "GJ_button_04.png", cs.width < 500.f ? 0.30f : 0.40f);
-
-    // Guidelines "!" icon
     auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
     if (infoSpr) {
-        infoSpr->setScale(0.58f);
+        infoSpr->setScale(toolbarScale * 1.25f);
         auto infoBtn = CCMenuItemSpriteExtra::create(infoSpr, this, menu_selector(MusicPlayerPopup::onGuidelines));
-        infoBtn->setPosition({right - 20.f, cs.height - 46.f});
+        infoBtn->setPosition({toolbarStart + toolbarGap * 5.f, toolbarY});
         actionsMenu->addChild(infoBtn);
         auto ex = CCLabelBMFont::create("!", "bigFont.fnt");
         ex->setScale(0.35f);
         ex->setPosition({infoSpr->getContentSize().width / 2.f, infoSpr->getContentSize().height / 2.f + 1.f});
         infoSpr->addChild(ex);
     }
+    addToolbarButton("Settings", menu_selector(MusicPlayerPopup::onSettings), 6, "GJ_button_04.png");
 
     // Layout zones
     float bottomH = std::clamp(cs.height * 0.22f, 82.f, 138.f);
@@ -230,36 +218,6 @@ bool MusicPlayerPopup::init() {
     m_statusLabel->setColor(playerAccentColor());
     m_statusLabel->limitLabelWidth(contentW - 132.f, 0.30f, 0.1f);
     m_mainLayer->addChild(m_statusLabel);
-
-    // Controls
-    auto controls = CCMenu::create();
-    controls->setPosition({0, 0});
-    m_mainLayer->addChild(controls);
-
-    auto mkCtrl = [&](char const* text, SEL_MenuHandler sel, float x, float scale = 0.38f, char const* bg = "GJ_button_04.png") {
-        auto spr = ButtonSprite::create(text, "bigFont.fnt", bg, 0.7f);
-        spr->setScale(scale);
-        auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
-        btn->setPosition({x, pad + bottomH * 0.52f});
-        controls->addChild(btn);
-        return btn;
-    };
-
-    // Keep transport controls in one compact, evenly spaced row at the right
-    // of the track metadata. The left side remains readable on narrow phones.
-    float ctrlGap = cs.width < 500.f ? 46.f : 72.f;
-    float ctrlCenter = right - (cs.width < 500.f ? 112.f : 190.f);
-    float ctrlScale = cs.width < 500.f ? 0.34f : 0.52f;
-    float playScale = cs.width < 500.f ? 0.42f : 0.62f;
-    mkCtrl("Prev", menu_selector(MusicPlayerPopup::onPrev), ctrlCenter - ctrlGap, ctrlScale, "GJ_button_04.png");
-
-    auto playSpr = ButtonSprite::create("Play", "bigFont.fnt", "GJ_button_01.png", 0.7f);
-    playSpr->setScale(playScale);
-    m_playStopBtn = CCMenuItemSpriteExtra::create(playSpr, this, menu_selector(MusicPlayerPopup::onPlayStop));
-    m_playStopBtn->setPosition({ctrlCenter, pad + bottomH * 0.52f});
-    controls->addChild(m_playStopBtn);
-
-    mkCtrl("Next", menu_selector(MusicPlayerPopup::onNext), ctrlCenter + ctrlGap, ctrlScale, "GJ_button_04.png");
 
     // Playlist area
     auto listBg = CCLayerColor::create(playerListColor(), contentW, listH);
@@ -327,12 +285,6 @@ void MusicPlayerPopup::refreshNowPlaying() {
     m_statusLabel->setString(status.c_str());
     m_statusLabel->limitLabelWidth(contentW * 0.42f, 0.32f, 0.1f);
 
-    if (m_playStopBtn) {
-        bool playing = mgr.isPlaying();
-        auto spr = ButtonSprite::create(playing ? "Pause" : "Play", "bigFont.fnt", playing ? "GJ_button_06.png" : "GJ_button_01.png", 0.7f);
-        spr->setScale(cs.width < 500.f ? 0.42f : 0.62f);
-        m_playStopBtn->setNormalImage(spr);
-    }
 }
 
 void MusicPlayerPopup::refreshList(std::string const& filter) {
@@ -435,17 +387,18 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
     m_scroll->moveToTop();
 }
 
-void MusicPlayerPopup::onPlayStop(CCObject*) {
+void MusicPlayerPopup::onStop(CCObject*) {
     auto& mgr = MusicManager::get();
-    if (mgr.isPlaying()) {
-        mgr.stop();
-        mgr.setStatus("Paused.");
-    } else {
-        if (mgr.currentIndex() < 0 && !mgr.tracks().empty()) mgr.selectIndex(0);
-        if (!mgr.play()) {
-            // message already set
-        }
-    }
+    mgr.stop();
+    mgr.setStatus("Stopped.");
+    refreshControls();
+    refreshList(m_filter);
+}
+
+void MusicPlayerPopup::onPlay(CCObject*) {
+    auto& mgr = MusicManager::get();
+    if (mgr.currentIndex() < 0 && !mgr.tracks().empty()) mgr.selectIndex(0);
+    mgr.play();
     refreshControls();
     refreshList(m_filter);
 }
