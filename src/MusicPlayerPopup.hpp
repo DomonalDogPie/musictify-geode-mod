@@ -1,11 +1,13 @@
 #pragma once
 #include <Geode/ui/Popup.hpp>
+#include <Geode/ui/TextInput.hpp>
+#include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/Geode.hpp>
 
-class MusicPlayerPopup : public geode::Popup<> {
+class MusicPlayerPopup : public geode::Popup {
 protected:
-    bool setup() override;
-    void onClose(cocos2d::CCObject*) override;
+    bool init();
+    void onClose(cocos2d::CCObject* sender) override;
 
     void refreshList(std::string const& filter = "");
     void refreshControls();
@@ -28,8 +30,6 @@ protected:
     cocos2d::CCMenu* m_listMenu = nullptr;
     geode::ScrollLayer* m_scroll = nullptr;
     CCMenuItemSpriteExtra* m_playStopBtn = nullptr;
-    cocos2d::CCLabelBMFont* m_playStopLabel = nullptr;
-    cocos2d::CCLayerColor* m_playStopBg = nullptr;
     geode::TextInput* m_searchInput = nullptr;
     std::string m_filter;
 

@@ -55,10 +55,10 @@ void MusicManager::load() {
 }
 
 void MusicManager::save() {
-    matjson::Value root = matjson::makeObject();
+    matjson::Value root = matjson::makeObject({});
     matjson::Value arr = matjson::Value::array();
     for (auto const& t : m_tracks) {
-        auto o = matjson::makeObject();
+        auto o = matjson::makeObject({});
         o["path"] = t.path;
         o["name"] = t.name;
         arr.push(o);
@@ -98,7 +98,8 @@ bool MusicManager::addTrack(std::filesystem::path const& path) {
     }
     TrackInfo ti;
     ti.path = ps;
-    ti.name = displayNameFor(ps.empty() ? path : ps);
+    if (ps.empty()) ti.name = displayNameFor(path);
+    else ti.name = displayNameFor(std::filesystem::path(ps));
     m_tracks.push_back(ti);
     if (m_tracks.size() == 1) m_index = 0;
     save();
@@ -171,7 +172,7 @@ bool MusicManager::playFile(std::string const& path) {
     }
 
     // Pause GD music so the custom track is audible.
-    engine->pauseAllMusic();
+    engine->pauseAllMusic(true);
     // Make sure our own channel is not paused.
     if (channel) channel->setPaused(false);
 
@@ -211,7 +212,7 @@ bool MusicManager::play() {
         if (paused) {
             m_channel->setPaused(false);
             auto* engine = FMODAudioEngine::sharedEngine();
-            if (engine) engine->pauseAllMusic();
+            if (engine) engine->pauseAllMusic(true);
             m_playing = true;
             m_status = "Playing: " + t->name;
             return true;
@@ -263,7 +264,7 @@ void MusicManager::enforcePlaying() {
     if (!m_playing) return;
     auto* engine = FMODAudioEngine::sharedEngine();
     if (engine) {
-        engine->pauseAllMusic();
+        engine->pauseAllMusic(true);
     }
     if (m_channel) {
         bool paused = false;

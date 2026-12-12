@@ -48,11 +48,11 @@ bool FloatingMusicButton::init() {
 
 void FloatingMusicButton::registerWithTouchDispatcher() {
     // Register as targeted delegate. Priority matters for editor/gameplay.
-    CCDirector::sharedDirector()->getTouchDispatcher()->addTargetedDelegate(this, -500, true);
+    CCDirector::get()->getTouchDispatcher()->addTargetedDelegate(this, -500, true);
 }
 
 void FloatingMusicButton::applySavedPosition() {
-    auto winSize = CCDirector::sharedDirector()->getWinSize();
+    auto winSize = CCDirector::get()->getWinSize();
     bool has = Mod::get()->getSavedValue<bool>(kPosSet);
     if (has) {
         float x = Mod::get()->getSavedValue<float>(kPosX);
@@ -67,7 +67,7 @@ void FloatingMusicButton::applySavedPosition() {
 }
 
 void FloatingMusicButton::clampToScreen() {
-    auto winSize = CCDirector::sharedDirector()->getWinSize();
+    auto winSize = CCDirector::get()->getWinSize();
     float x = this->getPositionX();
     float y = this->getPositionY();
     float pad = m_radius + 4.f;
@@ -109,7 +109,7 @@ void FloatingMusicButton::updateVisual(bool pressed) {
     m_circle->drawPolygon(verts.data(), static_cast<unsigned int>(verts.size()), fill, 2.f, border);
 }
 
-bool FloatingMusicButton::hitTest(CCTouch* touch) const {
+bool FloatingMusicButton::hitTest(CCTouch* touch) {
     auto loc = touch->getLocation();
     auto worldCenter = this->convertToWorldSpace({m_radius, m_radius});
     float dx = loc.x - worldCenter.x;

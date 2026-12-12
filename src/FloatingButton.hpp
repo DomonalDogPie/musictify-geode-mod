@@ -14,7 +14,7 @@ protected:
     void applySavedPosition();
     void savePosition();
     void clampToScreen();
-    bool hitTest(cocos2d::CCTouch* touch) const;
+    bool hitTest(cocos2d::CCTouch* touch);
     void updateVisual(bool pressed);
     void tick(float dt);
 

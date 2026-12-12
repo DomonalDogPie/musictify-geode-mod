@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <cstdio>
 
 using namespace geode::prelude;
 
@@ -46,7 +47,7 @@ static std::string toLowerStr(std::string s) {
 
 MusicPlayerPopup* MusicPlayerPopup::create() {
     auto ret = new MusicPlayerPopup();
-    if (ret && ret->initAnchored(440.f, 300.f, "GJ_square01.png")) {
+    if (ret && ret->init()) {
         ret->autorelease();
         return ret;
     }
@@ -54,7 +55,8 @@ MusicPlayerPopup* MusicPlayerPopup::create() {
     return nullptr;
 }
 
-bool MusicPlayerPopup::setup() {
+bool MusicPlayerPopup::init() {
+    if (!Popup::init(440.f, 300.f)) return false;
     this->setTitle("Musictify");
     if (m_title) m_title->setVisible(false);
 
@@ -401,13 +403,15 @@ void MusicPlayerPopup::onFiles(CCObject*) {
     });
 }
 
-class DownloadPrompt : public geode::Popup<> {
+class DownloadPrompt : public geode::Popup {
 protected:
     MusicPlayerPopup* m_parent = nullptr;
     geode::TextInput* m_urlInput = nullptr;
     geode::TextInput* m_nameInput = nullptr;
 
-    bool setup() override {
+    bool init(MusicPlayerPopup* parent) {
+        m_parent = parent;
+        if (!Popup::init(390.f, 200.f)) return false;
         this->setTitle("Search / Download");
         auto cs = m_mainLayer->getContentSize();
 
@@ -418,7 +422,6 @@ protected:
 
         m_nameInput = geode::TextInput::create(cs.width - 70.f, "Song name...", "chatFont.fnt");
         m_nameInput->setPosition({cs.width/2, cs.height - 72.f});
-        m_nameInput->setCommonFilter(CommonFilter::Any);
         m_mainLayer->addChild(m_nameInput);
 
         auto urlLbl = CCLabelBMFont::create("Or paste direct audio URL to download into mod:", "chatFont.fnt");
@@ -428,7 +431,6 @@ protected:
 
         m_urlInput = geode::TextInput::create(cs.width - 70.f, "https://.../song.mp3", "chatFont.fnt");
         m_urlInput->setPosition({cs.width/2, cs.height - 124.f});
-        m_urlInput->setCommonFilter(CommonFilter::Any);
         m_mainLayer->addChild(m_urlInput);
 
         auto menu = CCMenu::create();
@@ -494,8 +496,7 @@ protected:
 public:
     static DownloadPrompt* create(MusicPlayerPopup* parent) {
         auto ret = new DownloadPrompt();
-        ret->m_parent = parent;
-        if (ret && ret->initAnchored(390.f, 200.f)) {
+        if (ret && ret->init(parent)) {
             ret->autorelease();
             return ret;
         }
