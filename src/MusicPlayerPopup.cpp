@@ -167,6 +167,9 @@ bool MusicPlayerPopup::init() {
     mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 360.f ? 0.34f : 0.40f);
     mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
 
+    // Appearance preset button
+    mkSmallBtn("Style", menu_selector(MusicPlayerPopup::onAppearance), right - 62.f, cs.height - 43.f, "GJ_button_04.png", 0.34f);
+
     // Guidelines "!" icon
     auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
     if (infoSpr) {
