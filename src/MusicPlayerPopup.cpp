@@ -502,7 +502,7 @@ void MusicPlayerPopup::onAudioEffects(CCObject*) {
     auto cs = popup->m_mainLayer->getContentSize();
     auto& mgr = MusicManager::get();
 
-    auto title = CCLabelBMFont::create("CUSTOMIZE YOUR SOUND", "bigFont.fnt");
+    auto title = CCLabelBMFont::create("AUDIO VISUALIZER & EFFECTS", "bigFont.fnt");
     title->setScale(0.48f);
     title->setColor(playerAccentColor());
     title->setPosition({cs.width / 2.f, cs.height - 42.f});
@@ -537,10 +537,11 @@ void MusicPlayerPopup::onAudioEffects(CCObject*) {
     float w = cs.width;
     float speedY = cs.height - 120.f;
     float volumeY = cs.height - 194.f;
-    add("0.0x", {w * 0.18f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(0.f); refresh(); });
-    add("0.5x", {w * 0.40f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(0.5f); refresh(); });
-    add("1.0x", {w * 0.62f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(1.f); refresh(); });
-    add("2.0x", {w * 0.84f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(2.f); refresh(); });
+    add("0.0x", {w * 0.12f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(0.f); refresh(); });
+    add("0.5x", {w * 0.31f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(0.5f); refresh(); });
+    add("1.0x", {w * 0.50f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(1.f); refresh(); });
+    add("1.5x", {w * 0.69f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(1.5f); refresh(); });
+    add("2.0x", {w * 0.88f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(2.f); refresh(); });
     add("- Vol", {w * 0.34f, volumeY}, [&mgr, refresh]() { mgr.setVolume(mgr.volume() - 0.1f); refresh(); });
     add("+ Vol", {w * 0.66f, volumeY}, [&mgr, refresh]() { mgr.setVolume(mgr.volume() + 0.1f); refresh(); });
 
