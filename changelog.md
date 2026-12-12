@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.4.2
+- Corrected Up and Down button actions to match their labels.
+- Tightened playlist title-width calculations so long track names stay inside their row and do not collide with info/remove controls.
+- Retained the existing responsive menu, themes, animated backgrounds, 100-track library, and timestamp ordering.
+
 ## v3.4.1
 - Fixed responsive main-menu typography and kept menu text and controls inset within the Musictify panel.
 - Added consistent animated gradient backdrops to the player and supporting dialogs for all three theme choices.
