@@ -175,13 +175,13 @@ bool MusicPlayerPopup::init() {
 
     // Keep the header uncluttered like the reference popup.
 
-    // Responsive toolbar: seven evenly spaced controls with readable labels.
+    // Responsive toolbar: eight evenly spaced controls with readable labels.
     float toolbarY = cs.height - 82.f;
     auto actionsMenu = CCMenu::create();
     actionsMenu->setPosition({0, 0});
     m_mainLayer->addChild(actionsMenu);
 
-    float toolbarGap = contentW / 7.f;
+    float toolbarGap = contentW / 8.f;
     float toolbarStart = left + toolbarGap * 0.5f;
     float toolbarScale = std::clamp(toolbarGap / 118.f, 0.28f, 0.48f);
     auto addToolbarButton = [&](char const* label, SEL_MenuHandler sel, int index, char const* bg) {
@@ -209,7 +209,8 @@ bool MusicPlayerPopup::init() {
         ex->setPosition({infoSpr->getContentSize().width / 2.f, infoSpr->getContentSize().height / 2.f + 1.f});
         infoSpr->addChild(ex);
     }
-    addToolbarButton("Settings", menu_selector(MusicPlayerPopup::onSettings), 6, "GJ_button_04.png");
+    addToolbarButton("Audio FX", menu_selector(MusicPlayerPopup::onAudioEffects), 6, "GJ_button_05.png");
+    addToolbarButton("Settings", menu_selector(MusicPlayerPopup::onSettings), 7, "GJ_button_04.png");
 
     // Adaptive layout: never force a minimum playlist height that overlaps the player panel.
     float bottomH = std::clamp(cs.height * 0.18f, 70.f, 118.f);
@@ -490,6 +491,74 @@ void MusicPlayerPopup::onFiles(CCObject*) {
             }
         }
     });
+}
+
+void MusicPlayerPopup::onAudioEffects(CCObject*) {
+    auto win = CCDirector::get()->getWinSize();
+    float pw = std::clamp(win.width - 30.f, 280.f, 430.f);
+    float ph = std::clamp(win.height - 30.f, 250.f, 330.f);
+    auto popup = SimplePopup::create(pw, ph, "Audio Effects");
+    if (!popup) return;
+    auto cs = popup->m_mainLayer->getContentSize();
+    auto& mgr = MusicManager::get();
+
+    auto title = CCLabelBMFont::create("CUSTOMIZE YOUR SOUND", "bigFont.fnt");
+    title->setScale(0.48f);
+    title->setColor(playerAccentColor());
+    title->setPosition({cs.width / 2.f, cs.height - 42.f});
+    popup->m_mainLayer->addChild(title);
+
+    auto speedLabel = CCLabelBMFont::create("", "bigFont.fnt");
+    speedLabel->setScale(0.42f);
+    speedLabel->setColor(playerTextColor());
+    speedLabel->setPosition({cs.width / 2.f, cs.height - 92.f});
+    popup->m_mainLayer->addChild(speedLabel);
+
+    auto volumeLabel = CCLabelBMFont::create("", "bigFont.fnt");
+    volumeLabel->setScale(0.42f);
+    volumeLabel->setColor(playerTextColor());
+    volumeLabel->setPosition({cs.width / 2.f, cs.height - 166.f});
+    popup->m_mainLayer->addChild(volumeLabel);
+
+    auto menu = CCMenu::create();
+    menu->setPosition({0, 0});
+    popup->m_mainLayer->addChild(menu);
+    auto refresh = [speedLabel, volumeLabel, &mgr]() {
+        speedLabel->setString(fmt::format("Speed: {:.1f}x", mgr.playbackSpeed()).c_str());
+        volumeLabel->setString(fmt::format("Volume: {}%", static_cast<int>(mgr.volume() * 100.f + 0.5f)).c_str());
+    };
+    auto add = [menu](char const* label, CCPoint pos, std::function<void()> cb) {
+        auto spr = ButtonSprite::create(label, "bigFont.fnt", "GJ_button_01.png", 0.72f);
+        spr->setScale(0.40f);
+        auto item = CCMenuItemExt::createSpriteExtra(spr, [cb](auto) { cb(); });
+        item->setPosition(pos);
+        menu->addChild(item);
+    };
+    float w = cs.width;
+    float speedY = cs.height - 120.f;
+    float volumeY = cs.height - 194.f;
+    add("0.0x", {w * 0.18f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(0.f); refresh(); });
+    add("0.5x", {w * 0.40f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(0.5f); refresh(); });
+    add("1.0x", {w * 0.62f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(1.f); refresh(); });
+    add("2.0x", {w * 0.84f, speedY}, [&mgr, refresh]() { mgr.setPlaybackSpeed(2.f); refresh(); });
+    add("- Vol", {w * 0.34f, volumeY}, [&mgr, refresh]() { mgr.setVolume(mgr.volume() - 0.1f); refresh(); });
+    add("+ Vol", {w * 0.66f, volumeY}, [&mgr, refresh]() { mgr.setVolume(mgr.volume() + 0.1f); refresh(); });
+
+    auto note = CCLabelBMFont::create("0.0x pauses audio. Speed changes also affect pitch. Volume adjusts in 10% steps.", "chatFont.fnt");
+    note->setScale(0.30f);
+    note->setColor(playerMutedColor());
+    note->setWidth(cs.width - 30.f);
+    note->setAlignment(kCCTextAlignmentCenter);
+    note->setPosition({cs.width / 2.f, 48.f});
+    popup->m_mainLayer->addChild(note);
+
+    auto closeSpr = ButtonSprite::create("Close", "bigFont.fnt", "GJ_button_04.png", 0.72f);
+    closeSpr->setScale(0.40f);
+    auto close = CCMenuItemExt::createSpriteExtra(closeSpr, [popup](auto) { popup->removeFromParentAndCleanup(true); });
+    close->setPosition({cs.width / 2.f, 18.f});
+    menu->addChild(close);
+    refresh();
+    popup->show();
 }
 
 void MusicPlayerPopup::onSearch(CCObject*) {
