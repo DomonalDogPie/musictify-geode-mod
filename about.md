@@ -1,37 +1,28 @@
-# Musictify
+# Musictify (v3.4.1)
 
-Musictify is a Spotify-style in-game music player for Geometry Dash (Geode).
+Musictify is a customizable music-player mod for **Geometry Dash**, built for the **Geode** mod loader.
 
-**Made by AI (with help from DominalDogPie).**
+**Made by DomonalDogPie.**
 
 ## Features
-- Floating draggable **♪** button on the main menu, in practice mode, and in the editor (Create mode)
-- Button position is remembered
-- Dark Spotify-style player UI
-- Redesigned player popup with playlist, track information, and playback controls
-- Import local audio files from your device
-- Download a track by pasting a direct audio URL (or open web search to find music, then import it)
-- Search/filter your playlist
-- Play / Stop, Next / Prev controls
-- Playlist saved between sessions
-- Plays in practice mode and editor/build mode
-- Track info and rules/guidelines
+- Responsive music-player menu with text and controls kept inside the Musictify panel
+- Spotify-inspired dark/green, YouTube Music-inspired dark/red, and Apple Music-inspired light/rose themes
+- Animated inset gradient backgrounds across the player and related dialogs
+- Import local audio files and authorized direct audio-file URLs
+- Playlist capacity of 100 tracks, numbered newest-first (1 is newest; 100 is oldest)
+- Track information, including the import timestamp and file status
+- Play/Stop controls and Up/Down navigation that match the visible playlist order
+- Playback speed controls from 0.0x to 2.0x and volume controls
+- Floating draggable music button with a saved position and optional custom image
+- Saved playlist and player appearance between game sessions
 
-## v2.0.4
-- Added player settings with saved Spotify-like and Apple Music-like themes.
-
-## v2.0.3
-- Restyled the Rules & Guidelines popup to match the main player design.
-
-## v2.0.2
-- Fixed playlist content positioning so track rows and buttons stay inside the playlist panel.
-- Corrected Rules & Guidelines line breaks and popup text layout.
-
-## v2.1.0
-- Made the right-side floating player button draggable and persistent
-- Redesigned the MusicPlayerPopup interface and playback controls
+## Compatibility
+- Geometry Dash 2.2091
+- Geode SDK 6.0.0
+- Build targets: Windows, macOS, iOS, Android 32-bit, and Android 64-bit
 
 ## Notes
-- Only download/import music you have the rights to use.
-- Direct URL download requires a direct link to an audio file.
-- Supported formats depend on platform/FMOD (commonly mp3/ogg/wav).
+- Import or download only audio you own or are authorized to use.
+- Direct URL imports require a direct audio-file link; streaming-service and video-page URLs are not converted.
+- Supported file formats include MP3, OGG, WAV, M4A, and FLAC, depending on the device and audio backend.
+- A successful CI build confirms compilation; it does not replace in-game testing on each device.
