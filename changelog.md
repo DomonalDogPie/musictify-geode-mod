@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.4.1
+- Fixed responsive main-menu typography and kept menu text and controls inset within the Musictify panel.
+- Added consistent animated gradient backdrops to the player and supporting dialogs for all three theme choices.
+- Reworked theme preview cards to stack neatly on narrow phone layouts.
+- Corrected Up/Down navigation to follow the visible newest-first playlist order.
+- Fixed playback state handling at 0.0x and restored Geometry Dash music when an audio file cannot be opened.
+- Aligned package, CMake, and documentation version metadata; corrected the developer spelling to match the repository owner.
+
 ## v3.4.0
 - Redesigned the main player layout with a top-left exit control and top-right Files/Search actions.
 - Replaced Prev/Next labels with Up/Down navigation controls.
