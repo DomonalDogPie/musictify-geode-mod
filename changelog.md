@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.1.1
+- Increased the floating music icon size and touch target.
+- Replaced the floating button glyph with a musical note.
+- Added custom PNG, JPG, JPEG, and WEBP icon upload in player settings.
+- Show the floating player in menus and pause overlay, but not during active gameplay.
+- Automatically start the saved playlist track when entering the main menu (enabled by default).
+- Enlarged playlist info/remove buttons and improved row spacing.
+- Corrected escaped newline formatting in player source.
+
+
 ## v2.0.4
 - Added a Settings button to the music player.
 - Added Spotify-like and Apple Music-like player themes.
