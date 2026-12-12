@@ -4,6 +4,7 @@
 #include <vector>
 #include <cmath>
 #include <algorithm>
+#include <string>
 
 using namespace geode::prelude;
 
@@ -39,6 +40,11 @@ bool FloatingMusicButton::init() {
     m_label->setScale(0.78f);
     m_label->setPosition({m_radius, m_radius + 1.f});
     this->addChild(m_label);
+    m_customIconPath = Mod::get()->getSavedValue<std::string>("floating-icon-path", "");
+    if (!m_customIconPath.empty()) {
+        m_customIcon = CCSprite::create(m_customIconPath.c_str());
+        if (m_customIcon) { m_customIcon->setPosition({m_radius, m_radius}); m_customIcon->setScale(std::min(1.f, 34.f / std::max(1.f, m_customIcon->getContentSize().width))); this->addChild(m_customIcon, 2); m_label->setVisible(false); }
+    }
 
     applySavedPosition();
     this->schedule(schedule_selector(FloatingMusicButton::tick), 0.1f);
@@ -170,6 +176,16 @@ void FloatingMusicButton::ccTouchCancelled(CCTouch*, CCEvent*) {
 }
 
 void FloatingMusicButton::tick(float) {
+    auto selectedIcon = Mod::get()->getSavedValue<std::string>("floating-icon-path", "");
+    if (selectedIcon != m_customIconPath) {
+        m_customIconPath = selectedIcon;
+        if (m_customIcon) { m_customIcon->removeFromParent(); m_customIcon = nullptr; }
+        m_label->setVisible(true);
+        if (!m_customIconPath.empty()) {
+            m_customIcon = CCSprite::create(m_customIconPath.c_str());
+            if (m_customIcon) { m_customIcon->setPosition({m_radius, m_radius}); m_customIcon->setScale(std::min(1.f, 34.f / std::max(1.f, m_customIcon->getContentSize().width))); this->addChild(m_customIcon, 2); m_label->setVisible(false); }
+        }
+    }
     // Keep visual in sync (playing state color)
     updateVisual(m_tracking);
 
