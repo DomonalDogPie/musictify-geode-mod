@@ -490,7 +490,11 @@ void MusicPlayerPopup::onFiles(CCObject*) {
 }
 
 void MusicPlayerPopup::onAppearance(CCObject*) {
-    int current = Mod::get()->getSavedValue<int>("appearance-theme", 0);\n    int next = (current + 1) % 4;\n    Mod::get()->setSavedValue<int>("appearance-theme", next);\n    static char const* names[] = {"Spotify Green", "YouTube Blue", "Apple Rose", "Warm Amber"};\n    FLAlertLayer::create("Musictify Style", fmt::format("Style changed to {}. Close and reopen Musictify to apply it.", names[next]).c_str(), "OK")->show();
+    int current = Mod::get()->getSavedValue<int>("appearance-theme", 0);
+    int next = (current + 1) % 4;
+    Mod::get()->setSavedValue<int>("appearance-theme", next);
+    static char const* names[] = {"Spotify Green", "YouTube Blue", "Apple Rose", "Warm Amber"};
+    FLAlertLayer::create("Musictify Style", fmt::format("Style changed to {}. Close and reopen Musictify to apply it.", names[next]).c_str(), "OK")->show();
 }
 
 void MusicPlayerPopup::onSearch(CCObject*) {
