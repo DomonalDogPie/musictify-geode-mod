@@ -3,6 +3,8 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
+#include <Geode/modify/LevelBrowserLayer.hpp>
+#include <Geode/modify/CreatorLayer.hpp>
 #include "MusicPlayerPopup.hpp"
 #include "FloatingButton.hpp"
 #include "MusicManager.hpp"
@@ -13,46 +15,10 @@ class $modify(MyMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
-        // Keep a menu button for discoverability, and also add floating button.
-        auto winSize = CCDirector::get()->getWinSize();
-
-        auto label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt"); // ♪
-        label->setScale(0.6f);
-
-        auto bg = CCNode::create();
-        constexpr float radius = 22.f;
-        constexpr int segments = 48;
-        std::vector<CCPoint> verts;
-        verts.reserve(segments);
-        for (int i = 0; i < segments; ++i) {
-            float a = (float)i / (float)segments * 6.28318530718f;
-            verts.emplace_back(cosf(a) * radius, sinf(a) * radius);
-        }
-        auto circleDraw = CCDrawNode::create();
-        circleDraw->drawPolygon(verts.data(), static_cast<unsigned int>(verts.size()), ccc4FFromccc4B({80, 160, 255, 255}), 2.f, ccc4FFromccc4B({255, 255, 255, 200}));
-        bg->setContentSize({radius * 2.f, radius * 2.f});
-        circleDraw->setPosition({radius, radius});
-        bg->addChild(circleDraw);
-
-        label->setPosition({radius, radius + 1.f});
-        bg->addChild(label);
-
-        auto btn = CCMenuItemSpriteExtra::create(bg, this, menu_selector(MyMenuLayer::onMusictify));
-        btn->setID("musictify-button"_spr);
-
-        auto menu = this->getChildByID("bottom-menu");
-        if (menu) {
-            menu->addChild(btn);
-            menu->updateLayout();
-        } else {
-            auto myMenu = CCMenu::create();
-            myMenu->setID("musictify-menu"_spr);
-            myMenu->setPosition({winSize.width - 30.f, 30.f});
-            myMenu->addChild(btn);
-            this->addChild(myMenu);
-        }
-
-        // Also ensure floating button exists on main menu (remembers position).
+        // Load saved playlist and auto-start the current track when returning to menus.
+        auto& manager = MusicManager::get();
+        manager.load();
+        if (Mod::get()->getSavedValue<bool>("auto-play", true) && !manager.isPlaying() && !manager.tracks().empty()) manager.play();
         FloatingMusicButton::ensureInParent(this, 100);
 
         return true;
@@ -68,13 +34,24 @@ class $modify(MyPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
-        // Add floating button to UI layer so it stays on screen (not affected by camera).
-        if (m_uiLayer) {
-            FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
-        } else {
-            FloatingMusicButton::ensureInParent(this, 1000);
-        }
+        // Keep the floating control hidden during active gameplay.
+        return true;
+    }
+};
 
+// Keep the floating player available on the Create/Build navigation screens.
+class $modify(MyLevelBrowserLayer, LevelBrowserLayer) {
+    bool init(GJSearchObject* searchObject) {
+        if (!LevelBrowserLayer::init(searchObject)) return false;
+        FloatingMusicButton::ensureInParent(this, 1000);
+        return true;
+    }
+};
+
+class $modify(MyCreatorLayer, CreatorLayer) {
+    bool init() {
+        if (!CreatorLayer::init()) return false;
+        FloatingMusicButton::ensureInParent(this, 1000);
         return true;
     }
 };
@@ -91,12 +68,8 @@ class $modify(MyLevelEditorLayer, LevelEditorLayer) {
     bool init(GJGameLevel* level, bool p1) {
         if (!LevelEditorLayer::init(level, p1)) return false;
 
-        // Add floating button to editor UI.
-        if (m_uiLayer) {
-            FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
-        } else {
-            FloatingMusicButton::ensureInParent(this, 1000);
-        }
+        // Keep the icon available in the level editor, which is not active gameplay.
+        FloatingMusicButton::ensureInParent(m_uiLayer ? static_cast<CCNode*>(m_uiLayer) : static_cast<CCNode*>(this), 1000);
         return true;
     }
 };

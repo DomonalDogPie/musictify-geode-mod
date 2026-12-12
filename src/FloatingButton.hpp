@@ -20,12 +20,14 @@ protected:
 
     cocos2d::CCDrawNode* m_circle = nullptr;
     cocos2d::CCLabelBMFont* m_label = nullptr;
+    cocos2d::CCSprite* m_customIcon = nullptr;
+    std::string m_customIconPath;
     cocos2d::CCLayerColor* m_hitDebug = nullptr; // unused
     bool m_dragging = false;
     bool m_tracking = false;
     cocos2d::CCPoint m_touchStartWorld;
     cocos2d::CCPoint m_startPos;
-    float m_radius = 22.f;
+    float m_radius = 27.f;
 
 public:
     static FloatingMusicButton* create();
