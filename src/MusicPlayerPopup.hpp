@@ -6,7 +6,7 @@
 
 class MusicPlayerPopup : public geode::Popup {
 protected:
-    bool init();
+    bool init() override;
     void onClose(cocos2d::CCObject* sender) override;
 
     void refreshList(std::string const& filter = "");

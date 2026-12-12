@@ -4,6 +4,7 @@
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
 #include <Geode/utils/web.hpp>
+#include <Geode/utils/async.hpp>
 #include <Geode/utils/string.hpp>
 #include <fmt/format.h>
 #include <filesystem>
@@ -591,32 +592,33 @@ void MusicPlayerPopup::doDownloadFromUrl(std::string const& url, std::string con
 
     auto destDir = Mod::get()->getSaveDir() / "downloads";
     std::error_code ec;
-    std::filesystem::create_directories(destDir, ec);
-    auto dest = destDir / filename;
+    auto destDirFs = std::filesystem::path(destDir.string());
+    std::filesystem::create_directories(destDirFs, ec);
+    auto dest = destDirFs / filename;
     if (std::filesystem::exists(dest)) {
         auto stem = dest.stem().string();
         auto ext = dest.extension().string();
         for (int i = 1; i < 1000; ++i) {
-            auto cand = destDir / (stem + "_" + std::to_string(i) + ext);
+            auto cand = destDirFs / (stem + "_" + std::to_string(i) + ext);
             if (!std::filesystem::exists(cand)) { dest = cand; break; }
         }
     }
 
     Ref<MusicPlayerPopup> self = this;
-    auto req = web::WebRequest();
-    req.timeout(std::chrono::seconds(60));
-    auto task = req.get(url);
     auto destCopy = dest;
-    task.listen([self, destCopy](web::WebResponse* res) {
-        if (!self || !res) return;
+
+    auto req = web::WebRequest();
+    // Geode v6 async style
+    async::spawn(req.get(url), [self, destCopy](web::WebResponse res) {
+        if (!self) return;
         auto& mgr = MusicManager::get();
-        if (!res->ok()) {
+        if (!res.ok()) {
             mgr.setStatus("Download failed. Check URL/connection.");
             self->refreshControls();
             FLAlertLayer::create("Musictify", "Download failed.\nMake sure the URL is a direct audio file link and you have internet access.", "OK")->show();
             return;
         }
-        auto data = res->data();
+        auto data = res.data();
         if (data.empty()) {
             mgr.setStatus("Download failed (empty file).");
             self->refreshControls();

@@ -14,7 +14,7 @@ class $modify(MyMenuLayer, MenuLayer) {
         if (!MenuLayer::init()) return false;
 
         // Keep a menu button for discoverability, and also add floating button.
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        auto winSize = CCDirector::get()->getWinSize();
 
         auto label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt"); // ♪
         label->setScale(0.6f);
@@ -59,7 +59,8 @@ class $modify(MyMenuLayer, MenuLayer) {
     }
 
     void onMusictify(CCObject*) {
-        MusicPlayerPopup::create()->show();
+        auto popup = MusicPlayerPopup::create();
+        if (popup) popup->show();
     }
 };
 
@@ -75,30 +76,6 @@ class $modify(MyPlayLayer, PlayLayer) {
         }
 
         return true;
-    }
-
-    void startPracticeMode() {
-        PlayLayer::startPracticeMode();
-        // If our custom music is playing, keep GD music paused.
-        auto& mgr = MusicManager::get();
-        if (mgr.isPlaying()) {
-            auto* engine = FMODAudioEngine::sharedEngine();
-            if (engine) engine->pauseAllMusic();
-        }
-    }
-
-    void togglePracticeMode(bool p0) {
-        PlayLayer::togglePracticeMode(p0);
-        auto& mgr = MusicManager::get();
-        if (mgr.isPlaying()) {
-            auto* engine = FMODAudioEngine::sharedEngine();
-            if (engine) engine->pauseAllMusic();
-        }
-    }
-
-    void onQuit() {
-        // Don't stop our music; let it keep playing across menus if user wants.
-        PlayLayer::onQuit();
     }
 };
 
@@ -121,23 +98,5 @@ class $modify(MyLevelEditorLayer, LevelEditorLayer) {
             FloatingMusicButton::ensureInParent(this, 1000);
         }
         return true;
-    }
-
-    void onPlaytest() {
-        LevelEditorLayer::onPlaytest();
-        auto& mgr = MusicManager::get();
-        if (mgr.isPlaying()) {
-            auto* engine = FMODAudioEngine::sharedEngine();
-            if (engine) engine->pauseAllMusic();
-        }
-    }
-
-    void onStopPlaytest() {
-        LevelEditorLayer::onStopPlaytest();
-        auto& mgr = MusicManager::get();
-        if (mgr.isPlaying()) {
-            auto* engine = FMODAudioEngine::sharedEngine();
-            if (engine) engine->pauseAllMusic();
-        }
     }
 };
