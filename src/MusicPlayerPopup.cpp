@@ -726,7 +726,7 @@ void MusicPlayerPopup::onSettings(CCObject*) {
         card->setPosition({x - cardW * 0.5f, cardY - cardH * 0.5f});
         popup->m_mainLayer->addChild(card, 0);
 
-        auto cover = CCLayerColor::create(theme.accent, cardW - 22.f, cardH * 0.40f);
+        auto cover = CCLayerColor::create(ccColor4B{theme.accent.r, theme.accent.g, theme.accent.b, 255}, cardW - 22.f, cardH * 0.40f);
         cover->setPosition({11.f, cardH * 0.49f});
         card->addChild(cover);
 
