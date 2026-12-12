@@ -492,7 +492,109 @@ void MusicPlayerPopup::onFiles(CCObject*) {
 }
 
 void MusicPlayerPopup::onSearch(CCObject*) {
-    onDownload(nullptr);
+    auto win = CCDirector::get()->getWinSize();
+    float pw = std::clamp(win.width - 30.f, 280.f, 420.f);
+    float ph = std::clamp(win.height - 30.f, 250.f, 310.f);
+    auto popup = SimplePopup::create(pw, ph, "Search Music");
+    if (!popup) return;
+
+    auto cs = popup->m_mainLayer->getContentSize();
+    auto info = CCLabelBMFont::create(
+        "Search by song name, or paste a direct audio-file URL.\\n"
+        "Only audio files you own or are allowed to download can be imported.\\n"
+        "Video/streaming-page URLs cannot be converted by Musictify.",
+        "chatFont.fnt"
+    );
+    info->setScale(0.36f);
+    info->setWidth(cs.width - 34.f);
+    info->setAlignment(kCCTextAlignmentCenter);
+    info->setPosition({cs.width / 2.f, cs.height - 62.f});
+    popup->m_mainLayer->addChild(info);
+
+    float inputW = std::max(170.f, cs.width - 56.f);
+    auto input = geode::TextInput::create(inputW, "Song name or direct audio URL...", "chatFont.fnt");
+    input->setPosition({cs.width / 2.f, cs.height - 126.f});
+    input->setScale(std::min(0.76f, (cs.width - 44.f) / (inputW + 18.f)));
+    popup->m_mainLayer->addChild(input);
+
+    auto menu = CCMenu::create();
+    menu->setPosition({0, 0});
+    popup->m_mainLayer->addChild(menu);
+
+    auto searchInput = input;
+    auto searchBtnSpr = ButtonSprite::create("Search", "bigFont.fnt", "GJ_button_01.png", 0.75f);
+    searchBtnSpr->setScale(0.48f);
+    auto searchBtn = CCMenuItemExt::createSpriteExtra(searchBtnSpr, [searchInput](auto) {
+        auto value = searchInput->getString();
+        if (value.empty()) {
+            FLAlertLayer::create("Musictify", "Enter a song name to search for.", "OK")->show();
+            return;
+        }
+        std::string enc;
+        enc.reserve(value.size() * 3);
+        for (unsigned char c : value) {
+            if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') enc.push_back((char)c);
+            else if (c == ' ') enc += "%20";
+            else {
+                char buf[4];
+                std::snprintf(buf, sizeof(buf), "%%%02X", c);
+                enc += buf;
+            }
+        }
+        web::openLinkInBrowser("https://music.youtube.com/search?q=" + enc);
+    });
+    searchBtn->setPosition({cs.width * 0.28f, 72.f});
+    menu->addChild(searchBtn);
+
+    Ref<MusicPlayerPopup> self = this;
+    Ref<SimplePopup> popupRef = popup;
+    auto downloadBtnSpr = ButtonSprite::create("Download", "bigFont.fnt", "GJ_button_05.png", 0.75f);
+    downloadBtnSpr->setScale(0.48f);
+    auto downloadBtn = CCMenuItemExt::createSpriteExtra(downloadBtnSpr, [self, popupRef, searchInput](auto) {
+        if (!self) return;
+        auto value = searchInput->getString();
+        if (value.empty()) {
+            FLAlertLayer::create("Musictify", "Paste a direct audio-file URL first.", "OK")->show();
+            return;
+        }
+        auto lower = toLowerStr(value);
+        if (lower.rfind("https://", 0) != 0 && lower.rfind("http://", 0) != 0) {
+            FLAlertLayer::create("Musictify", "For song names, use Search. Download needs a direct audio-file URL.", "OK")->show();
+            return;
+        }
+        auto pathOnly = lower.substr(0, lower.find('?'));
+        auto hash = pathOnly.find('#');
+        if (hash != std::string::npos) pathOnly = pathOnly.substr(0, hash);
+        bool audioURL = false;
+        for (auto ext : {".mp3", ".ogg", ".wav", ".m4a", ".flac"}) {
+            if (pathOnly.size() >= std::strlen(ext) && pathOnly.compare(pathOnly.size() - std::strlen(ext), std::strlen(ext), ext) == 0) {
+                audioURL = true;
+                break;
+            }
+        }
+        if (!audioURL) {
+            FLAlertLayer::create("Musictify", "That does not look like a direct audio file. Video pages and streaming links cannot be converted here. Use an authorized direct MP3, OGG, WAV, M4A, or FLAC link.", "OK")->show();
+            return;
+        }
+        if (MusicManager::get().tracks().size() >= 100) {
+            FLAlertLayer::create("Musictify", "Your playlist is full (100 tracks max). Remove a track first.", "OK")->show();
+            return;
+        }
+        self->doDownloadFromUrl(value, "");
+        popupRef->removeFromParentAndCleanup(true);
+    });
+    downloadBtn->setPosition({cs.width * 0.72f, 72.f});
+    menu->addChild(downloadBtn);
+
+    auto cancelBtnSpr = ButtonSprite::create("Cancel", "bigFont.fnt", "GJ_button_04.png", 0.75f);
+    cancelBtnSpr->setScale(0.42f);
+    auto cancelBtn = CCMenuItemExt::createSpriteExtra(cancelBtnSpr, [popupRef](auto) {
+        if (popupRef) popupRef->removeFromParentAndCleanup(true);
+    });
+    cancelBtn->setPosition({cs.width / 2.f, 28.f});
+    menu->addChild(cancelBtn);
+
+    popup->show();
 }
 
 void MusicPlayerPopup::onSettings(CCObject*) {
