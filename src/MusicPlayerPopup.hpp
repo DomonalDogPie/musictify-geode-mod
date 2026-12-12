@@ -13,7 +13,8 @@ protected:
     void refreshControls();
     void refreshNowPlaying();
 
-    void onPlayStop(cocos2d::CCObject*);
+    void onStop(cocos2d::CCObject*);
+    void onPlay(cocos2d::CCObject*);
     void onPrev(cocos2d::CCObject*);
     void onNext(cocos2d::CCObject*);
     void onFiles(cocos2d::CCObject*);
@@ -31,8 +32,6 @@ protected:
     cocos2d::CCLabelBMFont* m_subLabel = nullptr;
     cocos2d::CCMenu* m_listMenu = nullptr;
     geode::ScrollLayer* m_scroll = nullptr;
-    CCMenuItemSpriteExtra* m_playStopBtn = nullptr;
-    geode::TextInput* m_searchInput = nullptr;
     std::string m_filter;
 
 public:
