@@ -1,0 +1,274 @@
+#include "MusicManager.hpp"
+#include <Geode/utils/file.hpp>
+#include <algorithm>
+
+using namespace geode::prelude;
+
+static std::string jsonPath() {
+    return (Mod::get()->getSaveDir() / "playlist.json").string();
+}
+
+MusicManager& MusicManager::get() {
+    static MusicManager inst;
+    return inst;
+}
+
+void MusicManager::load() {
+    m_tracks.clear();
+    m_index = 0;
+    auto path = jsonPath();
+    if (!std::filesystem::exists(path)) return;
+
+    auto dataRes = file::readString(path);
+    if (!dataRes) return;
+
+    auto parsed = matjson::parse(dataRes.unwrap());
+    if (!parsed.isOk()) return;
+    auto root = parsed.unwrap();
+    if (!root.isObject()) return;
+
+    if (root.contains("tracks") && root["tracks"].isArray()) {
+        auto arrOpt = root["tracks"].asArray();
+        if (arrOpt.isOk()) {
+            for (auto const& t : arrOpt.unwrap()) {
+                if (!t.isObject()) continue;
+                TrackInfo ti;
+                if (t.contains("path")) {
+                    auto p = t["path"].asString();
+                    if (p.isOk()) ti.path = p.unwrap();
+                }
+                if (t.contains("name")) {
+                    auto n = t["name"].asString();
+                    if (n.isOk()) ti.name = n.unwrap();
+                }
+                if (ti.path.empty()) continue;
+                if (ti.name.empty()) ti.name = std::filesystem::path(ti.path).filename().string();
+                m_tracks.push_back(ti);
+            }
+        }
+    }
+    if (root.contains("index")) {
+        auto idx = root["index"].asInt();
+        if (idx.isOk()) m_index = static_cast<int>(idx.unwrap());
+    }
+    ensureIndex();
+}
+
+void MusicManager::save() {
+    matjson::Value root = matjson::makeObject();
+    matjson::Value arr = matjson::Value::array();
+    for (auto const& t : m_tracks) {
+        auto o = matjson::makeObject();
+        o["path"] = t.path;
+        o["name"] = t.name;
+        arr.push(o);
+    }
+    root["tracks"] = arr;
+    root["index"] = m_index;
+
+    auto path = jsonPath();
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
+    (void)file::writeString(path, root.dump());
+}
+
+std::string MusicManager::displayNameFor(std::filesystem::path const& p) const {
+    return p.filename().string();
+}
+
+void MusicManager::ensureIndex() {
+    if (m_tracks.empty()) { m_index = 0; return; }
+    if (m_index < 0) m_index = 0;
+    if (m_index >= static_cast<int>(m_tracks.size())) m_index = static_cast<int>(m_tracks.size()) - 1;
+}
+
+bool MusicManager::addTrack(std::filesystem::path const& path) {
+    if (m_tracks.size() >= 100) {
+        m_status = "Playlist is full (max 100 tracks).";
+        return false;
+    }
+    std::error_code ec;
+    auto p = std::filesystem::absolute(path, ec);
+    std::string ps = ec ? path.string() : p.string();
+    for (auto const& t : m_tracks) {
+        if (t.path == ps) {
+            m_status = "Track already in playlist.";
+            return false;
+        }
+    }
+    TrackInfo ti;
+    ti.path = ps;
+    ti.name = displayNameFor(ps.empty() ? path : ps);
+    m_tracks.push_back(ti);
+    if (m_tracks.size() == 1) m_index = 0;
+    save();
+    m_status = "Added: " + ti.name;
+    return true;
+}
+
+void MusicManager::removeTrack(int index) {
+    if (index < 0 || index >= static_cast<int>(m_tracks.size())) return;
+    bool wasCurrent = (index == m_index);
+    m_tracks.erase(m_tracks.begin() + index);
+    if (m_tracks.empty()) {
+        stop();
+        m_index = 0;
+    } else {
+        if (wasCurrent) {
+            stop();
+            if (m_index >= static_cast<int>(m_tracks.size())) m_index = static_cast<int>(m_tracks.size()) - 1;
+        } else if (index < m_index) {
+            m_index -= 1;
+        }
+    }
+    save();
+}
+
+std::optional<TrackInfo> MusicManager::currentTrack() const {
+    if (m_tracks.empty()) return std::nullopt;
+    if (m_index < 0 || m_index >= static_cast<int>(m_tracks.size())) return std::nullopt;
+    return m_tracks[m_index];
+}
+
+bool MusicManager::playFile(std::string const& path) {
+    if (m_channel) {
+        m_channel->stop();
+        m_channel = nullptr;
+    }
+    if (m_sound) {
+        m_sound->release();
+        m_sound = nullptr;
+    }
+
+    auto* engine = FMODAudioEngine::sharedEngine();
+    if (!engine || !engine->m_system) {
+        m_status = "Audio engine not available.";
+        m_playing = false;
+        return false;
+    }
+
+    if (!std::filesystem::exists(path)) {
+        m_status = "File not found.";
+        m_playing = false;
+        return false;
+    }
+
+    FMOD::Sound* sound = nullptr;
+    auto result = engine->m_system->createSound(path.c_str(), FMOD_DEFAULT | FMOD_LOOP_NORMAL, nullptr, &sound);
+    if (result != FMOD_OK || !sound) {
+        m_status = "Could not load audio file (unsupported format?).";
+        m_playing = false;
+        return false;
+    }
+
+    FMOD::Channel* channel = nullptr;
+    result = engine->m_system->playSound(sound, nullptr, false, &channel);
+    if (result != FMOD_OK || !channel) {
+        sound->release();
+        m_status = "Could not play audio file.";
+        m_playing = false;
+        return false;
+    }
+
+    // Pause GD music so the custom track is audible.
+    engine->pauseAllMusic();
+    // Make sure our own channel is not paused.
+    if (channel) channel->setPaused(false);
+
+    m_sound = sound;
+    m_channel = channel;
+    m_playing = true;
+    auto name = std::filesystem::path(path).filename().string();
+    m_status = "Playing: " + name;
+    return true;
+}
+
+bool MusicManager::playIndex(int index) {
+    if (index < 0 || index >= static_cast<int>(m_tracks.size())) return false;
+    m_index = index;
+    save();
+    return playFile(m_tracks[m_index].path);
+}
+
+void MusicManager::selectIndex(int index) {
+    if (index < 0 || index >= static_cast<int>(m_tracks.size())) return;
+    m_index = index;
+    save();
+    m_status = "Selected: " + m_tracks[m_index].name;
+}
+
+bool MusicManager::play() {
+    auto t = currentTrack();
+    if (!t) {
+        m_status = "No tracks. Use Files to import music.";
+        m_playing = false;
+        return false;
+    }
+    // Resume paused channel if possible
+    if (m_channel && m_sound && !m_playing) {
+        bool paused = false;
+        m_channel->getPaused(&paused);
+        if (paused) {
+            m_channel->setPaused(false);
+            auto* engine = FMODAudioEngine::sharedEngine();
+            if (engine) engine->pauseAllMusic();
+            m_playing = true;
+            m_status = "Playing: " + t->name;
+            return true;
+        }
+    }
+    return playFile(t->path);
+}
+
+void MusicManager::stop() {
+    if (m_channel) {
+        m_channel->setPaused(true);
+    }
+    auto* engine = FMODAudioEngine::sharedEngine();
+    if (engine) {
+        engine->resumeAllMusic();
+    }
+    m_playing = false;
+    auto t = currentTrack();
+    if (t) m_status = "Stopped: " + t->name;
+    else m_status = "Stopped.";
+}
+
+void MusicManager::togglePlayStop() {
+    if (m_playing) stop();
+    else play();
+}
+
+void MusicManager::next() {
+    if (m_tracks.empty()) return;
+    m_index = (m_index + 1) % static_cast<int>(m_tracks.size());
+    save();
+    if (m_playing) playFile(m_tracks[m_index].path);
+    else {
+        m_status = "Selected: " + m_tracks[m_index].name;
+    }
+}
+
+void MusicManager::prev() {
+    if (m_tracks.empty()) return;
+    m_index = (m_index - 1 + static_cast<int>(m_tracks.size())) % static_cast<int>(m_tracks.size());
+    save();
+    if (m_playing) playFile(m_tracks[m_index].path);
+    else {
+        m_status = "Selected: " + m_tracks[m_index].name;
+    }
+}
+
+void MusicManager::enforcePlaying() {
+    if (!m_playing) return;
+    auto* engine = FMODAudioEngine::sharedEngine();
+    if (engine) {
+        engine->pauseAllMusic();
+    }
+    if (m_channel) {
+        bool paused = false;
+        if (m_channel->getPaused(&paused) == FMOD_OK && paused) {
+            m_channel->setPaused(false);
+        }
+    }
+}
