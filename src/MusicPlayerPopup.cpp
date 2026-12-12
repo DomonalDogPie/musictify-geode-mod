@@ -210,7 +210,8 @@ bool MusicPlayerPopup::init() {
     m_statusLabel->setAnchorPoint({0.f, 0.5f});
     m_statusLabel->setScale(0.32f);
     m_statusLabel->setPosition({left + 10.f, pad + 14.f});
-    auto palette = getMusictifyPalette();\n    m_statusLabel->setColor({palette.accent.r, palette.accent.g, palette.accent.b});
+    auto palette = getMusictifyPalette();
+    m_statusLabel->setColor({palette.accent.r, palette.accent.g, palette.accent.b});
     m_statusLabel->limitLabelWidth(contentW - 150.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_statusLabel);
 
@@ -297,7 +298,8 @@ void MusicPlayerPopup::refreshNowPlaying() {
         m_nowLabel->setString(fmt::format("{}", cur->name).c_str());
         m_nowLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
         m_subLabel->setString(mgr.isPlaying() ? "Now playing" : "Paused / selected");
-        auto palette = getMusictifyPalette();\n        m_subLabel->setColor(mgr.isPlaying() ? ccColor3B{palette.accent.r, palette.accent.g, palette.accent.b} : ccColor3B{160, 160, 160});
+        auto palette = getMusictifyPalette();
+        m_subLabel->setColor(mgr.isPlaying() ? ccColor3B{palette.accent.r, palette.accent.g, palette.accent.b} : ccColor3B{160, 160, 160});
     } else {
         m_nowLabel->setString("No track selected");
         m_subLabel->setString("Import with Files or Search/DL");
@@ -373,7 +375,8 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         num->setAnchorPoint({0.f, 0.5f});
         num->setScale(0.32f);
         num->setPosition({4.f, y});
-        auto palette = getMusictifyPalette();\n        num->setColor(isCurrent ? ccColor3B{palette.accent.r, palette.accent.g, palette.accent.b} : ccColor3B{120, 120, 120});
+        auto palette = getMusictifyPalette();
+        num->setColor(isCurrent ? ccColor3B{palette.accent.r, palette.accent.g, palette.accent.b} : ccColor3B{120, 120, 120});
         m_listMenu->addChild(num);
 
         float rightReserved = 62.f; // space for ? and X
@@ -486,7 +489,11 @@ void MusicPlayerPopup::onFiles(CCObject*) {
     });
 }
 
-void MusicPlayerPopup::onAppearance(CCObject*) {\n    int current = Mod::get()->getSavedValue<int>("appearance-theme", 0);\n    int next = (current + 1) % 4;\n    Mod::get()->setSavedValue<int>("appearance-theme", next);\n    static char const* names[] = {"Spotify Green", "YouTube Blue", "Apple Rose", "Warm Amber"};\n    FLAlertLayer::create("Musictify Style", fmt::format("Style changed to {}. Close and reopen Musictify to apply it.", names[next]).c_str(), "OK")->show();\n}\n\nvoid MusicPlayerPopup::onSearch(CCObject*) {
+void MusicPlayerPopup::onAppearance(CCObject*) {
+    int current = Mod::get()->getSavedValue<int>("appearance-theme", 0);\n    int next = (current + 1) % 4;\n    Mod::get()->setSavedValue<int>("appearance-theme", next);\n    static char const* names[] = {"Spotify Green", "YouTube Blue", "Apple Rose", "Warm Amber"};\n    FLAlertLayer::create("Musictify Style", fmt::format("Style changed to {}. Close and reopen Musictify to apply it.", names[next]).c_str(), "OK")->show();
+}
+
+void MusicPlayerPopup::onSearch(CCObject*) {
     onDownload(nullptr);
 }
 
