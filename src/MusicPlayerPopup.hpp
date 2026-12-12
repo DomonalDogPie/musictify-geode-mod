@@ -21,7 +21,8 @@ protected:
     void onTrackInfo(cocos2d::CCObject* sender);
     void onPlayTrack(cocos2d::CCObject* sender);
     void onRemoveTrack(cocos2d::CCObject* sender);
-    void onSearch(cocos2d::CCObject*);\n    void onAppearance(cocos2d::CCObject*);
+    void onSearch(cocos2d::CCObject*);
+    void onAppearance(cocos2d::CCObject*);
     void onDownload(cocos2d::CCObject*);
 
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
