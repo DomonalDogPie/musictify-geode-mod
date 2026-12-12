@@ -109,6 +109,67 @@ static ccColor3B playerMutedColor() {
     return musictifyTheme() == 1 ? ccColor3B{115, 115, 122} : ccColor3B{165, 165, 170};
 }
 
+// Shared themed backdrop for the player and its related dialogs. All decoration
+// stays inside the inset panel so it never sits behind or outside the popup.
+static void addThemeBackground(CCNode* target, CCSize size) {
+    if (!target) return;
+
+    constexpr float inset = 8.f;
+    float panelW = std::max(1.f, size.width - inset * 2.f);
+    float panelH = std::max(1.f, size.height - inset * 2.f);
+
+    ccColor4B top;
+    ccColor4B bottom;
+    if (musictifyTheme() == 1) {
+        top = {255, 250, 252, 255};
+        bottom = {239, 231, 238, 255};
+    } else if (musictifyTheme() == 2) {
+        top = {48, 15, 23, 255};
+        bottom = {10, 10, 13, 255};
+    } else {
+        top = {20, 58, 39, 255};
+        bottom = {9, 17, 15, 255};
+    }
+
+    auto panel = CCLayerGradient::create(top, bottom, {0.f, -1.f});
+    panel->setContentSize({panelW, panelH});
+    panel->setPosition({inset, inset});
+    panel->setID("musictify-theme-background");
+    target->addChild(panel, -10);
+
+    auto accentColor = playerAccentColor();
+    auto upperGlow = CCLayerColor::create(
+        ccColor4B{accentColor.r, accentColor.g, accentColor.b, 28},
+        panelW * 0.34f, 4.f
+    );
+    upperGlow->setPosition({panelW * 0.63f, panelH - 10.f});
+    panel->addChild(upperGlow);
+    upperGlow->runAction(CCRepeatForever::create(CCSequence::create(
+        CCFadeTo::create(2.4f, 10),
+        CCFadeTo::create(2.4f, 32),
+        nullptr
+    )));
+
+    auto lowerGlow = CCLayerColor::create(
+        ccColor4B{accentColor.r, accentColor.g, accentColor.b, 15},
+        panelW * 0.22f, 3.f
+    );
+    lowerGlow->setPosition({panelW * 0.70f, 16.f});
+    panel->addChild(lowerGlow);
+    lowerGlow->runAction(CCRepeatForever::create(CCSequence::create(
+        CCFadeTo::create(3.f, 6),
+        CCFadeTo::create(3.f, 21),
+        nullptr
+    )));
+
+    auto accent = CCLayerColor::create(
+        ccColor4B{accentColor.r, accentColor.g, accentColor.b, 255},
+        4.f, panelH
+    );
+    accent->setPosition({inset, inset});
+    target->addChild(accent, -9);
+}
+
 MusicPlayerPopup* MusicPlayerPopup::create() {
     auto ret = new MusicPlayerPopup();
     if (ret && ret->init()) {
@@ -148,55 +209,8 @@ bool MusicPlayerPopup::init() {
     float right = cs.width - pad - 8.f;
     float contentW = right - left;
 
-    // Theme-specific gradient background contained entirely inside the Musictify panel.
-    ccColor4B gradientTop;
-    ccColor4B gradientBottom;
-    if (musictifyTheme() == 1) {
-        gradientTop = {255, 250, 252, 255};
-        gradientBottom = {239, 231, 238, 255};
-    } else if (musictifyTheme() == 2) {
-        gradientTop = {39, 12, 18, 255};
-        gradientBottom = {10, 10, 13, 255};
-    } else {
-        gradientTop = {17, 48, 34, 255};
-        gradientBottom = {9, 17, 15, 255};
-    }
-
-    auto panel = CCLayerGradient::create(gradientTop, gradientBottom, {0.f, -1.f});
-    panel->setContentSize({cs.width - pad * 2.f, cs.height - pad * 2.f});
-    panel->setPosition({pad, pad});
-    panel->setID("musictify-bg");
-    m_mainLayer->addChild(panel, -1);
-
-    // Soft accent details add depth without covering text or controls.
-    auto accentColor = playerAccentColor();
-    auto glow = CCLayerColor::create(
-        ccColor4B{accentColor.r, accentColor.g, accentColor.b, 34},
-        (cs.width - pad * 2.f) * 0.34f, 5.f
-    );
-    glow->setPosition({cs.width - pad - (cs.width - pad * 2.f) * 0.34f, cs.height - pad - 13.f});
-    panel->addChild(glow, 0);
-    glow->runAction(CCRepeatForever::create(CCSequence::create(
-        CCFadeTo::create(2.2f, 12),
-        CCFadeTo::create(2.2f, 38),
-        nullptr
-    )));
-
-    auto lowerGlow = CCLayerColor::create(
-        ccColor4B{accentColor.r, accentColor.g, accentColor.b, 18},
-        (cs.width - pad * 2.f) * 0.22f, 3.f
-    );
-    lowerGlow->setPosition({(cs.width - pad * 2.f) * 0.72f, 18.f});
-    panel->addChild(lowerGlow, 0);
-    lowerGlow->runAction(CCRepeatForever::create(CCSequence::create(
-        CCFadeTo::create(2.8f, 7),
-        CCFadeTo::create(2.8f, 24),
-        nullptr
-    )));
-
-    auto accent = CCLayerColor::create(ccColor4B{accentColor.r, accentColor.g, accentColor.b, 255}, 5.f, cs.height - pad * 2.f);
-    accent->setPosition({pad, pad});
-    m_mainLayer->addChild(accent, 0);
+    // The whole visual treatment is inset within the Musictify panel.
+    addThemeBackground(m_mainLayer, cs);
 
     // Compact header: exit on the left, file import and search on the right.
     auto topMenu = CCMenu::create();
@@ -209,33 +223,38 @@ bool MusicPlayerPopup::init() {
     exitBtn->setPosition({left + 18.f, cs.height - 27.f});
     topMenu->addChild(exitBtn);
 
+    float topButtonScale = std::clamp(contentW / 760.f, 0.26f, 0.42f);
+    float headerButtonGap = std::clamp(contentW * 0.27f, 58.f, 72.f);
+    float filesX = right - 34.f;
+    float searchX = filesX - headerButtonGap;
+    float titleMaxW = std::max(48.f, searchX - (left + 42.f) - 10.f);
+    float titleScale = std::clamp(contentW / 520.f, 0.42f, 0.70f);
+
     auto title = CCLabelBMFont::create("Musictify", "goldFont.fnt");
     title->setAnchorPoint({0.f, 0.5f});
-    title->setScale(0.70f);
+    title->setScale(titleScale);
     title->setPosition({left + 42.f, cs.height - 27.f});
     title->setColor(playerAccentColor());
-    title->limitLabelWidth(contentW * 0.38f, 0.70f, 0.1f);
+    title->limitLabelWidth(titleMaxW, titleScale, 0.1f);
     m_mainLayer->addChild(title);
 
     auto by = CCLabelBMFont::create("Music player", "chatFont.fnt");
     by->setAnchorPoint({0.f, 0.5f});
-    by->setScale(0.32f);
+    by->setScale(0.30f);
     by->setPosition({left + 43.f, cs.height - 48.f});
     by->setColor(playerMutedColor());
-    by->limitLabelWidth(contentW * 0.38f, 0.32f, 0.1f);
+    by->limitLabelWidth(titleMaxW, 0.30f, 0.1f);
     m_mainLayer->addChild(by);
-
-    float topButtonScale = std::clamp(contentW / 760.f, 0.30f, 0.42f);
     auto filesSpr = ButtonSprite::create("Files", "bigFont.fnt", "GJ_button_05.png", 0.72f);
     filesSpr->setScale(topButtonScale);
     auto filesBtn = CCMenuItemSpriteExtra::create(filesSpr, this, menu_selector(MusicPlayerPopup::onFiles));
-    filesBtn->setPosition({right - 43.f, cs.height - 27.f});
+    filesBtn->setPosition({filesX, cs.height - 27.f});
     topMenu->addChild(filesBtn);
 
     auto searchSpr = ButtonSprite::create("Search", "bigFont.fnt", "GJ_button_04.png", 0.72f);
     searchSpr->setScale(topButtonScale);
     auto searchBtn = CCMenuItemSpriteExtra::create(searchSpr, this, menu_selector(MusicPlayerPopup::onSearch));
-    searchBtn->setPosition({right - 112.f, cs.height - 27.f});
+    searchBtn->setPosition({searchX, cs.height - 27.f});
     topMenu->addChild(searchBtn);
 
     // Main transport/settings row.
@@ -307,20 +326,28 @@ bool MusicPlayerPopup::init() {
     listBg->setPosition({left, listBottom});
     m_mainLayer->addChild(listBg);
 
+    float listHeaderY = listBottom + listH + 8.f;
     auto listTitle = CCLabelBMFont::create("YOUR MUSIC LIBRARY", "chatFont.fnt");
     listTitle->setAnchorPoint({0.f, 0.5f});
-    listTitle->setScale(0.38f);
-    listTitle->setPosition({left + 8.f, listBottom + listH + 8.f});
-    listTitle->setColor({150, 150, 150});
+    listTitle->setScale(std::clamp(contentW / 700.f, 0.28f, 0.36f));
+    listTitle->setPosition({left + 8.f, listHeaderY});
+    listTitle->setColor(playerMutedColor());
+    listTitle->limitLabelWidth(contentW * 0.46f, 0.36f, 0.1f);
     m_mainLayer->addChild(listTitle);
 
-    auto listHint = CCLabelBMFont::create("Select to play  •  ? details  •  X remove", "chatFont.fnt");
-    listHint->setAnchorPoint({1.f, 0.5f});
-    listHint->setScale(0.28f);
-    listHint->setPosition({right - 6.f, listBottom + listH + 8.f});
-    listHint->setColor({110, 110, 110});
-    listHint->limitLabelWidth(contentW * 0.55f, 0.28f, 0.1f);
-    m_mainLayer->addChild(listHint);
+    // The hint is omitted on very narrow panels rather than colliding with the heading.
+    if (contentW >= 300.f) {
+        auto hintText = contentW < 380.f
+            ? "Tap track  •  ? info  •  X remove"
+            : "Select to play  •  ? details  •  X remove";
+        auto listHint = CCLabelBMFont::create(hintText, "chatFont.fnt");
+        listHint->setAnchorPoint({1.f, 0.5f});
+        listHint->setScale(std::clamp(contentW / 1050.f, 0.20f, 0.27f));
+        listHint->setPosition({right - 6.f, listHeaderY});
+        listHint->setColor(playerMutedColor());
+        listHint->limitLabelWidth(contentW * 0.50f, 0.27f, 0.1f);
+        m_mainLayer->addChild(listHint);
+    }
 
     float scrollW = contentW - 8.f;
     float scrollH = std::max(24.f, listH - 8.f);
@@ -515,14 +542,17 @@ void MusicPlayerPopup::onPlay(CCObject*) {
 
 void MusicPlayerPopup::onPrev(CCObject*) {
     auto& mgr = MusicManager::get();
-    mgr.prev();
+    // The library is rendered newest-first, so moving visually up means the
+    // next item in the manager's oldest-first storage.
+    mgr.next();
     refreshControls();
     refreshList(m_filter);
 }
 
 void MusicPlayerPopup::onNext(CCObject*) {
     auto& mgr = MusicManager::get();
-    mgr.next();
+    // Moving visually down means the previous item in oldest-first storage.
+    mgr.prev();
     refreshControls();
     refreshList(m_filter);
 }
@@ -573,6 +603,7 @@ void MusicPlayerPopup::onAudioEffects(CCObject*) {
     auto popup = SimplePopup::create(pw, ph, "Audio Effects");
     if (!popup) return;
     auto cs = popup->m_mainLayer->getContentSize();
+    addThemeBackground(popup->m_mainLayer, cs);
     auto& mgr = MusicManager::get();
 
     auto title = CCLabelBMFont::create("AUDIO VISUALIZER & EFFECTS", "bigFont.fnt");
@@ -643,6 +674,7 @@ void MusicPlayerPopup::onSearch(CCObject*) {
     if (!popup) return;
 
     auto cs = popup->m_mainLayer->getContentSize();
+    addThemeBackground(popup->m_mainLayer, cs);
     auto info = CCLabelBMFont::create(
         "Search by song name, or paste a direct audio-file URL.\n"
         "Only audio files you own or are allowed to download can be imported.\n"
@@ -748,15 +780,13 @@ void MusicPlayerPopup::onSettings(CCObject*) {
     auto popup = SimplePopup::create(pw, ph, "Personalize Musictify");
     if (!popup) return;
     auto cs = popup->m_mainLayer->getContentSize();
+    addThemeBackground(popup->m_mainLayer, cs);
     auto currentTheme = musictifyTheme();
 
-    auto bg = CCLayerColor::create(playerPanelColor(), cs.width - 16.f, cs.height - 16.f);
-    bg->setPosition({8.f, 8.f});
-    popup->m_mainLayer->addChild(bg, -1);
-
     auto heading = CCLabelBMFont::create("CHOOSE YOUR MUSIC EXPERIENCE", "bigFont.fnt");
-    heading->setScale(std::clamp(cs.width / 850.f, 0.34f, 0.52f));
+    heading->setScale(std::clamp(cs.width / 850.f, 0.30f, 0.52f));
     heading->setColor(playerAccentColor());
+    heading->limitLabelWidth(cs.width - 28.f, 0.52f, 0.1f);
     heading->setPosition({cs.width / 2.f, cs.height - 42.f});
     popup->m_mainLayer->addChild(heading);
 
@@ -772,7 +802,6 @@ void MusicPlayerPopup::onSettings(CCObject*) {
     popup->m_mainLayer->addChild(menu);
 
     Ref<MusicPlayerPopup> self = this;
-    Ref<SimplePopup> settingsPopup = popup;
     struct ThemePreview {
         int id;
         char const* name;
@@ -788,42 +817,74 @@ void MusicPlayerPopup::onSettings(CCObject*) {
         {1, "Apple Music-like", "Bright  •  rose", {255,255,255,255}, {242,242,247,255}, {250,45,85}, {28,28,30}}
     };
 
-    float gap = 10.f;
-    float cardW = (cs.width - 44.f - gap * 2.f) / 3.f;
-    float cardH = std::clamp(cs.height * 0.48f, 116.f, 164.f);
-    float cardY = cs.height * 0.49f;
+    float gap = 9.f;
+    bool stackedCards = cs.width < 430.f && cs.height >= 330.f;
+    float cardW = stackedCards ? cs.width - 40.f : (cs.width - 44.f - gap * 2.f) / 3.f;
+    float cardH = stackedCards ? 60.f : std::clamp(cs.height * 0.43f, 110.f, 152.f);
     for (int i = 0; i < 3; ++i) {
         auto const& theme = themes[i];
-        float x = 22.f + cardW * 0.5f + i * (cardW + gap);
-        auto card = CCLayerColor::create(theme.background, cardW, cardH);
+        float x = stackedCards ? cs.width * 0.5f : 22.f + cardW * 0.5f + i * (cardW + gap);
+        float cardY = stackedCards
+            ? cs.height - 112.f - i * 70.f
+            : cs.height * 0.49f;
+
+        auto card = CCLayerGradient::create(theme.background, theme.surface, {0.f, -1.f});
+        card->setContentSize({cardW, cardH});
         card->setPosition({x - cardW * 0.5f, cardY - cardH * 0.5f});
         popup->m_mainLayer->addChild(card, 0);
 
-        auto cover = CCLayerColor::create(ccColor4B{theme.accent.r, theme.accent.g, theme.accent.b, 255}, cardW - 22.f, cardH * 0.40f);
-        cover->setPosition({11.f, cardH * 0.49f});
-        card->addChild(cover);
+        if (stackedCards) {
+            auto accentBar = CCLayerColor::create(
+                ccColor4B{theme.accent.r, theme.accent.g, theme.accent.b, 255}, 5.f, cardH - 14.f
+            );
+            accentBar->setPosition({8.f, 7.f});
+            card->addChild(accentBar);
 
-        auto bar = CCLayerColor::create(theme.surface, cardW - 22.f, 8.f);
-        bar->setPosition({11.f, cardH * 0.22f});
-        card->addChild(bar);
+            auto previewTitle = CCLabelBMFont::create(theme.name, "bigFont.fnt");
+            previewTitle->setAnchorPoint({0.f, 0.5f});
+            previewTitle->setScale(0.34f);
+            previewTitle->setColor(theme.text);
+            previewTitle->setPosition({22.f, cardH * 0.68f});
+            previewTitle->limitLabelWidth(cardW - 112.f, 0.34f, 0.1f);
+            card->addChild(previewTitle);
 
-        auto previewTitle = CCLabelBMFont::create(theme.name, "bigFont.fnt");
-        previewTitle->setScale(std::clamp(cardW / 210.f, 0.24f, 0.34f));
-        previewTitle->setColor(theme.text);
-        previewTitle->setPosition({cardW * 0.5f, cardH * 0.12f});
-        previewTitle->limitLabelWidth(cardW - 8.f, 0.34f, 0.1f);
-        card->addChild(previewTitle);
+            auto sub = CCLabelBMFont::create(theme.subtitle, "chatFont.fnt");
+            sub->setAnchorPoint({0.f, 0.5f});
+            sub->setScale(0.25f);
+            sub->setColor(theme.text);
+            sub->setPosition({22.f, cardH * 0.28f});
+            sub->limitLabelWidth(cardW - 112.f, 0.25f, 0.1f);
+            card->addChild(sub);
+        } else {
+            auto cover = CCLayerColor::create(
+                ccColor4B{theme.accent.r, theme.accent.g, theme.accent.b, 255},
+                cardW - 22.f, cardH * 0.38f
+            );
+            cover->setPosition({11.f, cardH * 0.51f});
+            card->addChild(cover);
 
-        auto sub = CCLabelBMFont::create(theme.subtitle, "chatFont.fnt");
-        sub->setScale(std::clamp(cardW / 250.f, 0.20f, 0.27f));
-        sub->setColor(theme.text);
-        sub->setPosition({cardW * 0.5f, -13.f});
-        sub->limitLabelWidth(cardW - 8.f, 0.27f, 0.1f);
-        card->addChild(sub);
+            auto bar = CCLayerColor::create(theme.background, cardW - 22.f, 7.f);
+            bar->setPosition({11.f, cardH * 0.25f});
+            card->addChild(bar);
+
+            auto previewTitle = CCLabelBMFont::create(theme.name, "bigFont.fnt");
+            previewTitle->setScale(std::clamp(cardW / 210.f, 0.24f, 0.34f));
+            previewTitle->setColor(theme.text);
+            previewTitle->setPosition({cardW * 0.5f, cardH * 0.14f});
+            previewTitle->limitLabelWidth(cardW - 10.f, 0.34f, 0.1f);
+            card->addChild(previewTitle);
+
+            auto sub = CCLabelBMFont::create(theme.subtitle, "chatFont.fnt");
+            sub->setScale(std::clamp(cardW / 320.f, 0.19f, 0.25f));
+            sub->setColor(theme.text);
+            sub->setPosition({cardW * 0.5f, cardH * 0.045f});
+            sub->limitLabelWidth(cardW - 10.f, 0.25f, 0.1f);
+            card->addChild(sub);
+        }
 
         auto choose = ButtonSprite::create(currentTheme == theme.id ? "Selected" : "Choose", "bigFont.fnt",
             currentTheme == theme.id ? "GJ_button_01.png" : "GJ_button_05.png", 0.68f);
-        choose->setScale(std::clamp(cardW / 150.f, 0.34f, 0.52f));
+        choose->setScale(stackedCards ? 0.38f : std::clamp(cardW / 150.f, 0.34f, 0.50f));
         auto item = CCMenuItemExt::createSpriteExtra(choose, [self, themeID = theme.id](auto) {
             if (!self) return;
             Mod::get()->setSavedValue<int>("player-theme", themeID);
@@ -831,7 +892,9 @@ void MusicPlayerPopup::onSettings(CCObject*) {
             auto fresh = MusicPlayerPopup::create();
             if (fresh) fresh->show();
         });
-        item->setPosition({x, cardY - cardH * 0.5f - 24.f});
+        item->setPosition(stackedCards
+            ? CCPoint{x + cardW * 0.5f - 43.f, cardY}
+            : CCPoint{x, cardY - cardH * 0.5f - 20.f});
         menu->addChild(item);
     }
 
@@ -881,6 +944,7 @@ void MusicPlayerPopup::onDownload(CCObject*) {
     if (!popup) return;
 
     auto cs = popup->m_mainLayer->getContentSize();
+    addThemeBackground(popup->m_mainLayer, cs);
     auto info = CCLabelBMFont::create(
         "Search opens your browser (YouTube Music / web search).\n"
         "To add a song here: download it on your device, then tap Files.\n"
@@ -979,20 +1043,11 @@ void MusicPlayerPopup::onGuidelines(CCObject*) {
     if (!popup) return;
 
     auto cs = popup->m_mainLayer->getContentSize();
-    float inset = 8.f;
-    auto rulesPanel = CCLayerColor::create({151, 77, 47, 255},
-        cs.width - inset * 2.f, cs.height - inset * 2.f);
-    rulesPanel->setPosition({inset, inset});
-    popup->m_mainLayer->addChild(rulesPanel, -2);
-
-    auto rulesAccent = CCLayerColor::create({30, 215, 96, 255},
-        7.f, cs.height - inset * 2.f);
-    rulesAccent->setPosition({inset, inset});
-    popup->m_mainLayer->addChild(rulesAccent, -1);
+    addThemeBackground(popup->m_mainLayer, cs);
 
     auto rulesTitle = CCLabelBMFont::create("RULES & GUIDELINES", "bigFont.fnt");
     rulesTitle->setScale(std::min(0.72f, (cs.width - 40.f) / std::max(1.f, rulesTitle->getContentSize().width)));
-    rulesTitle->setColor({255, 220, 70});
+    rulesTitle->setColor(playerAccentColor());
     rulesTitle->setPosition({cs.width / 2.f, cs.height - 38.f});
     popup->m_mainLayer->addChild(rulesTitle, 2);
 
@@ -1019,6 +1074,7 @@ void MusicPlayerPopup::onGuidelines(CCObject*) {
     rules->setScale(textScale);
     rules->setWidth((cs.width - 100.f) / rules->getScale());
     rules->setAlignment(kCCTextAlignmentLeft);
+    rules->setColor(playerTextColor());
     rules->setPosition({cs.width / 2.f, cs.height - 92.f});
     popup->m_mainLayer->addChild(rules, 2);
 
