@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.3.1
+- Added persistent import timestamps to playlist entries and display them in the playlist and Track Info.
+- Reordered the playlist display newest-first, numbered 1 (newest) through 100 (oldest).
+- Enforced the 100-track maximum when loading older or oversized saved playlists, retaining the newest 100 entries.
+- Migrated older playlist entries without timestamps and saved the timestamp metadata.
+
+
 ## v2.3.0
 - Simplified the main Musictify player toolbar into the requested order: Stop, Play, Up, Down, Files, information, and Settings; the popup close X remains in the title-bar corner.
 - Removed the separate lower transport row to reduce clutter while retaining the playlist and now-playing information.
