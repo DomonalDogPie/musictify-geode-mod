@@ -1,49 +1,51 @@
 # Musictify (Geode Mod)
 
-A Geometry Dash Geode mod that adds a music player with a floating button.
+A Geometry Dash Geode mod that adds a customizable music player with a floating button.
 
 **Mod ID:** `dominaldogpie.musictify`  
 **Developer:** DominalDogPie  
-**Version:** 1.1.1
+**Version:** 2.2.0
+
+## Platform builds
+
+The CI workflow builds these Geode targets:
+- Windows x86-64 (`Win64`)
+- macOS (`MacOS`; universal arm64/x86_64 build configuration)
+- iOS arm64 (`iOS`)
+- Android 32-bit ARM (`Android32`)
+- Android 64-bit ARM64 (`Android64`)
+
+**Linux note:** The Geode build action and SDK targets used by this project do not provide a native Linux Geometry Dash target. Linux users may be able to run the Windows build through a compatible Proton/Wine setup, but this is not a native Linux build and is not officially verified by this project.
 
 ## What it does
-- Adds a circular **♪** button on the Geometry Dash main menu.
-- Opens a music player popup with:
-  - **Play / Stop** toggle (when stopped it shows green **Play**; when playing it shows **Stop**)
-  - **Up / Down** buttons to switch between imported tracks
-  - **Files** button to import an audio file from your device (system file picker)
-  - Playlist (1–100 tracks) with a **?** button per track to view file info
-  - **!** button for rules/guidelines
-  - Built-in **X** close button (top corner)
-- Saves your playlist between sessions.
 
-## Build (to get a .geode file)
-This is a Geode mod source project. To build it you need the [Geode SDK](https://docs.geode-sdk.org/getting-started/) installed.
+- Adds a circular **♪** floating music button.
+- Opens a music player popup with play/pause, previous/next, playlist search, and track information.
+- Imports local audio files through the platform's Geode file picker.
+- Supports Spotify-like and Apple Music-like themes.
+- Allows a custom floating-button image.
+- Saves the playlist and floating-button position between sessions.
+- Shows the floating button in menus, editor, and pause overlay; hides it during active gameplay.
 
-### Mobile (Android) note
-I can only provide the **source code** from here (no Android/Geode build toolchain in this environment). To use it on mobile you need a compiled Android `.geode` built for **Geometry Dash 2.2091** / Geode 4.x.
-Options:
-- Build it with Geode's Android build setup (GitHub Actions is easiest).
-- Ask someone with a Geode Android build setup to compile this zip for you.
+## Build
+
+This is a Geode mod source project. Install the Geode SDK and the platform binaries for the target you want to build. See the [Geode SDK documentation](https://docs.geode-sdk.org/getting-started/).
+
+The GitHub Actions workflow builds all listed targets and combines the resulting packages into one downloadable workflow artifact when every build succeeds.
+
+For a local build, configure `GEODE_SDK` to your Geode SDK path:
 
 ```bash
-# set GEODE_SDK to your Geode SDK path
-export GEODE_SDK=/path/to/geode/sdk
-
 cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build --config RelWithDebInfo
 ```
 
-The built `.geode` package will be in the `build` folder (name depends on platform/toolchain). Install it by putting the `.geode` file into your Geometry Dash `geode/mods` folder, or use Geode's install button.
+The resulting `.geode` package is written under the build directory.
 
-## Notes / limitations
-- Playback uses the game's FMOD audio system. Supported formats depend on your platform (commonly MP3/OGG/WAV).
-- The mod stores file paths to imported tracks. If a file is moved/deleted, playback will show "File not found".
-- On mobile, the Files button uses the system file picker; you select the music file to import.
-- The floating button is added to common layers (menu/gameplay UI/editor UI/pause). If a specific GD layer blocks touches, drag from the button's center.
+## Compatibility notes
 
-## Project structure
-- `mod.json` – mod metadata
-- `CMakeLists.txt` – build config
-- `src/` – C++ source
-- `about.md` / `changelog.md` – Geode mod info
+- The mod targets Geometry Dash 2.2091 and the Geode version declared in `mod.json`.
+- Audio format support depends on the platform's FMOD runtime.
+- Playlist entries currently store local file paths. Moving or deleting an imported file can make that entry unavailable.
+- The custom icon feature stores a local image path; availability can depend on whether that path remains accessible on the device.
+- Each platform build must pass CI before it can be considered verified. A successful compile does not replace testing in Geometry Dash on that platform.
