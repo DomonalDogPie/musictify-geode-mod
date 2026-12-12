@@ -377,15 +377,13 @@ void MusicPlayerPopup::onFiles(CCObject*) {
     filter.files = { "*.mp3", "*.ogg", "*.wav", "*.flac", "*.m4a", "*.mp4" };
     options.filters.push_back(filter);
 
-    auto task = file::pick(file::PickMode::OpenFile, options);
-
     Ref<MusicPlayerPopup> self = this;
-    task.listen([self](Result<std::optional<std::filesystem::path>>* result) {
-        if (!self || !result) return;
-        if (result->isOk()) {
-            auto opt = result->unwrap();
+    async::spawn(file::pick(file::PickMode::OpenFile, options), [self](Result<std::optional<std::filesystem::path>> result) {
+        if (!self) return;
+        if (result.isOk()) {
+            auto opt = result.unwrap();
             if (!opt.has_value()) return;
-            auto path = opt.value();
+            auto path = std::filesystem::path(opt.value().string());
             auto& mgr = MusicManager::get();
             bool added = mgr.addTrack(path);
             if (added) {
@@ -396,7 +394,7 @@ void MusicPlayerPopup::onFiles(CCObject*) {
             self->refreshList(self->m_filter);
             self->refreshControls();
         } else {
-            auto err = result->unwrapErr();
+            auto err = result.unwrapErr();
             if (!err.empty() && err != "Cancelled" && err != "cancelled") {
                 FLAlertLayer::create("Musictify", fmt::format("Could not open file:\n{}", err).c_str(), "OK")->show();
             }
