@@ -5,7 +5,7 @@
 - Replaced Prev/Next labels with Up/Down navigation controls.
 - Made the Play control switch to a red Stop control while music is playing.
 - Added visible playlist numbering from 1 (newest) through 100 (oldest), retaining each track's ? information button.
-- Kept Settings, the ! information panel, the 100-track limit, timestamps, and existing library actions.
+- Kept Settings, the ! information panel, the 100-track limit, timestamps, and existing library actions; moved Audio FX into Settings to preserve access.
 
 
 ## v2.3.2
