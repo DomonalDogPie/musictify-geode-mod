@@ -550,6 +550,11 @@ void MusicPlayerPopup::onSettings(CCObject*) {
     };
     addTheme("Spotify-like", 0, {cs.width * 0.30f, cs.height * 0.48f}, "GJ_button_01.png");
     addTheme("Apple Music-like", 1, {cs.width * 0.70f, cs.height * 0.48f}, "GJ_button_05.png");
+    auto uploadSpr = ButtonSprite::create("Upload Icon", "bigFont.fnt", "GJ_button_04.png", 0.8f);
+    uploadSpr->setScale(cs.width < 360.f ? 0.48f : 0.62f);
+    auto uploadBtn = CCMenuItemExt::createSpriteExtra(uploadSpr, [self](auto) { if (self) self->onUploadIcon(nullptr); });
+    uploadBtn->setPosition({cs.width / 2.f, cs.height * 0.24f});
+    menu->addChild(uploadBtn);
 
     auto current = CCLabelBMFont::create(musictifyTheme() == 1 ? "Current: Apple Music-like" : "Current: Spotify-like", "chatFont.fnt");
     current->setScale(0.38f);
@@ -557,6 +562,25 @@ void MusicPlayerPopup::onSettings(CCObject*) {
     current->setPosition({cs.width / 2.f, 34.f});
     popup->m_mainLayer->addChild(current);
     popup->show();
+}
+
+void MusicPlayerPopup::onUploadIcon(CCObject*) {
+    file::FilePickOptions options;
+    options.filters.push_back({ .description = "Image Files", .files = { "*.png", "*.jpg", "*.jpeg", "*.webp" } });
+    Ref<MusicPlayerPopup> self = this;
+    async::spawn(file::pick(file::PickMode::OpenFile, options), [self](file::PickResult result) {
+        if (!self || !result.isOk()) return;
+        auto selected = result.unwrap();
+        if (!selected.has_value()) return;
+        auto path = selected.value().string();
+        auto test = CCSprite::create(path.c_str());
+        if (!test) {
+            FLAlertLayer::create("Musictify", "That image could not be loaded. Try PNG, JPG, or WEBP.", "OK")->show();
+            return;
+        }
+        Mod::get()->setSavedValue<std::string>("floating-icon-path", path);
+        FLAlertLayer::create("Musictify", "Your floating player icon has been updated.", "OK")->show();
+    });
 }
 
 void MusicPlayerPopup::onDownload(CCObject*) {
