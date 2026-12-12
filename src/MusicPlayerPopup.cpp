@@ -412,7 +412,7 @@ void MusicPlayerPopup::onPlayStop(CCObject*) {
         mgr.setStatus("Stopped.");
     } else {
         if (mgr.currentIndex() < 0 && !mgr.tracks().empty()) mgr.selectIndex(0);
-        if (!mgr.playCurrent()) {
+        if (!mgr.play()) {
             // message already set
         }
     }
@@ -477,12 +477,27 @@ void MusicPlayerPopup::onSearch(CCObject*) {
     onDownload(nullptr);
 }
 
+class SimplePopup : public geode::Popup {
+protected:
+    bool init(float w, float h, std::string const& title) {
+        if (!Popup::init(w, h)) return false;
+        this->setTitle(title);
+        return true;
+    }
+public:
+    static SimplePopup* create(float w, float h, std::string const& title) {
+        auto ret = new SimplePopup();
+        if (ret && ret->init(w, h, title)) { ret->autorelease(); return ret; }
+        CC_SAFE_DELETE(ret); return nullptr;
+    }
+};
+
 void MusicPlayerPopup::onDownload(CCObject*) {
     auto win = CCDirector::get()->getWinSize();
     float pw = std::clamp(win.width - 30.f, 280.f, 380.f);
     float ph = std::clamp(win.height - 30.f, 230.f, 270.f);
-    auto popup = geode::Popup::create(pw, ph);
-    popup->setTitle("Search / Download Music");
+    auto popup = SimplePopup::create(pw, ph, "Search / Download Music");
+    if (!popup) return;
 
     auto cs = popup->m_mainLayer->getContentSize();
     auto info = CCLabelBMFont::create(
