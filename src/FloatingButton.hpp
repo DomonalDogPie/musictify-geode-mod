@@ -25,7 +25,7 @@ protected:
     bool m_tracking = false;
     cocos2d::CCPoint m_touchStartWorld;
     cocos2d::CCPoint m_startPos;
-    float m_radius = 22.f;
+    float m_radius = 27.f;
 
 public:
     static FloatingMusicButton* create();
