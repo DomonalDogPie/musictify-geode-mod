@@ -1,13 +1,13 @@
-# Musictify (v3.4.1)
+# Musictify (v3.4.2)
 
 Musictify is a customizable music-player mod for **Geometry Dash**, built for the **Geode** mod loader. It lets you import local audio files, organize a playlist, and control playback from an in-game popup and floating music button.
 
 ## Mod information
 
-- **Mod name:** Musictify (v3.4.1)
+- **Mod name:** Musictify (v3.4.2)
 - **Mod ID:** `dominaldogpie.musictify`
 - **Developer:** DominalDogPie
-- **Current version:** `v3.4.1`
+- **Current version:** `v3.4.2`
 - **Geometry Dash target:** 2.2091
 - **Geode SDK target:** 6.0.0
 
@@ -15,7 +15,7 @@ Musictify is a customizable music-player mod for **Geometry Dash**, built for th
 
 - Top-left **X** closes the player.
 - Top-right **Files** imports local audio files; **Search** opens the music search/import panel.
-- The playlist displays numbered tracks **1–100**, newest first (1 is newest; 100 is oldest), with responsive text and correctly oriented Up/Down navigation.
+- The playlist displays numbered tracks **1–100**, newest first (1 is newest; 100 is oldest), with text constrained to its row and action-button columns. Up selects the previous track; Down selects the next track.
 - Each track has a **?** button for its file information.
 - The transport row contains **Play/Stop**, **Up**, and **Down**. Play is green; while audio is playing it changes to a red Stop button.
 - **Settings** opens player appearance and floating-icon settings; Audio FX remains available inside Settings.
