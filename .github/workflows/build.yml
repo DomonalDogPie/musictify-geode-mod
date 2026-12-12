@@ -3,7 +3,9 @@ name: Build Geode Mod
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "master" ]
+    branches:
+      - "main"
+      - "master"
 
 jobs:
   build:
@@ -11,9 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - name: Android
+          - name: Android32
             os: ubuntu-latest
             target: Android32
+
           - name: Android64
             os: ubuntu-latest
             target: Android64
@@ -28,12 +31,11 @@ jobs:
         uses: geode-sdk/build-geode-mod@main
         with:
           build-config: RelWithDebInfo
-          # export-pdb: true
           combine: true
           target: ${{ matrix.config.target }}
 
   package:
-    name: Package
+    name: Package builds
     runs-on: ubuntu-latest
     needs: ['build']
 
