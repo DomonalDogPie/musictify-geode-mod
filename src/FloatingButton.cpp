@@ -4,6 +4,7 @@
 #include <vector>
 #include <cmath>
 #include <algorithm>
+#include <string>
 
 using namespace geode::prelude;
 
@@ -36,9 +37,15 @@ bool FloatingMusicButton::init() {
     updateVisual(false);
 
     m_label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt"); // ♪
-    m_label->setScale(0.6f);
+    m_label->setScale(0.78f);
+    m_label->setOpacity(215);
     m_label->setPosition({m_radius, m_radius + 1.f});
     this->addChild(m_label);
+    m_customIconPath = Mod::get()->getSavedValue<std::string>("floating-icon-path", "");
+    if (!m_customIconPath.empty()) {
+        m_customIcon = CCSprite::create(m_customIconPath.c_str());
+        if (m_customIcon) { m_customIcon->setPosition({m_radius, m_radius}); m_customIcon->setScale(std::min(1.f, 34.f / std::max(1.f, m_customIcon->getContentSize().width))); m_customIcon->setOpacity(175); this->addChild(m_customIcon, 2); m_label->setVisible(false); }
+    }
 
     applySavedPosition();
     this->schedule(schedule_selector(FloatingMusicButton::tick), 0.1f);
@@ -101,11 +108,11 @@ void FloatingMusicButton::updateVisual(bool pressed) {
     bool playing = mgr.isPlaying();
     ccColor4F fill;
     if (playing) {
-        fill = pressed ? ccc4FFromccc4B({70, 200, 120, 230}) : ccc4FFromccc4B({60, 170, 100, 220});
+        fill = pressed ? ccc4FFromccc4B({70, 200, 120, 150}) : ccc4FFromccc4B({60, 170, 100, 135});
     } else {
-        fill = pressed ? ccc4FFromccc4B({100, 180, 255, 230}) : ccc4FFromccc4B({70, 140, 230, 220});
+        fill = pressed ? ccc4FFromccc4B({100, 180, 255, 165}) : ccc4FFromccc4B({70, 140, 230, 145});
     }
-    auto border = ccc4FFromccc4B({255, 255, 255, 220});
+    auto border = ccc4FFromccc4B({255, 255, 255, 175});
     m_circle->drawPolygon(verts.data(), static_cast<unsigned int>(verts.size()), fill, 2.f, border);
 }
 
@@ -170,6 +177,16 @@ void FloatingMusicButton::ccTouchCancelled(CCTouch*, CCEvent*) {
 }
 
 void FloatingMusicButton::tick(float) {
+    auto selectedIcon = Mod::get()->getSavedValue<std::string>("floating-icon-path", "");
+    if (selectedIcon != m_customIconPath) {
+        m_customIconPath = selectedIcon;
+        if (m_customIcon) { m_customIcon->removeFromParent(); m_customIcon = nullptr; }
+        m_label->setVisible(true);
+        if (!m_customIconPath.empty()) {
+            m_customIcon = CCSprite::create(m_customIconPath.c_str());
+            if (m_customIcon) { m_customIcon->setPosition({m_radius, m_radius}); m_customIcon->setScale(std::min(1.f, 34.f / std::max(1.f, m_customIcon->getContentSize().width))); m_customIcon->setOpacity(175); this->addChild(m_customIcon, 2); m_label->setVisible(false); }
+        }
+    }
     // Keep visual in sync (playing state color)
     updateVisual(m_tracking);
 
