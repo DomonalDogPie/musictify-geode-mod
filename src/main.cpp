@@ -3,6 +3,8 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
+#include <Geode/modify/LevelBrowserLayer.hpp>
+#include <Geode/modify/CreatorLayer.hpp>
 #include "MusicPlayerPopup.hpp"
 #include "FloatingButton.hpp"
 #include "MusicManager.hpp"
@@ -33,6 +35,23 @@ class $modify(MyPlayLayer, PlayLayer) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
         // Keep the floating control hidden during active gameplay.
+        return true;
+    }
+};
+
+// Keep the floating player available on the Create/Build navigation screens.
+class $modify(MyLevelBrowserLayer, LevelBrowserLayer) {
+    bool init(GJSearchObject* searchObject) {
+        if (!LevelBrowserLayer::init(searchObject)) return false;
+        FloatingMusicButton::ensureInParent(this, 1000);
+        return true;
+    }
+};
+
+class $modify(MyCreatorLayer, CreatorLayer) {
+    bool init() {
+        if (!CreatorLayer::init()) return false;
+        FloatingMusicButton::ensureInParent(this, 1000);
         return true;
     }
 };
