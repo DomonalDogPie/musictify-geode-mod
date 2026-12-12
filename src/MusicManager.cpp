@@ -2,7 +2,6 @@
 #include <Geode/utils/file.hpp>
 #include <algorithm>
 #include <ctime>
-#include <algorithm>
 #include <fmt/format.h>
 
 using namespace geode::prelude;
@@ -166,49 +165,63 @@ bool MusicManager::playFile(std::string const& path) {
     }
 
     auto* engine = FMODAudioEngine::sharedEngine();
-    if (!engine || !engine->m_system) {
-        m_status = "Audio engine not available.";
+    auto failPlayback = [&](std::string const& message) {
+        if (engine) engine->resumeAllMusic();
         m_playing = false;
+        m_status = message;
+        return false;
+    };
+
+    if (!engine || !engine->m_system) {
+        m_playing = false;
+        m_status = "Audio engine not available.";
         return false;
     }
 
-    if (!std::filesystem::exists(path)) {
-        m_status = "File not found.";
-        m_playing = false;
-        return false;
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec) || ec) {
+        return failPlayback("File not found.");
     }
 
     FMOD::Sound* sound = nullptr;
     auto result = engine->m_system->createSound(path.c_str(), FMOD_DEFAULT | FMOD_LOOP_NORMAL, nullptr, &sound);
     if (result != FMOD_OK || !sound) {
-        m_status = "Could not load audio file (unsupported format?).";
-        m_playing = false;
-        return false;
+        return failPlayback("Could not load audio file (unsupported format?).");
     }
 
     FMOD::Channel* channel = nullptr;
     result = engine->m_system->playSound(sound, nullptr, false, &channel);
     if (result != FMOD_OK || !channel) {
         sound->release();
-        m_status = "Could not play audio file.";
-        m_playing = false;
-        return false;
+        return failPlayback("Could not play audio file.");
     }
-
-    // Pause GD music so the custom track is audible.
-    engine->pauseAllMusic(true);
-    // Make sure our own channel is not paused.
-    if (channel) channel->setPaused(false);
 
     m_sound = sound;
     m_channel = channel;
+
     float baseFrequency = 0.f;
-    if (channel->getFrequency(&baseFrequency) == FMOD_OK && baseFrequency > 0.f) m_baseFrequency = baseFrequency;
-    else m_baseFrequency = 48000.f;
-    channel->setFrequency(m_baseFrequency * m_speed);
+    if (channel->getFrequency(&baseFrequency) == FMOD_OK && baseFrequency > 0.f) {
+        m_baseFrequency = baseFrequency;
+    } else {
+        m_baseFrequency = 48000.f;
+    }
     channel->setVolume(m_volume);
-    m_playing = true;
+
     auto name = std::filesystem::path(path).filename().string();
+    if (m_speed <= 0.001f) {
+        // A zero speed is a real pause: restore the game's music and let the
+        // Play button resume only after the user chooses a positive speed.
+        channel->setPaused(true);
+        engine->resumeAllMusic();
+        m_playing = false;
+        m_status = "Paused at 0.0x: " + name;
+        return true;
+    }
+
+    engine->pauseAllMusic(true);
+    channel->setFrequency(m_baseFrequency * m_speed);
+    channel->setPaused(false);
+    m_playing = true;
     m_status = "Playing: " + name;
     return true;
 }
@@ -234,11 +247,15 @@ bool MusicManager::play() {
         m_playing = false;
         return false;
     }
-    // Resume paused channel if possible
+    // Resume a paused channel when the selected speed is audible.
     if (m_channel && m_sound && !m_playing) {
+        if (m_speed <= 0.001f) {
+            m_status = "Speed is 0.0x. Choose a speed above 0.0x to resume.";
+            return false;
+        }
         bool paused = false;
-        m_channel->getPaused(&paused);
-        if (paused) {
+        if (m_channel->getPaused(&paused) == FMOD_OK && paused) {
+            if (m_baseFrequency > 0.f) m_channel->setFrequency(m_baseFrequency * m_speed);
             m_channel->setPaused(false);
             auto* engine = FMODAudioEngine::sharedEngine();
             if (engine) engine->pauseAllMusic(true);
@@ -292,13 +309,22 @@ void MusicManager::prev() {
 void MusicManager::setPlaybackSpeed(float multiplier) {
     m_speed = std::clamp(multiplier, 0.f, 2.f);
     if (!m_channel) return;
+
     if (m_speed <= 0.001f) {
         m_channel->setPaused(true);
+        auto* engine = FMODAudioEngine::sharedEngine();
+        if (engine) engine->resumeAllMusic();
+        m_playing = false;
         m_status = "Playback speed: 0.0x (paused)";
         return;
     }
+
     if (m_baseFrequency > 0.f) m_channel->setFrequency(m_baseFrequency * m_speed);
-    if (m_playing) m_channel->setPaused(false);
+    if (m_playing) {
+        auto* engine = FMODAudioEngine::sharedEngine();
+        if (engine) engine->pauseAllMusic(true);
+        m_channel->setPaused(false);
+    }
     m_status = fmt::format("Playback speed: {:.1f}x", m_speed);
 }
 
