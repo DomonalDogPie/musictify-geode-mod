@@ -579,12 +579,34 @@ void MusicPlayerPopup::onDownload(CCObject*) {
 
 void MusicPlayerPopup::onGuidelines(CCObject*) {
     auto win = CCDirector::get()->getWinSize();
-    float pw = std::max(220.f, std::min(win.width - 24.f, 420.f));
-    float ph = std::max(190.f, std::min(win.height - 24.f, 360.f));
-    auto popup = SimplePopup::create(pw, ph, "Rules & Guidelines");
+    // Use the same wide landscape proportions as the main Musictify player.
+    float pw = std::clamp(win.width - 36.f, 280.f, 1000.f);
+    float ph = std::clamp(win.height - 28.f, 240.f, 660.f);
+    if (win.width < win.height) {
+        pw = std::min(pw, win.width - 24.f);
+        ph = std::min(ph, win.height - 24.f);
+    }
+    auto popup = SimplePopup::create(pw, ph, "");
     if (!popup) return;
 
     auto cs = popup->m_mainLayer->getContentSize();
+    float inset = 8.f;
+    auto rulesPanel = CCLayerColor::create({151, 77, 47, 255},
+        cs.width - inset * 2.f, cs.height - inset * 2.f);
+    rulesPanel->setPosition({inset, inset});
+    popup->m_mainLayer->addChild(rulesPanel, -2);
+
+    auto rulesAccent = CCLayerColor::create({30, 215, 96, 255},
+        7.f, cs.height - inset * 2.f);
+    rulesAccent->setPosition({inset, inset});
+    popup->m_mainLayer->addChild(rulesAccent, -1);
+
+    auto rulesTitle = CCLabelBMFont::create("RULES & GUIDELINES", "bigFont.fnt");
+    rulesTitle->setScale(std::min(0.72f, (cs.width - 40.f) / std::max(1.f, rulesTitle->getContentSize().width)));
+    rulesTitle->setColor({255, 220, 70});
+    rulesTitle->setPosition({cs.width / 2.f, cs.height - 38.f});
+    popup->m_mainLayer->addChild(rulesTitle, 2);
+
     auto rules = CCLabelBMFont::create(
         "MUSICTIFY RULES & GUIDELINES\n\n"
         "1. Import or download only music you own or have permission to use.\n\n"
@@ -604,11 +626,12 @@ void MusicPlayerPopup::onGuidelines(CCObject*) {
         "chatFont.fnt"
     );
     rules->setAnchorPoint({0.5f, 1.f});
-    rules->setScale(0.38f);
-    rules->setWidth((cs.width - 36.f) / rules->getScale());
+    float textScale = cs.width < 500.f ? 0.34f : 0.42f;
+    rules->setScale(textScale);
+    rules->setWidth((cs.width - 100.f) / rules->getScale());
     rules->setAlignment(kCCTextAlignmentLeft);
-    rules->setPosition({cs.width / 2.f, cs.height - 52.f});
-    popup->m_mainLayer->addChild(rules);
+    rules->setPosition({cs.width / 2.f, cs.height - 92.f});
+    popup->m_mainLayer->addChild(rules, 2);
 
     popup->show();
 }
