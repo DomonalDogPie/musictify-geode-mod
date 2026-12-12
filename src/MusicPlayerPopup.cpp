@@ -612,7 +612,7 @@ void MusicPlayerPopup::onGuidelines(CCObject*) {
     );
     rules->setAnchorPoint({0.5f, 1.f});
     rules->setScale(0.38f);
-    rules->setWidth(scrollW - 20.f);
+    rules->setWidth((scrollW - 20.f) / rules->getScale());
     rules->setAlignment(kCCTextAlignmentLeft);
 
     float contentH = std::max(scrollH, rules->getContentSize().height * rules->getScale() + 24.f);
