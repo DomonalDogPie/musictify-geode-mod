@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.4.0
+- Redesigned the main player layout with a top-left exit control and top-right Files/Search actions.
+- Replaced Prev/Next labels with Up/Down navigation controls.
+- Made the Play control switch to a red Stop control while music is playing.
+- Added visible playlist numbering from 1 (newest) through 100 (oldest), retaining each track's ? information button.
+- Kept Settings, the ! information panel, the 100-track limit, timestamps, and existing library actions.
+
+
 ## v2.3.2
 - Fixed the playlist layout build error caused by referencing an undeclared search-position variable; the playlist now positions itself relative to the toolbar.
 
