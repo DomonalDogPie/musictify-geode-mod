@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.3.3
+- Fixed responsive main-player popup sizing so it stays within the available screen bounds.
+- Reworked toolbar sizing into seven equal slots so Stop, Play, Up, Down, Files, Info, and Settings remain visible without overlapping.
+- Added a text-button fallback for the Guidelines control if the info sprite is unavailable.
+- Rebalanced vertical spacing for the playlist and now-playing panel on smaller displays.
+
+
 ## v2.3.2
 - Fixed the playlist layout build error caused by referencing an undeclared search-position variable; the playlist now positions itself relative to the toolbar.
 
