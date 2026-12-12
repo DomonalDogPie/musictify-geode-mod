@@ -235,20 +235,20 @@ bool MusicPlayerPopup::init() {
     float filesX = right - 32.f;
     float searchX = filesX - headerButtonGap;
     float titleScale = std::clamp(contentW / 560.f, 0.40f, 0.62f);
-    float titleMaxW = std::max(36.f, std::min(contentW * 0.52f, searchX - left - 22.f));
+    float titleMaxW = std::max(36.f, contentW - 24.f);
 
     auto title = CCLabelBMFont::create("Musictify", "goldFont.fnt");
     title->setAnchorPoint({0.5f, 0.5f});
     title->setScale(titleScale);
-    title->setPosition({cs.width * 0.5f, cs.height - 25.f});
+    title->setPosition({cs.width * 0.5f, cs.height - 47.f});
     title->setColor(playerAccentColor());
     title->limitLabelWidth(titleMaxW, titleScale, 0.1f);
     m_mainLayer->addChild(title);
 
-    auto version = CCLabelBMFont::create("(V0.0.0)", "chatFont.fnt");
+    auto version = CCLabelBMFont::create("(v0.0.0)", "chatFont.fnt");
     version->setAnchorPoint({0.5f, 0.5f});
     version->setScale(0.30f);
-    version->setPosition({cs.width * 0.5f, cs.height - 46.f});
+    version->setPosition({cs.width * 0.5f, cs.height - 64.f});
     version->setColor(playerMutedColor());
     version->limitLabelWidth(titleMaxW, 0.30f, 0.1f);
     m_mainLayer->addChild(version);
@@ -266,7 +266,7 @@ bool MusicPlayerPopup::init() {
     topMenu->addChild(searchBtn);
 
     // Main transport/settings row.
-    float toolbarY = cs.height - 82.f;
+    float toolbarY = cs.height - 96.f;
     m_actionsMenu = CCMenu::create();
     m_actionsMenu->setPosition({0, 0});
     m_mainLayer->addChild(m_actionsMenu);
