@@ -219,7 +219,7 @@ bool MusicPlayerPopup::init() {
     // The whole visual treatment is inset within the Musictify panel.
     addThemeBackground(m_mainLayer, cs);
 
-    // Compact header: exit on the left, file import and search on the right.
+    // Header: exit left, Files/Search right, centered product name and version.
     auto topMenu = CCMenu::create();
     topMenu->setPosition({0, 0});
     m_mainLayer->addChild(topMenu);
@@ -230,28 +230,29 @@ bool MusicPlayerPopup::init() {
     exitBtn->setPosition({left + 18.f, cs.height - 27.f});
     topMenu->addChild(exitBtn);
 
-    float topButtonScale = std::clamp(contentW / 760.f, 0.26f, 0.42f);
-    float headerButtonGap = std::clamp(contentW * 0.27f, 58.f, 72.f);
-    float filesX = right - 34.f;
+    float topButtonScale = std::clamp(contentW / 760.f, 0.24f, 0.40f);
+    float headerButtonGap = std::clamp(contentW * 0.27f, 54.f, 70.f);
+    float filesX = right - 32.f;
     float searchX = filesX - headerButtonGap;
-    float titleMaxW = std::max(48.f, searchX - (left + 42.f) - 10.f);
-    float titleScale = std::clamp(contentW / 520.f, 0.42f, 0.70f);
+    float titleScale = std::clamp(contentW / 560.f, 0.40f, 0.62f);
+    float titleMaxW = std::max(36.f, std::min(contentW * 0.52f, searchX - left - 22.f));
 
     auto title = CCLabelBMFont::create("Musictify", "goldFont.fnt");
-    title->setAnchorPoint({0.f, 0.5f});
+    title->setAnchorPoint({0.5f, 0.5f});
     title->setScale(titleScale);
-    title->setPosition({left + 42.f, cs.height - 27.f});
+    title->setPosition({cs.width * 0.5f, cs.height - 25.f});
     title->setColor(playerAccentColor());
     title->limitLabelWidth(titleMaxW, titleScale, 0.1f);
     m_mainLayer->addChild(title);
 
-    auto by = CCLabelBMFont::create("Music player", "chatFont.fnt");
-    by->setAnchorPoint({0.f, 0.5f});
-    by->setScale(0.30f);
-    by->setPosition({left + 43.f, cs.height - 48.f});
-    by->setColor(playerMutedColor());
-    by->limitLabelWidth(titleMaxW, 0.30f, 0.1f);
-    m_mainLayer->addChild(by);
+    auto version = CCLabelBMFont::create("(V0.0.0)", "chatFont.fnt");
+    version->setAnchorPoint({0.5f, 0.5f});
+    version->setScale(0.30f);
+    version->setPosition({cs.width * 0.5f, cs.height - 46.f});
+    version->setColor(playerMutedColor());
+    version->limitLabelWidth(titleMaxW, 0.30f, 0.1f);
+    m_mainLayer->addChild(version);
+
     auto filesSpr = ButtonSprite::create("Files", "bigFont.fnt", "GJ_button_05.png", 0.72f);
     filesSpr->setScale(topButtonScale);
     auto filesBtn = CCMenuItemSpriteExtra::create(filesSpr, this, menu_selector(MusicPlayerPopup::onFiles));
@@ -282,20 +283,41 @@ bool MusicPlayerPopup::init() {
         m_actionsMenu->addChild(btn);
         return btn;
     };
+    addToolbarButton("Up", menu_selector(MusicPlayerPopup::onPrev), 0, "GJ_button_04.png");
+    addToolbarButton("Down", menu_selector(MusicPlayerPopup::onNext), 1, "GJ_button_04.png");
+
     auto playSpr = ButtonSprite::create("Play", "bigFont.fnt", "GJ_button_01.png", 0.72f);
     playSpr->setScale(m_playButtonScale);
+    m_playButtonPosition = CCPoint{toolbarStart + toolbarGap * 2.f, toolbarY};
     m_playButton = CCMenuItemSpriteExtra::create(playSpr, this, menu_selector(MusicPlayerPopup::onPlay));
     m_playButton->setPosition(m_playButtonPosition);
     m_actionsMenu->addChild(m_playButton);
 
-    addToolbarButton("Up", menu_selector(MusicPlayerPopup::onPrev), 1, "GJ_button_04.png");
-    addToolbarButton("Down", menu_selector(MusicPlayerPopup::onNext), 2, "GJ_button_04.png");
-    addToolbarButton("Settings", menu_selector(MusicPlayerPopup::onSettings), 3, "GJ_button_05.png");
-    addToolbarButton("!", menu_selector(MusicPlayerPopup::onGuidelines), 4, "GJ_button_04.png");
+    addToolbarButton("!", menu_selector(MusicPlayerPopup::onGuidelines), 3, "GJ_button_04.png");
+    addToolbarButton("Settings", menu_selector(MusicPlayerPopup::onSettings), 4, "GJ_button_05.png");
 
-    // Adaptive layout: never force a minimum playlist height that overlaps the player panel.
-    float bottomH = std::clamp(cs.height * 0.18f, 70.f, 118.f);
-    float listTop = toolbarY - 26.f;
+    // The small instruction strip sits directly below the transport controls.
+    auto instructionsTitle = CCLabelBMFont::create("INSTRUCTIONS", "chatFont.fnt");
+    instructionsTitle->setScale(0.29f);
+    instructionsTitle->setColor(playerAccentColor());
+    instructionsTitle->setAnchorPoint({0.f, 0.5f});
+    instructionsTitle->setPosition({left + 8.f, toolbarY - 19.f});
+    m_mainLayer->addChild(instructionsTitle);
+
+    auto instructionsText = CCLabelBMFont::create(
+        "Files: upload music   •   Search: find music   •   Tap a row: play   •   ?: info   •   X: delete",
+        "chatFont.fnt"
+    );
+    instructionsText->setScale(0.25f);
+    instructionsText->setColor(playerMutedColor());
+    instructionsText->setAnchorPoint({0.f, 0.5f});
+    instructionsText->setPosition({left + 8.f, toolbarY - 34.f});
+    instructionsText->limitLabelWidth(contentW - 16.f, 0.25f, 0.1f);
+    m_mainLayer->addChild(instructionsText);
+
+    // Adaptive layout: preserve a dedicated now-playing footer below the library.
+    float bottomH = std::clamp(cs.height * 0.16f, 64.f, 100.f);
+    float listTop = toolbarY - 48.f;
     float listBottom = pad + bottomH + 12.f;
     float listH = std::max(32.f, listTop - listBottom);
 
@@ -473,21 +495,25 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
 
         // Number tracks 1-100 in newest-first display order (1 is newest).
         auto numberLabel = CCLabelBMFont::create(fmt::format("{}.", static_cast<int>(r) + 1).c_str(), "bigFont.fnt");
-        numberLabel->setAnchorPoint({0.f, 0.5f});
-        numberLabel->setScale(0.28f);
-        numberLabel->setPosition({7.f, y});
+        numberLabel->setAnchorPoint({0.5f, 0.5f});
+        numberLabel->setScale(0.27f);
+        numberLabel->setPosition({numberColumnW * 0.5f, y});
         numberLabel->setColor(playerMutedColor());
         m_listMenu->addChild(numberLabel);
 
         // Reserve fixed columns for numbering and action buttons, then clamp
         // the title column to the real viewport so long names cannot hit the controls.
-        float rightReserved = 68.f;
-        float nameMaxW = std::clamp(width - 48.f - rightReserved, 24.f, std::max(24.f, width - 48.f));
+            // Fixed number column + text column + two non-overlapping action columns.
+        // Keeping all row elements in these columns prevents the old drifting/overlap bug.
+        constexpr float numberColumnW = 30.f;
+        constexpr float actionColumnW = 64.f;
+        float textX = numberColumnW + 7.f;
+        float nameMaxW = std::max(28.f, width - textX - actionColumnW - 8.f);
         std::string name = t.name;
         auto nameLabel = CCLabelBMFont::create(name.c_str(), "bigFont.fnt");
         nameLabel->setAnchorPoint({0.f, 0.5f});
         nameLabel->setScale(0.30f);
-        nameLabel->setPosition({30.f, y + 7.f});
+        nameLabel->setPosition({textX, y + 7.f});
         nameLabel->limitLabelWidth(nameMaxW, 0.30f, 0.1f);
         nameLabel->setColor(isCurrent ? playerAccentColor() : playerTextColor());
         m_listMenu->addChild(nameLabel);
@@ -495,17 +521,17 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         auto addedLabel = CCLabelBMFont::create(addedAtString(t.addedAt).c_str(), "chatFont.fnt");
         addedLabel->setAnchorPoint({0.f, 0.5f});
         addedLabel->setScale(0.25f);
-        addedLabel->setPosition({30.f, y - 9.f});
+        addedLabel->setPosition({textX, y - 9.f});
         addedLabel->setColor(playerMutedColor());
         addedLabel->limitLabelWidth(nameMaxW, 0.25f, 0.1f);
         m_listMenu->addChild(addedLabel);
 
         auto hit = CCMenuItemSpriteExtra::create(
-            CCLayerColor::create({0,0,0,0}, nameMaxW + 28.f, rowH - 2.f),
+            CCLayerColor::create({0,0,0,0}, nameMaxW + 8.f, rowH - 2.f),
             this,
             menu_selector(MusicPlayerPopup::onPlayTrack)
         );
-        hit->setPosition({(nameMaxW + 28.f) / 2.f + 18.f, y});
+        hit->setPosition({textX + (nameMaxW + 8.f) * 0.5f, y});
         hit->setTag(idx);
         m_listMenu->addChild(hit);
 
