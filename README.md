@@ -18,7 +18,7 @@ Musictify is a customizable music-player mod for **Geometry Dash**, built for th
 - The playlist displays numbered tracks **1–100**, newest first (1 is newest; 100 is oldest).
 - Each track has a **?** button for its file information.
 - The transport row contains **Play/Stop**, **Up**, and **Down**. Play is green; while audio is playing it changes to a red Stop button.
-- **Settings** opens player appearance and floating-icon settings.
+- **Settings** opens player appearance and floating-icon settings; Audio FX remains available inside Settings.
 - **!** opens the player rules and information panel.
 - Track rows retain import timestamps and the existing track details/removal actions.
 
