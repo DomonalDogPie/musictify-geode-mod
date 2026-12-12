@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.1.2
+- Fixed two malformed escaped newline sequences in MusicPlayerPopup.cpp that stopped Android compilation.
+
 ## v2.1.1
 - Increased the floating music icon size and touch target.
 - Replaced the floating button glyph with a musical note.
