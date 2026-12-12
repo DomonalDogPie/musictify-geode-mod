@@ -182,15 +182,16 @@ bool MusicPlayerPopup::init() {
     listBg->setPosition({left, listBottom});
     m_mainLayer->addChild(listBg);
 
+    // Keep the playlist heading inside the bordered playlist section, not above its edge.
     auto listHeader = CCLabelBMFont::create("PLAYLIST  |  UP TO 100 TRACKS", "chatFont.fnt");
     listHeader->setAnchorPoint({0.f, 0.5f});
     listHeader->setScale(0.31f);
-    listHeader->setPosition({left + 7.f, listBottom + listH + 7.f});
+    listHeader->setPosition({left + 7.f, listBottom + listH - 8.f});
     listHeader->setColor({155, 155, 155});
     m_mainLayer->addChild(listHeader);
 
     float scrollW = contentW - 8.f;
-    float scrollH = std::max(48.f, listH - 8.f);
+    float scrollH = std::max(42.f, listH - 24.f);
     m_scroll = geode::ScrollLayer::create({scrollW, scrollH});
     m_scroll->setPosition({left + 4.f, listBottom + 4.f});
     m_mainLayer->addChild(m_scroll);
