@@ -116,18 +116,21 @@ bool MusicPlayerPopup::init() {
         return item;
     };
 
-    // Top bar: exit is provided by the Popup close control; keep the title and version together.
+    // Explicit exit control, with the title/version beside it.
+    makeButton("X", menu_selector(MusicPlayerPopup::onClose), left + 10.f, cs.height - 18.f, "GJ_button_06.png", 0.31f);
+
+    // Top bar: keep the title and version together.
     auto title = CCLabelBMFont::create("Musictify", "goldFont.fnt");
     title->setAnchorPoint({0.f, 0.5f});
     title->setScale(0.57f);
-    title->setPosition({left + 5.f, cs.height - 18.f});
+    title->setPosition({left + 27.f, cs.height - 18.f});
     title->setColor({palette.accent.r, palette.accent.g, palette.accent.b});
     m_mainLayer->addChild(title);
 
     auto version = CCLabelBMFont::create("v2.0.1", "chatFont.fnt");
     version->setAnchorPoint({0.f, 0.5f});
     version->setScale(0.34f);
-    version->setPosition({left + 78.f, cs.height - 18.f});
+    version->setPosition({left + 100.f, cs.height - 18.f});
     version->setColor({180, 180, 180});
     m_mainLayer->addChild(version);
 
