@@ -309,7 +309,7 @@ void MusicManager::setVolume(float volume) {
 }
 
 void MusicManager::enforcePlaying() {
-    if (!m_playing) return;
+    if (!m_playing || m_speed <= 0.001f) return;
     auto* engine = FMODAudioEngine::sharedEngine();
     if (engine) {
         engine->pauseAllMusic(true);
