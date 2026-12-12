@@ -588,20 +588,20 @@ void MusicPlayerPopup::onGuidelines(CCObject*) {
 
     auto cs = popup->m_mainLayer->getContentSize();
     auto rules = CCLabelBMFont::create(
-        "MUSICTIFY RULES & GUIDELINES\\n\\n"
-        "1. Import or download only music you own or have permission to use.\\n\\n"
+        "MUSICTIFY RULES & GUIDELINES\n\n"
+        "1. Import or download only music you own or have permission to use.\n\n"
         "2. Musictify plays audio files stored on your device. It does not host, "
-        "publish, or share music.\\n\\n"
-        "3. Keep your device volume at a comfortable, safe level.\\n\\n"
+        "publish, or share music.\n\n"
+        "3. Keep your device volume at a comfortable, safe level.\n\n"
         "4. Supported formats include MP3, OGG, WAV, M4A, and FLAC. If a track "
-        "does not play, check that the file still exists and is not damaged.\\n\\n"
+        "does not play, check that the file still exists and is not damaged.\n\n"
         "5. If you move or delete an imported file, remove it from the playlist "
-        "and import it again from its new location.\\n\\n"
+        "and import it again from its new location.\n\n"
         "6. Downloads require a direct audio-file URL. Streaming-page links "
-        "from music services are not direct audio files.\\n\\n"
+        "from music services are not direct audio files.\n\n"
         "7. Follow the rules of the game, the platform, and the music's "
-        "copyright holder when using custom audio.\\n\\n"
-        "Made by DomonalDogPie\\n"
+        "copyright holder when using custom audio.\n\n"
+        "Made by DomonalDogPie\n"
         "This mod was made with AI assistance.",
         "chatFont.fnt"
     );

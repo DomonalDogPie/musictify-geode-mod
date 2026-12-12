@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.0.2
+- Fixed playlist row positioning so track content stays within the playlist viewport.
+- Corrected Rules & Guidelines line breaks and popup text layout.
+
+
 ## v2.1.1
 - Fixed playlist rows and their action buttons being offset outside the playlist area.
 - Fixed Rules & Guidelines text rendering outside its popup; the text is now laid out directly inside the popup.
