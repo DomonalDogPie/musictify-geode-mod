@@ -479,8 +479,10 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         numberLabel->setColor(playerMutedColor());
         m_listMenu->addChild(numberLabel);
 
-        float rightReserved = 68.f; // space for track info and remove
-        float nameMaxW = std::max(52.f, width - 48.f - rightReserved);
+        // Reserve fixed columns for numbering and action buttons, then clamp
+        // the title column to the real viewport so long names cannot hit the controls.
+        float rightReserved = 68.f;
+        float nameMaxW = std::clamp(width - 48.f - rightReserved, 24.f, std::max(24.f, width - 48.f));
         std::string name = t.name;
         auto nameLabel = CCLabelBMFont::create(name.c_str(), "bigFont.fnt");
         nameLabel->setAnchorPoint({0.f, 0.5f});
@@ -549,17 +551,16 @@ void MusicPlayerPopup::onPlay(CCObject*) {
 
 void MusicPlayerPopup::onPrev(CCObject*) {
     auto& mgr = MusicManager::get();
-    // The library is rendered newest-first, so moving visually up means the
-    // next item in the manager's oldest-first storage.
-    mgr.next();
+    // Up means the previous track; keep button semantics consistent and wrap safely.
+    mgr.prev();
     refreshControls();
     refreshList(m_filter);
 }
 
 void MusicPlayerPopup::onNext(CCObject*) {
     auto& mgr = MusicManager::get();
-    // Moving visually down means the previous item in oldest-first storage.
-    mgr.prev();
+    // Down means the next track.
+    mgr.next();
     refreshControls();
     refreshList(m_filter);
 }
