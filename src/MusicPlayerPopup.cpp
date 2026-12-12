@@ -41,6 +41,20 @@ static std::string timeString(std::filesystem::file_time_type ft) {
     return "(unknown)";
 }
 
+static std::string addedAtString(std::int64_t timestamp) {
+    if (timestamp <= 0) return "Added: unknown";
+    std::time_t tt = static_cast<std::time_t>(timestamp);
+    std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm, &tt);
+#else
+    localtime_r(&tt, &tm);
+#endif
+    char buf[64];
+    if (std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M", &tm)) return fmt::format("Added: {}", buf);
+    return "Added: unknown";
+}
+
 static std::string toLowerStr(std::string s) {
     std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)std::tolower(c); });
     return s;
@@ -305,7 +319,10 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         rows.push_back({i, tracks[i]});
     }
 
-    float rowH = 40.f;
+    // Display newest additions first without changing the manager's internal indices.
+    std::reverse(rows.begin(), rows.end());
+
+    float rowH = 46.f;
     float width = m_scroll->getContentSize().width;
     float viewH = m_scroll->getContentSize().height;
     float totalH = std::max(viewH, rowH * std::max<size_t>(rows.size(), 1));
@@ -338,7 +355,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
 
         bool isCurrent = (mgr.currentIndex() == idx);
 
-        auto num = CCLabelBMFont::create(fmt::format("{:02}", idx + 1).c_str(), "chatFont.fnt");
+        auto num = CCLabelBMFont::create(fmt::format("{}", static_cast<int>(r) + 1).c_str(), "chatFont.fnt");
         num->setAnchorPoint({0.f, 0.5f});
         num->setScale(0.32f);
         num->setPosition({4.f, y});
@@ -352,10 +369,18 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         auto nameLabel = CCLabelBMFont::create(name.c_str(), "bigFont.fnt");
         nameLabel->setAnchorPoint({0.f, 0.5f});
         nameLabel->setScale(0.30f);
-        nameLabel->setPosition({30.f, y});
+        nameLabel->setPosition({30.f, y + 7.f});
         nameLabel->limitLabelWidth(nameMaxW, 0.30f, 0.1f);
         nameLabel->setColor(isCurrent ? playerAccentColor() : playerTextColor());
         m_listMenu->addChild(nameLabel);
+
+        auto addedLabel = CCLabelBMFont::create(addedAtString(t.addedAt).c_str(), "chatFont.fnt");
+        addedLabel->setAnchorPoint({0.f, 0.5f});
+        addedLabel->setScale(0.25f);
+        addedLabel->setPosition({30.f, y - 9.f});
+        addedLabel->setColor(musictifyTheme() == 1 ? ccColor3B{125, 125, 130} : ccColor3B{155, 155, 155});
+        addedLabel->limitLabelWidth(nameMaxW, 0.25f, 0.1f);
+        m_listMenu->addChild(addedLabel);
 
         // clickable area to play
         auto hit = CCMenuItemSpriteExtra::create(
@@ -699,7 +724,7 @@ void MusicPlayerPopup::onTrackInfo(CCObject* sender) {
 
     std::error_code ec;
     bool exists = std::filesystem::exists(t.path, ec);
-    std::string info = fmt::format("<cg>Name:</c> {}\n<cy>Path:</c> {}\n", t.name, t.path);
+    std::string info = fmt::format("<cg>Name:</c> {}\n<cy>Added:</c> {}\n<cy>Path:</c> {}\n", t.name, addedAtString(t.addedAt), t.path);
     if (exists) {
         auto sz = std::filesystem::file_size(t.path, ec);
         if (!ec) info += fmt::format("<cl>Size:</c> {}\n", fileSizeString(sz));
