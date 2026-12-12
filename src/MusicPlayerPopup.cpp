@@ -317,7 +317,7 @@ bool MusicPlayerPopup::init() {
 
     // Adaptive layout: preserve a dedicated now-playing footer below the library.
     float bottomH = std::clamp(cs.height * 0.16f, 64.f, 100.f);
-    float listTop = toolbarY - 48.f;
+    float listTop = toolbarY - 60.f;
     float listBottom = pad + bottomH + 12.f;
     float listH = std::max(32.f, listTop - listBottom);
 
@@ -493,6 +493,10 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
 
         bool isCurrent = (mgr.currentIndex() == idx);
 
+        // Reserve a stable number column before placing any row labels.
+        constexpr float numberColumnW = 30.f;
+        constexpr float actionColumnW = 64.f;
+
         // Number tracks 1-100 in newest-first display order (1 is newest).
         auto numberLabel = CCLabelBMFont::create(fmt::format("{}.", static_cast<int>(r) + 1).c_str(), "bigFont.fnt");
         numberLabel->setAnchorPoint({0.5f, 0.5f});
@@ -501,12 +505,8 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         numberLabel->setColor(playerMutedColor());
         m_listMenu->addChild(numberLabel);
 
-        // Reserve fixed columns for numbering and action buttons, then clamp
-        // the title column to the real viewport so long names cannot hit the controls.
-            // Fixed number column + text column + two non-overlapping action columns.
+        // Fixed number column + text column + two non-overlapping action columns.
         // Keeping all row elements in these columns prevents the old drifting/overlap bug.
-        constexpr float numberColumnW = 30.f;
-        constexpr float actionColumnW = 64.f;
         float textX = numberColumnW + 7.f;
         float nameMaxW = std::max(28.f, width - textX - actionColumnW - 8.f);
         std::string name = t.name;
