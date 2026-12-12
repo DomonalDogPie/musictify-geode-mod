@@ -11,6 +11,7 @@ on:
       - "master"
       - "ui/floating-player-guidelines"
       - "feature/v2.1.1"
+      - "fix/v2.3.3-main-menu-layout"
 
 jobs:
   build:

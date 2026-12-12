@@ -108,14 +108,12 @@ MusicPlayerPopup* MusicPlayerPopup::create() {
 
 static CCSize popupSizeForScreen() {
     auto win = CCDirector::get()->getWinSize();
-    // Match the wide, landscape player shown in the reference while staying
-    // within the visible screen on phones and portrait devices.
-    float w = std::clamp(win.width - 36.f, 280.f, 1000.f);
-    float h = std::clamp(win.height - 28.f, 240.f, 660.f);
-    if (win.width < win.height) {
-        w = std::min(w, win.width - 24.f);
-        h = std::min(h, win.height - 24.f);
-    }
+    // Never force the popup larger than the available display area. The old
+    // minimum-size clamp could push the popup and its controls off-screen.
+    float availableW = std::max(200.f, win.width - 24.f);
+    float availableH = std::max(200.f, win.height - 24.f);
+    float w = std::min(availableW, 1000.f);
+    float h = std::min(availableH, 660.f);
     return {w, h};
 }
 
@@ -148,14 +146,14 @@ bool MusicPlayerPopup::init() {
     auto title = CCLabelBMFont::create("Musictify", "goldFont.fnt");
     title->setAnchorPoint({0.f, 0.5f});
     title->setScale(0.82f);
-    title->setPosition({left + 10.f, cs.height - 46.f});
+    title->setPosition({left + 10.f, cs.height - 38.f});
     title->setColor(playerAccentColor());
     m_mainLayer->addChild(title);
 
     auto by = CCLabelBMFont::create("by DominalDogPie | Made by AI", "chatFont.fnt");
     by->setAnchorPoint({0.f, 0.5f});
     by->setScale(0.40f);
-    by->setPosition({left + 10.f, cs.height - 68.f});
+    by->setPosition({left + 10.f, cs.height - 57.f});
     by->setColor(musictifyTheme() == 1 ? ccColor3B{110, 110, 115} : ccColor3B{185, 185, 185});
     by->limitLabelWidth(contentW - 70.f, 0.38f, 0.1f);
     m_mainLayer->addChild(by);
@@ -163,17 +161,22 @@ bool MusicPlayerPopup::init() {
     // Keep the header uncluttered like the reference popup.
 
     // Simplified main toolbar: Stop, Play, Up, Down, Files, !, Settings.
-    float toolbarY = cs.height - 112.f;
+    float toolbarY = cs.height - 94.f;
     auto actionsMenu = CCMenu::create();
     actionsMenu->setPosition({0, 0});
+    actionsMenu->setAnchorPoint({0.f, 0.f});
+    actionsMenu->setContentSize(cs);
     m_mainLayer->addChild(actionsMenu);
 
-    float toolbarScale = std::clamp(contentW / 620.f, 0.25f, 0.46f);
+    // Every control gets its own equal-width slot. Scale each button to that
+    // slot instead of using one fixed scale that can make controls collide.
     float toolbarGap = contentW / 7.f;
     float toolbarStart = left + toolbarGap * 0.5f;
     auto addToolbarButton = [&](char const* label, SEL_MenuHandler sel, int index, char const* bg) {
         auto spr = ButtonSprite::create(label, "bigFont.fnt", bg, 0.7f);
-        spr->setScale(toolbarScale);
+        float naturalW = std::max(1.f, spr->getContentSize().width);
+        float fitScale = std::clamp((toolbarGap - 5.f) / naturalW, 0.16f, 0.46f);
+        spr->setScale(fitScale);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
         btn->setPosition({toolbarStart + toolbarGap * index, toolbarY});
         actionsMenu->addChild(btn);
@@ -187,7 +190,8 @@ bool MusicPlayerPopup::init() {
 
     auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
     if (infoSpr) {
-        infoSpr->setScale(toolbarScale * 1.25f);
+        float iconScale = std::min(0.52f, (toolbarGap - 8.f) / std::max(infoSpr->getContentSize().width, infoSpr->getContentSize().height));
+        infoSpr->setScale(std::max(0.16f, iconScale));
         auto infoBtn = CCMenuItemSpriteExtra::create(infoSpr, this, menu_selector(MusicPlayerPopup::onGuidelines));
         infoBtn->setPosition({toolbarStart + toolbarGap * 5.f, toolbarY});
         actionsMenu->addChild(infoBtn);
@@ -195,14 +199,17 @@ bool MusicPlayerPopup::init() {
         ex->setScale(0.35f);
         ex->setPosition({infoSpr->getContentSize().width / 2.f, infoSpr->getContentSize().height / 2.f + 1.f});
         infoSpr->addChild(ex);
+    } else {
+        addToolbarButton("!", menu_selector(MusicPlayerPopup::onGuidelines), 5, "GJ_button_04.png");
     }
     addToolbarButton("Settings", menu_selector(MusicPlayerPopup::onSettings), 6, "GJ_button_04.png");
 
-    // Layout zones
-    float bottomH = std::clamp(cs.height * 0.22f, 82.f, 138.f);
-    float listTop = toolbarY - 34.f;
-    float listBottom = pad + bottomH + 12.f;
-    float listH = std::max(80.f, listTop - listBottom);
+    // Layout zones are derived from the actual popup height so the playlist
+    // and now-playing panel cannot push the toolbar outside the popup.
+    float bottomH = std::clamp(cs.height * 0.18f, 48.f, 116.f);
+    float listTop = toolbarY - 27.f;
+    float listBottom = pad + bottomH + 8.f;
+    float listH = std::max(36.f, listTop - listBottom);
 
     // Now playing area
     auto nowBg = CCLayerColor::create(playerPanelColor(), contentW, bottomH - 6.f);
@@ -213,14 +220,14 @@ bool MusicPlayerPopup::init() {
     m_nowLabel->setAnchorPoint({0.f, 0.5f});
     m_nowLabel->setScale(0.34f);
     m_nowLabel->setColor(playerTextColor());
-    m_nowLabel->setPosition({left + 14.f, pad + bottomH - 32.f});
+    m_nowLabel->setPosition({left + 14.f, pad + bottomH - 16.f});
     m_nowLabel->limitLabelWidth(contentW - 132.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_nowLabel);
 
     m_subLabel = CCLabelBMFont::create("Made by AI - local music player", "chatFont.fnt");
     m_subLabel->setAnchorPoint({0.f, 0.5f});
     m_subLabel->setScale(0.32f);
-    m_subLabel->setPosition({left + 14.f, pad + bottomH - 55.f});
+    m_subLabel->setPosition({left + 14.f, pad + bottomH - 30.f});
     m_subLabel->setColor(musictifyTheme() == 1 ? ccColor3B{110, 110, 115} : ccColor3B{160, 160, 160});
     m_subLabel->limitLabelWidth(contentW - 132.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_subLabel);
@@ -228,7 +235,7 @@ bool MusicPlayerPopup::init() {
     m_statusLabel = CCLabelBMFont::create("Ready", "chatFont.fnt");
     m_statusLabel->setAnchorPoint({0.f, 0.5f});
     m_statusLabel->setScale(0.30f);
-    m_statusLabel->setPosition({left + 14.f, pad + 16.f});
+    m_statusLabel->setPosition({left + 14.f, pad + 8.f});
     m_statusLabel->setColor(playerAccentColor());
     m_statusLabel->limitLabelWidth(contentW - 132.f, 0.30f, 0.1f);
     m_mainLayer->addChild(m_statusLabel);
@@ -253,8 +260,8 @@ bool MusicPlayerPopup::init() {
     listHint->limitLabelWidth(contentW * 0.55f, 0.28f, 0.1f);
     m_mainLayer->addChild(listHint);
 
-    float scrollW = contentW - 8.f;
-    float scrollH = std::max(60.f, listH - 8.f);
+    float scrollW = std::max(80.f, contentW - 8.f);
+    float scrollH = std::max(24.f, listH - 8.f);
     m_scroll = geode::ScrollLayer::create({scrollW, scrollH});
     m_scroll->setPosition({left + 4.f, listBottom + 4.f});
     m_mainLayer->addChild(m_scroll);
