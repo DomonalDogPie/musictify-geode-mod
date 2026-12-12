@@ -7,10 +7,10 @@
     "ios": "2.2091"
   },
   "id": "dominaldogpie.musictify",
-  "name": "Musictify (v3.0.0)",
-  "version": "v3.0.0",
+  "name": "Musictify (v3.1.0)",
+  "version": "v3.1.0",
   "developer": "DominalDogPie",
-  "description": "A responsive in-game music player for Geometry Dash with translucent floating controls, quick menu access, custom icons, searchable local music, timestamped playlists, and automatic playback.",
+  "description": "A customizable Geometry Dash music player with Spotify-inspired, YouTube Music-inspired, and Apple Music-inspired themes, responsive controls, translucent floating icons, searchable local music, and timestamped playlists.",
   "links": {},
   "tags": [
     "music",
