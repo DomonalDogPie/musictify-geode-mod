@@ -17,6 +17,10 @@ Musictify is a Spotify-style in-game music player for Geometry Dash (Geode).
 - Plays in practice mode and editor/build mode
 - Track info and rules/guidelines
 
+## v2.1.1
+- Fixed playlist content positioning so track rows and buttons stay inside the playlist panel.
+- Fixed Rules & Guidelines text positioning inside its popup.
+
 ## v2.1.0
 - Made the right-side floating player button draggable and persistent
 - Redesigned the MusicPlayerPopup interface and playback controls

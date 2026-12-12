@@ -254,6 +254,9 @@ bool MusicPlayerPopup::init() {
     m_listMenu = CCMenu::create();
     m_listMenu->setPosition({0, 0});
     m_listMenu->setContentSize({scrollW, scrollH});
+    // CCMenu defaults to a centered anchor; this menu uses scroll-content coordinates.
+    // Anchor it at the bottom-left so playlist rows stay inside the scroll viewport.
+    m_listMenu->setAnchorPoint({0.f, 0.f});
     m_scroll->m_contentLayer->addChild(m_listMenu);
 
     refreshList();
@@ -584,42 +587,30 @@ void MusicPlayerPopup::onGuidelines(CCObject*) {
     if (!popup) return;
 
     auto cs = popup->m_mainLayer->getContentSize();
-    float sidePad = 14.f;
-    float scrollW = cs.width - sidePad * 2.f;
-    float scrollH = std::max(90.f, cs.height - 76.f);
-
-    auto scroll = geode::ScrollLayer::create({scrollW, scrollH});
-    scroll->setPosition({sidePad, 38.f});
-    popup->m_mainLayer->addChild(scroll);
-
     auto rules = CCLabelBMFont::create(
-        "MUSICTIFY RULES & GUIDELINES\n\n"
-        "1. Import or download only music you own or have permission to use.\n\n"
+        "MUSICTIFY RULES & GUIDELINES\\n\\n"
+        "1. Import or download only music you own or have permission to use.\\n\\n"
         "2. Musictify plays audio files stored on your device. It does not host, "
-        "publish, or share music.\n\n"
-        "3. Keep your device volume at a comfortable, safe level.\n\n"
+        "publish, or share music.\\n\\n"
+        "3. Keep your device volume at a comfortable, safe level.\\n\\n"
         "4. Supported formats include MP3, OGG, WAV, M4A, and FLAC. If a track "
-        "does not play, check that the file still exists and is not damaged.\n\n"
+        "does not play, check that the file still exists and is not damaged.\\n\\n"
         "5. If you move or delete an imported file, remove it from the playlist "
-        "and import it again from its new location.\n\n"
+        "and import it again from its new location.\\n\\n"
         "6. Downloads require a direct audio-file URL. Streaming-page links "
-        "from music services are not direct audio files.\n\n"
+        "from music services are not direct audio files.\\n\\n"
         "7. Follow the rules of the game, the platform, and the music's "
-        "copyright holder when using custom audio.\n\n"
-        "Made by DomonalDogPie\n"
+        "copyright holder when using custom audio.\\n\\n"
+        "Made by DomonalDogPie\\n"
         "This mod was made with AI assistance.",
         "chatFont.fnt"
     );
     rules->setAnchorPoint({0.5f, 1.f});
     rules->setScale(0.38f);
-    rules->setWidth((scrollW - 20.f) / rules->getScale());
+    rules->setWidth((cs.width - 36.f) / rules->getScale());
     rules->setAlignment(kCCTextAlignmentLeft);
-
-    float contentH = std::max(scrollH, rules->getContentSize().height * rules->getScale() + 24.f);
-    scroll->m_contentLayer->setContentSize({scrollW, contentH});
-    rules->setPosition({scrollW / 2.f, contentH - 12.f});
-    scroll->m_contentLayer->addChild(rules);
-    scroll->moveToTop();
+    rules->setPosition({cs.width / 2.f, cs.height - 52.f});
+    popup->m_mainLayer->addChild(rules);
 
     popup->show();
 }

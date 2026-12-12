@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.1.1
+- Fixed playlist rows and their action buttons being offset outside the playlist area.
+- Fixed Rules & Guidelines text rendering outside its popup; the text is now laid out directly inside the popup.
+
+
 ## v2.1.0
 - Made the right-side floating player button draggable and persistent.
 - Refreshed the MusicPlayerPopup layout, playlist, track information, and playback controls.
