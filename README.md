@@ -1,13 +1,13 @@
-# Musictify (v3.4.0)
+# Musictify (v3.4.1)
 
 Musictify is a customizable music-player mod for **Geometry Dash**, built for the **Geode** mod loader. It lets you import local audio files, organize a playlist, and control playback from an in-game popup and floating music button.
 
 ## Mod information
 
-- **Mod name:** Musictify (v3.4.0)
+- **Mod name:** Musictify (v3.4.1)
 - **Mod ID:** `dominaldogpie.musictify`
 - **Developer:** DominalDogPie
-- **Current version:** `v3.4.0`
+- **Current version:** `v3.4.1`
 - **Geometry Dash target:** 2.2091
 - **Geode SDK target:** 6.0.0
 
@@ -15,7 +15,7 @@ Musictify is a customizable music-player mod for **Geometry Dash**, built for th
 
 - Top-left **X** closes the player.
 - Top-right **Files** imports local audio files; **Search** opens the music search/import panel.
-- The playlist displays numbered tracks **1–100**, newest first (1 is newest; 100 is oldest).
+- The playlist displays numbered tracks **1–100**, newest first (1 is newest; 100 is oldest), with responsive text and correctly oriented Up/Down navigation.
 - Each track has a **?** button for its file information.
 - The transport row contains **Play/Stop**, **Up**, and **Down**. Play is green; while audio is playing it changes to a red Stop button.
 - **Settings** opens player appearance and floating-icon settings; Audio FX remains available inside Settings.
@@ -34,7 +34,7 @@ Older playlist entries without timestamp metadata receive migration timestamps w
 
 ## Player appearance and floating button
 
-- Choose between Spotify-like dark/green, YouTube Music-like dark/red, and Apple Music-like light/rose themes.
+- Choose between Spotify-like dark/green, YouTube Music-like dark/red, and Apple Music-like light/rose themes, each with an inset animated gradient background.
 - Use the musical-note floating button or select a custom image (PNG, JPG, JPEG, WEBP).
 - Drag the floating button to reposition it; its position is saved between sessions.
 - The floating player is added to the main menu, pause overlay, and level editor, and is not shown during active gameplay.
