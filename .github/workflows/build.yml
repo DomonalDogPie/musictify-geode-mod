@@ -11,6 +11,7 @@ on:
       - "master"
       - "ui/floating-player-guidelines"
       - "feature/v2.1.1"
+      - "feature/v3.4.0-main-menu-redesign"
 
 jobs:
   build:
