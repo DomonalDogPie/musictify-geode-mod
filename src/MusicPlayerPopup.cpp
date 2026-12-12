@@ -180,7 +180,8 @@ bool MusicPlayerPopup::init() {
     float filesX = left + 6.f + searchW + 48.f;
     float dlX = filesX + (cs.width < 500.f ? 76.f : 122.f);
     mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 500.f ? 0.34f : 0.48f);
-    mkSmallBtn("Search/URL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 500.f ? 0.34f : 0.48f);\n    mkSmallBtn("Settings", menu_selector(MusicPlayerPopup::onSettings), right - 48.f, searchY, "GJ_button_04.png", cs.width < 500.f ? 0.30f : 0.40f);
+    mkSmallBtn("Search/URL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 500.f ? 0.34f : 0.48f);
+    mkSmallBtn("Settings", menu_selector(MusicPlayerPopup::onSettings), right - 48.f, searchY, "GJ_button_04.png", cs.width < 500.f ? 0.30f : 0.40f);
 
     // Guidelines "!" icon
     auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
@@ -208,7 +209,8 @@ bool MusicPlayerPopup::init() {
 
     m_nowLabel = CCLabelBMFont::create("No track selected", "bigFont.fnt");
     m_nowLabel->setAnchorPoint({0.f, 0.5f});
-    m_nowLabel->setScale(0.34f);\n    m_nowLabel->setColor(playerTextColor());
+    m_nowLabel->setScale(0.34f);
+    m_nowLabel->setColor(playerTextColor());
     m_nowLabel->setPosition({left + 14.f, pad + bottomH - 32.f});
     m_nowLabel->limitLabelWidth(contentW - 132.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_nowLabel);
