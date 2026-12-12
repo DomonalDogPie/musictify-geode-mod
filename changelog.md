@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.0.4
+- Added a Settings button to the music player.
+- Added Spotify-like and Apple Music-like player themes.
+- Theme selection is saved across game restarts and refreshes the player immediately.
+
+
 ## v2.0.3
 - Restyled the Rules & Guidelines popup to match the main Musictify player, with the warm brown panel, green accent, centered title, and wider responsive layout.
 
