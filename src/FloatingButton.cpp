@@ -36,7 +36,7 @@ bool FloatingMusicButton::init() {
     updateVisual(false);
 
     m_label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt"); // ♪
-    m_label->setScale(0.6f);
+    m_label->setScale(0.78f);
     m_label->setPosition({m_radius, m_radius + 1.f});
     this->addChild(m_label);
 
