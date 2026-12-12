@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.0.0
+- Rebuilt the main menu header with centered Musictify branding and version.
+- Added an Instructions strip below the main controls.
+- Reworked playlist row columns to fix number alignment and prevent title/action overlap.
+- Ordered controls as Up, Down, Play/Stop, Guidelines, Settings.
+- Set the displayed mod identity to Musictify (v0.0.0).
+
 ## v3.4.2
 - Corrected Up and Down button actions to match their labels.
 - Tightened playlist title-width calculations so long track names stay inside their row and do not collide with info/remove controls.
