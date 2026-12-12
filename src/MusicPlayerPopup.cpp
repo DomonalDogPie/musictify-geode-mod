@@ -143,17 +143,15 @@ bool MusicPlayerPopup::init() {
     makeButton("Search", menu_selector(MusicPlayerPopup::onDownload),
         left + 125.f, actionY, "GJ_button_01.png", 0.34f);
 
-    auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
-    if (infoSpr) {
-        infoSpr->setScale(0.48f);
-        auto infoBtn = CCMenuItemSpriteExtra::create(infoSpr, this, menu_selector(MusicPlayerPopup::onGuidelines));
-        infoBtn->setPosition({right - 12.f, actionY});
-        menu->addChild(infoBtn);
-        auto mark = CCLabelBMFont::create("!", "bigFont.fnt");
-        mark->setScale(0.30f);
-        mark->setPosition({infoSpr->getContentSize().width / 2.f, infoSpr->getContentSize().height / 2.f + 1.f});
-        infoSpr->addChild(mark);
-    }
+    // Use a single compact button sprite so the "!" stays centered and
+    // its hitbox/visual bounds remain aligned with Files and Search on narrow screens.
+    auto infoSpr = ButtonSprite::create("!", "bigFont.fnt", "GJ_button_04.png", 0.7f);
+    infoSpr->setScale(0.34f);
+    auto infoBtn = CCMenuItemSpriteExtra::create(
+        infoSpr, this, menu_selector(MusicPlayerPopup::onGuidelines)
+    );
+    infoBtn->setPosition({right - 16.f, actionY});
+    menu->addChild(infoBtn);
 
     // Compact search remains available without taking space away from the playlist.
     float searchY = cs.height - 72.f;
