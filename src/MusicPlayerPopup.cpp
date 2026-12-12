@@ -151,7 +151,7 @@ bool MusicPlayerPopup::init() {
     // Search row
     float searchY = cs.height - 112.f;
     float searchW = std::clamp(contentW * 0.36f, 120.f, 340.f);
-    auto searchBg = CCLayerColor::create({40, 40, 40, 255}, searchW, 22.f);
+    auto searchBg = CCLayerColor::create(musictifyTheme() == 1 ? ccColor4B{235, 235, 240, 255} : ccColor4B{40, 40, 40, 255}, searchW, 22.f);
     searchBg->setPosition({left + 6.f, searchY - 11.f});
     m_mainLayer->addChild(searchBg);
 
@@ -208,7 +208,7 @@ bool MusicPlayerPopup::init() {
 
     m_nowLabel = CCLabelBMFont::create("No track selected", "bigFont.fnt");
     m_nowLabel->setAnchorPoint({0.f, 0.5f});
-    m_nowLabel->setScale(0.34f);
+    m_nowLabel->setScale(0.34f);\n    m_nowLabel->setColor(playerTextColor());
     m_nowLabel->setPosition({left + 14.f, pad + bottomH - 32.f});
     m_nowLabel->limitLabelWidth(contentW - 132.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_nowLabel);
@@ -217,7 +217,7 @@ bool MusicPlayerPopup::init() {
     m_subLabel->setAnchorPoint({0.f, 0.5f});
     m_subLabel->setScale(0.32f);
     m_subLabel->setPosition({left + 14.f, pad + bottomH - 55.f});
-    m_subLabel->setColor({160, 160, 160});
+    m_subLabel->setColor(musictifyTheme() == 1 ? ccColor3B{110, 110, 115} : ccColor3B{160, 160, 160});
     m_subLabel->limitLabelWidth(contentW - 132.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_subLabel);
 
@@ -365,7 +365,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         empty->setScale(0.44f);
         empty->setAnchorPoint({0.5f, 0.5f});
         empty->setPosition({width / 2.f, totalH / 2.f});
-        empty->setColor({150, 150, 150});
+        empty->setColor(musictifyTheme() == 1 ? ccColor3B{115, 115, 120} : ccColor3B{150, 150, 150});
         empty->limitLabelWidth(width - 20.f, 0.44f, 0.1f);
         m_listMenu->addChild(empty);
         m_scroll->moveToTop();
@@ -538,7 +538,7 @@ void MusicPlayerPopup::onSettings(CCObject*) {
     auto addTheme = [&](char const* label, int theme, CCPoint pos, char const* sprite) {
         auto buttonSprite = ButtonSprite::create(label, "bigFont.fnt", sprite, 0.8f);
         buttonSprite->setScale(cs.width < 360.f ? 0.48f : 0.62f);
-        auto item = CCMenuItemExt::createSpriteExtra(buttonSprite, [self, settings, theme](auto) {
+        auto item = CCMenuItemExt::createSpriteExtra(buttonSprite, [self, theme](auto) {
             if (!self) return;
             Mod::get()->setSavedValue<int>("player-theme", theme);
             self->onClose(nullptr);
