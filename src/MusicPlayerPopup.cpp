@@ -355,21 +355,15 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
 
         bool isCurrent = (mgr.currentIndex() == idx);
 
-        auto num = CCLabelBMFont::create(fmt::format("{}", static_cast<int>(r) + 1).c_str(), "chatFont.fnt");
-        num->setAnchorPoint({0.f, 0.5f});
-        num->setScale(0.32f);
-        num->setPosition({4.f, y});
-        num->setColor(isCurrent ? playerAccentColor() : (musictifyTheme() == 1 ? ccColor3B{130, 130, 135} : ccColor3B{120, 120, 120}));
-        m_listMenu->addChild(num);
-
+        // Plain library rows: no rank/leaderboard numbers or competitive styling.
         float rightReserved = 68.f; // space for track info and remove
-        float nameMaxW = std::max(60.f, width - 34.f - rightReserved);
+        float nameMaxW = std::max(60.f, width - 18.f - rightReserved);
         std::string name = t.name;
         // manual trim guard for very small widths
         auto nameLabel = CCLabelBMFont::create(name.c_str(), "bigFont.fnt");
         nameLabel->setAnchorPoint({0.f, 0.5f});
         nameLabel->setScale(0.30f);
-        nameLabel->setPosition({30.f, y + 7.f});
+        nameLabel->setPosition({12.f, y + 7.f});
         nameLabel->limitLabelWidth(nameMaxW, 0.30f, 0.1f);
         nameLabel->setColor(isCurrent ? playerAccentColor() : playerTextColor());
         m_listMenu->addChild(nameLabel);
@@ -377,7 +371,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         auto addedLabel = CCLabelBMFont::create(addedAtString(t.addedAt).c_str(), "chatFont.fnt");
         addedLabel->setAnchorPoint({0.f, 0.5f});
         addedLabel->setScale(0.25f);
-        addedLabel->setPosition({30.f, y - 9.f});
+        addedLabel->setPosition({12.f, y - 9.f});
         addedLabel->setColor(musictifyTheme() == 1 ? ccColor3B{125, 125, 130} : ccColor3B{155, 155, 155});
         addedLabel->limitLabelWidth(nameMaxW, 0.25f, 0.1f);
         m_listMenu->addChild(addedLabel);
