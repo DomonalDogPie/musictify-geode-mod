@@ -1,8 +1,33 @@
 # Changelog
 
+## v2.0.4
+- Added a Settings button to the music player.
+- Added Spotify-like and Apple Music-like player themes.
+- Theme selection is saved across game restarts and refreshes the player immediately.
+
+
+## v2.0.3
+- Restyled the Rules & Guidelines popup to match the main Musictify player, with the warm brown panel, green accent, centered title, and wider responsive layout.
+
+
+## v2.0.2
+- Fixed playlist row positioning so track content stays within the playlist viewport.
+- Corrected Rules & Guidelines line breaks and popup text layout.
+
+
+## v2.1.1
+- Fixed playlist rows and their action buttons being offset outside the playlist area.
+- Fixed Rules & Guidelines text rendering outside its popup; the text is now laid out directly inside the popup.
+
+
+## v2.1.0
+- Made the right-side floating player button draggable and persistent.
+- Refreshed the MusicPlayerPopup layout, playlist, track information, and playback controls.
+- Improved the overall in-game music player experience while preserving existing functionality.
+
 ## v1.1.1
 - Updated target versions for Android Geometry Dash 2.2091 (Geode 4.10.0).
-- Added GitHub Actions workflow to build Android `.geode` packages.
+- Added GitHub Actions workflow to build Android .geode packages.
 
 ## v1.1.0
 - Added a floating draggable **♪** button that appears in the main menu, during gameplay/practice mode, and in the editor (Create mode).

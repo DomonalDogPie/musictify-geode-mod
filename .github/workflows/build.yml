@@ -2,10 +2,14 @@ name: Build Geode Mod
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - "main"
   push:
     branches:
       - "main"
       - "master"
+      - "ui/floating-player-guidelines"
 
 jobs:
   build:
