@@ -200,7 +200,7 @@ bool MusicPlayerPopup::init() {
 
     // Layout zones
     float bottomH = std::clamp(cs.height * 0.22f, 82.f, 138.f);
-    float listTop = searchY - 34.f;
+    float listTop = toolbarY - 34.f;
     float listBottom = pad + bottomH + 12.f;
     float listH = std::max(80.f, listTop - listBottom);
 
