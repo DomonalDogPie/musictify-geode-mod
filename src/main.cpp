@@ -52,7 +52,10 @@ class $modify(MyMenuLayer, MenuLayer) {
             this->addChild(myMenu);
         }
 
-        // Also ensure floating button exists on main menu (remembers position).
+        // Load saved playlist and auto-start the current track when returning to menus.
+        auto& manager = MusicManager::get();
+        manager.load();
+        if (Mod::get()->getSavedValue<bool>("auto-play", true) && !manager.isPlaying() && !manager.tracks().empty()) manager.play();
         FloatingMusicButton::ensureInParent(this, 100);
 
         return true;
@@ -68,13 +71,7 @@ class $modify(MyPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
-        // Add floating button to UI layer so it stays on screen (not affected by camera).
-        if (m_uiLayer) {
-            FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
-        } else {
-            FloatingMusicButton::ensureInParent(this, 1000);
-        }
-
+        // Keep the floating control hidden during active gameplay.
         return true;
     }
 };
