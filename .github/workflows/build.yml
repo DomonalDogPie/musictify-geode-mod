@@ -30,10 +30,12 @@ jobs:
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
-          sdk: '4.10.0'
+          sdk: 'v4.2.0'
+          cli: 'v3.2.0'
           build-config: RelWithDebInfo
           combine: true
           target: ${{ matrix.config.target }}
+          android-ndk-version: r26d
 
   package:
     name: Package builds
