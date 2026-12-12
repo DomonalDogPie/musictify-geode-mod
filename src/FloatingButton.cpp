@@ -173,6 +173,9 @@ void FloatingMusicButton::tick(float) {
     // Keep visual in sync (playing state color)
     updateVisual(m_tracking);
 
+    // Keep on-screen across different device sizes/aspect ratios
+    clampToScreen();
+
     // If our music is playing, keep GD music paused (GD may try to resume it in practice/editor).
     auto& mgr = MusicManager::get();
     mgr.enforcePlaying();

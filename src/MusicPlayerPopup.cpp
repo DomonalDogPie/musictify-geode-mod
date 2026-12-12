@@ -56,8 +56,18 @@ MusicPlayerPopup* MusicPlayerPopup::create() {
     return nullptr;
 }
 
+static CCSize popupSizeForScreen() {
+    auto win = CCDirector::get()->getWinSize();
+    float w = std::clamp(win.width - 24.f, 300.f, 440.f);
+    float h = std::clamp(win.height - 24.f, 260.f, 320.f);
+    // on very wide screens keep it reasonable
+    if (win.width > 560.f) w = std::min(w, 460.f);
+    return {w, h};
+}
+
 bool MusicPlayerPopup::init() {
-    if (!Popup::init(440.f, 300.f)) return false;
+    auto ps = popupSizeForScreen();
+    if (!Popup::init(ps.width, ps.height)) return false;
     this->setTitle("Musictify");
     if (m_title) m_title->setVisible(false);
 
@@ -65,46 +75,54 @@ bool MusicPlayerPopup::init() {
     mgr.load();
 
     auto cs = m_mainLayer->getContentSize();
+    float pad = 8.f;
+    float left = pad + 8.f;
+    float right = cs.width - pad - 8.f;
+    float contentW = right - left;
 
     // Dark Spotify/YT Music-like background
-    auto panel = CCLayerColor::create({18, 18, 18, 245}, cs.width - 16.f, cs.height - 16.f);
-    panel->setPosition({8.f, 8.f});
+    auto panel = CCLayerColor::create({18, 18, 18, 245}, cs.width - pad * 2.f, cs.height - pad * 2.f);
+    panel->setPosition({pad, pad});
+    panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
 
-    auto accent = CCLayerColor::create({30, 215, 96, 255}, 6.f, cs.height - 16.f);
-    accent->setPosition({8.f, 8.f});
+    auto accent = CCLayerColor::create({30, 215, 96, 255}, 5.f, cs.height - pad * 2.f);
+    accent->setPosition({pad, pad});
     m_mainLayer->addChild(accent, 0);
 
     // Header
     auto title = CCLabelBMFont::create("Musictify", "goldFont.fnt");
     title->setAnchorPoint({0.f, 0.5f});
-    title->setScale(0.72f);
-    title->setPosition({28.f, cs.height - 28.f});
+    title->setScale(0.68f);
+    title->setPosition({left + 8.f, cs.height - 24.f});
     title->setColor({30, 215, 96});
     m_mainLayer->addChild(title);
 
-    auto by = CCLabelBMFont::create("by DominalDogPie  |  Made by AI", "chatFont.fnt");
+    auto by = CCLabelBMFont::create("by DominalDogPie | Made by AI", "chatFont.fnt");
     by->setAnchorPoint({0.f, 0.5f});
-    by->setScale(0.42f);
-    by->setPosition({28.f, cs.height - 45.f});
+    by->setScale(0.38f);
+    by->setPosition({left + 8.f, cs.height - 40.f});
     by->setColor({185, 185, 185});
+    by->limitLabelWidth(contentW - 70.f, 0.38f, 0.1f);
     m_mainLayer->addChild(by);
 
     auto gdver = CCLabelBMFont::create("GD 2.2091", "chatFont.fnt");
     gdver->setAnchorPoint({1.f, 0.5f});
-    gdver->setScale(0.38f);
-    gdver->setPosition({cs.width - 24.f, cs.height - 28.f});
+    gdver->setScale(0.34f);
+    gdver->setPosition({right - 10.f, cs.height - 24.f});
     gdver->setColor({120, 120, 120});
     m_mainLayer->addChild(gdver);
 
     // Search row
-    auto searchBg = CCLayerColor::create({40, 40, 40, 255}, 220.f, 24.f);
-    searchBg->setPosition({28.f, cs.height - 76.f});
+    float searchY = cs.height - 64.f;
+    float searchW = std::max(120.f, contentW * 0.48f);
+    auto searchBg = CCLayerColor::create({40, 40, 40, 255}, searchW, 22.f);
+    searchBg->setPosition({left + 6.f, searchY - 11.f});
     m_mainLayer->addChild(searchBg);
 
-    m_searchInput = geode::TextInput::create(200.f, "Search playlist...", "chatFont.fnt");
-    m_searchInput->setPosition({138.f, cs.height - 64.f});
-    m_searchInput->setScale(0.82f);
+    m_searchInput = geode::TextInput::create(searchW - 16.f, "Search playlist...", "chatFont.fnt");
+    m_searchInput->setPosition({left + 6.f + searchW / 2.f, searchY});
+    m_searchInput->setScale(0.78f);
     m_searchInput->setCallback([this](std::string const& text) {
         m_filter = text;
         refreshList(m_filter);
@@ -115,24 +133,33 @@ bool MusicPlayerPopup::init() {
     actionsMenu->setPosition({0, 0});
     m_mainLayer->addChild(actionsMenu);
 
-    auto mkSmallBtn = [&](char const* label, SEL_MenuHandler sel, float x, float y, char const* bg = "GJ_button_04.png") {
+    auto mkSmallBtn = [&](char const* label, SEL_MenuHandler sel, float x, float y, char const* bg = "GJ_button_04.png", float scale = 0.40f) {
         auto spr = ButtonSprite::create(label, "bigFont.fnt", bg, 0.7f);
-        spr->setScale(0.42f);
+        spr->setScale(scale);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
         btn->setPosition({x, y});
         actionsMenu->addChild(btn);
         return btn;
     };
 
-    mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), 305.f, cs.height - 64.f, "GJ_button_05.png");
-    mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), 388.f, cs.height - 64.f, "GJ_button_01.png");
+    float btnX = left + 6.f + searchW + 10.f;
+    float rightBtnEdge = right - 28.f;
+    float filesX = btnX + 28.f;
+    float dlX = std::min(rightBtnEdge - 8.f, filesX + 72.f);
+    // if narrow, stack a bit tighter
+    if (cs.width < 360.f) {
+        filesX = btnX + 22.f;
+        dlX = std::min(rightBtnEdge - 2.f, filesX + 60.f);
+    }
+    mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 360.f ? 0.34f : 0.40f);
+    mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
 
     // Guidelines "!" icon
     auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
     if (infoSpr) {
-        infoSpr->setScale(0.62f);
+        infoSpr->setScale(0.58f);
         auto infoBtn = CCMenuItemSpriteExtra::create(infoSpr, this, menu_selector(MusicPlayerPopup::onGuidelines));
-        infoBtn->setPosition({cs.width - 54.f, cs.height - 28.f});
+        infoBtn->setPosition({right - 18.f, cs.height - 24.f});
         actionsMenu->addChild(infoBtn);
         auto ex = CCLabelBMFont::create("!", "bigFont.fnt");
         ex->setScale(0.35f);
@@ -140,31 +167,38 @@ bool MusicPlayerPopup::init() {
         infoSpr->addChild(ex);
     }
 
+    // Layout zones
+    float bottomH = 62.f;
+    float listTop = searchY - 18.f;
+    float listBottom = pad + bottomH + 8.f;
+    float listH = std::max(80.f, listTop - listBottom);
+
     // Now playing area
-    auto nowBg = CCLayerColor::create({28, 28, 28, 255}, cs.width - 36.f, 58.f);
-    nowBg->setPosition({22.f, 18.f});
+    auto nowBg = CCLayerColor::create({28, 28, 28, 255}, contentW, bottomH - 6.f);
+    nowBg->setPosition({left, pad + 6.f});
     m_mainLayer->addChild(nowBg);
 
     m_nowLabel = CCLabelBMFont::create("No track selected", "bigFont.fnt");
     m_nowLabel->setAnchorPoint({0.f, 0.5f});
-    m_nowLabel->setScale(0.36f);
-    m_nowLabel->setPosition({34.f, 58.f});
-    m_nowLabel->limitLabelWidth(cs.width - 200.f, 0.36f, 0.1f);
+    m_nowLabel->setScale(0.34f);
+    m_nowLabel->setPosition({left + 10.f, pad + 40.f});
+    m_nowLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
     m_mainLayer->addChild(m_nowLabel);
 
-    m_subLabel = CCLabelBMFont::create("Made by AI  -  local music player", "chatFont.fnt");
+    m_subLabel = CCLabelBMFont::create("Made by AI - local music player", "chatFont.fnt");
     m_subLabel->setAnchorPoint({0.f, 0.5f});
-    m_subLabel->setScale(0.38f);
-    m_subLabel->setPosition({34.f, 44.f});
+    m_subLabel->setScale(0.34f);
+    m_subLabel->setPosition({left + 10.f, pad + 27.f});
     m_subLabel->setColor({160, 160, 160});
+    m_subLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
     m_mainLayer->addChild(m_subLabel);
 
     m_statusLabel = CCLabelBMFont::create("Ready", "chatFont.fnt");
     m_statusLabel->setAnchorPoint({0.f, 0.5f});
-    m_statusLabel->setScale(0.36f);
-    m_statusLabel->setPosition({34.f, 30.f});
+    m_statusLabel->setScale(0.32f);
+    m_statusLabel->setPosition({left + 10.f, pad + 14.f});
     m_statusLabel->setColor({30, 215, 96});
-    m_statusLabel->limitLabelWidth(cs.width - 200.f, 0.36f, 0.1f);
+    m_statusLabel->limitLabelWidth(contentW - 150.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_statusLabel);
 
     // Controls
@@ -172,51 +206,63 @@ bool MusicPlayerPopup::init() {
     controls->setPosition({0, 0});
     m_mainLayer->addChild(controls);
 
-    auto mkCtrl = [&](char const* text, SEL_MenuHandler sel, float x, float scale = 0.40f, char const* bg = "GJ_button_04.png") {
+    auto mkCtrl = [&](char const* text, SEL_MenuHandler sel, float x, float scale = 0.38f, char const* bg = "GJ_button_04.png") {
         auto spr = ButtonSprite::create(text, "bigFont.fnt", bg, 0.7f);
         spr->setScale(scale);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
-        btn->setPosition({x, 46.f});
+        btn->setPosition({x, pad + 32.f});
         controls->addChild(btn);
         return btn;
     };
 
-    mkCtrl("Prev", menu_selector(MusicPlayerPopup::onPrev), cs.width - 152.f, 0.38f, "GJ_button_04.png");
+    float ctrlRight = right - 14.f;
+    float playX = ctrlRight - 44.f;
+    float prevX = playX - 46.f;
+    float nextX = ctrlRight - 6.f;
+    if (cs.width < 360.f) {
+        playX = ctrlRight - 38.f;
+        prevX = playX - 40.f;
+        nextX = ctrlRight - 4.f;
+    }
+    mkCtrl("Prev", menu_selector(MusicPlayerPopup::onPrev), prevX, cs.width < 360.f ? 0.32f : 0.36f, "GJ_button_04.png");
 
     auto playSpr = ButtonSprite::create("Play", "bigFont.fnt", "GJ_button_01.png", 0.7f);
-    playSpr->setScale(0.52f);
+    playSpr->setScale(cs.width < 360.f ? 0.44f : 0.50f);
     m_playStopBtn = CCMenuItemSpriteExtra::create(playSpr, this, menu_selector(MusicPlayerPopup::onPlayStop));
-    m_playStopBtn->setPosition({cs.width - 95.f, 46.f});
+    m_playStopBtn->setPosition({playX, pad + 32.f});
     controls->addChild(m_playStopBtn);
 
-    mkCtrl("Next", menu_selector(MusicPlayerPopup::onNext), cs.width - 40.f, 0.38f, "GJ_button_04.png");
+    mkCtrl("Next", menu_selector(MusicPlayerPopup::onNext), nextX, cs.width < 360.f ? 0.32f : 0.36f, "GJ_button_04.png");
 
     // Playlist area
-    auto listBg = CCLayerColor::create({12, 12, 12, 255}, cs.width - 44.f, 140.f);
-    listBg->setPosition({22.f, 84.f});
+    auto listBg = CCLayerColor::create({12, 12, 12, 255}, contentW, listH);
+    listBg->setPosition({left, listBottom});
     m_mainLayer->addChild(listBg);
 
     auto listTitle = CCLabelBMFont::create("YOUR PLAYLIST", "chatFont.fnt");
     listTitle->setAnchorPoint({0.f, 0.5f});
-    listTitle->setScale(0.42f);
-    listTitle->setPosition({30.f, 232.f});
+    listTitle->setScale(0.38f);
+    listTitle->setPosition({left + 8.f, listBottom + listH + 8.f});
     listTitle->setColor({150, 150, 150});
     m_mainLayer->addChild(listTitle);
 
-    auto listHint = CCLabelBMFont::create("Tap to play  |  ? info  |  X remove", "chatFont.fnt");
+    auto listHint = CCLabelBMFont::create("Tap play | ? info | X remove", "chatFont.fnt");
     listHint->setAnchorPoint({1.f, 0.5f});
-    listHint->setScale(0.30f);
-    listHint->setPosition({cs.width - 28.f, 232.f});
+    listHint->setScale(0.28f);
+    listHint->setPosition({right - 6.f, listBottom + listH + 8.f});
     listHint->setColor({110, 110, 110});
+    listHint->limitLabelWidth(contentW * 0.55f, 0.28f, 0.1f);
     m_mainLayer->addChild(listHint);
 
-    m_scroll = geode::ScrollLayer::create({cs.width - 52.f, 130.f});
-    m_scroll->setPosition({26.f, 88.f});
+    float scrollW = contentW - 8.f;
+    float scrollH = std::max(60.f, listH - 8.f);
+    m_scroll = geode::ScrollLayer::create({scrollW, scrollH});
+    m_scroll->setPosition({left + 4.f, listBottom + 4.f});
     m_mainLayer->addChild(m_scroll);
 
     m_listMenu = CCMenu::create();
     m_listMenu->setPosition({0, 0});
-    m_listMenu->setContentSize({cs.width - 52.f, 130.f});
+    m_listMenu->setContentSize({scrollW, scrollH});
     m_scroll->m_contentLayer->addChild(m_listMenu);
 
     refreshList();
@@ -231,10 +277,12 @@ void MusicPlayerPopup::refreshControls() {
 void MusicPlayerPopup::refreshNowPlaying() {
     auto& mgr = MusicManager::get();
     auto cur = mgr.currentTrack();
+    auto cs = m_mainLayer->getContentSize();
+    float contentW = cs.width - 32.f;
 
     if (cur) {
         m_nowLabel->setString(fmt::format("{}", cur->name).c_str());
-        m_nowLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 200.f, 0.36f, 0.1f);
+        m_nowLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
         m_subLabel->setString(mgr.isPlaying() ? "Now playing" : "Paused / selected");
         m_subLabel->setColor(mgr.isPlaying() ? ccColor3B{30, 215, 96} : ccColor3B{160, 160, 160});
     } else {
@@ -242,16 +290,17 @@ void MusicPlayerPopup::refreshNowPlaying() {
         m_subLabel->setString("Import with Files or Search/DL");
         m_subLabel->setColor({160, 160, 160});
     }
+    m_subLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
 
     auto status = mgr.statusMessage();
     if (status.empty()) status = "Ready";
     m_statusLabel->setString(status.c_str());
-    m_statusLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 200.f, 0.36f, 0.1f);
+    m_statusLabel->limitLabelWidth(contentW - 150.f, 0.32f, 0.1f);
 
     if (m_playStopBtn) {
         bool playing = mgr.isPlaying();
         auto spr = ButtonSprite::create(playing ? "Stop" : "Play", "bigFont.fnt", playing ? "GJ_button_06.png" : "GJ_button_01.png", 0.7f);
-        spr->setScale(0.52f);
+        spr->setScale(cs.width < 360.f ? 0.44f : 0.50f);
         m_playStopBtn->setNormalImage(spr);
     }
 }
@@ -276,7 +325,8 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
 
     float rowH = 24.f;
     float width = m_scroll->getContentSize().width;
-    float totalH = std::max(m_scroll->getContentSize().height, rowH * std::max<size_t>(rows.size(), 1));
+    float viewH = m_scroll->getContentSize().height;
+    float totalH = std::max(viewH, rowH * std::max<size_t>(rows.size(), 1));
 
     m_listMenu->setContentSize({width, totalH});
     m_scroll->m_contentLayer->setContentSize({width, totalH});
@@ -284,65 +334,71 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
     if (rows.empty()) {
         auto msg = tracks.empty() ? "No tracks yet. Tap Files or Search/DL." : "No matches for your search.";
         auto empty = CCLabelBMFont::create(msg, "chatFont.fnt");
-        empty->setScale(0.48f);
+        empty->setScale(0.44f);
         empty->setAnchorPoint({0.5f, 0.5f});
         empty->setPosition({width / 2.f, totalH / 2.f});
         empty->setColor({150, 150, 150});
+        empty->limitLabelWidth(width - 20.f, 0.44f, 0.1f);
         m_listMenu->addChild(empty);
         m_scroll->moveToTop();
         return;
     }
 
     for (size_t r = 0; r < rows.size(); ++r) {
-        int i = rows[r].index;
+        int idx = rows[r].index;
+        auto const& t = rows[r].track;
         float y = totalH - rowH * (r + 0.5f);
 
-        if (i == mgr.currentIndex()) {
-            auto hl = CCLayerColor::create({30, 215, 96, 45}, width - 6.f, rowH - 2.f);
-            hl->setPosition({3.f, y - rowH / 2.f + 1.f});
-            m_listMenu->addChild(hl);
-        }
+        // row background
+        auto rowBg = CCLayerColor::create(r % 2 == 0 ? ccColor4B{26, 26, 26, 255} : ccColor4B{20, 20, 20, 255}, width, rowH - 1.f);
+        rowBg->setPosition({0.f, y - rowH / 2.f + 0.5f});
+        m_listMenu->addChild(rowBg);
 
-        auto nameStr = fmt::format("{:>2}. {}", i + 1, rows[r].track.name);
-        if (nameStr.size() > 46) nameStr = nameStr.substr(0, 43) + "...";
-        auto nameLabel = CCLabelBMFont::create(nameStr.c_str(), "chatFont.fnt");
-        nameLabel->setScale(0.50f);
+        bool isCurrent = (mgr.currentIndex() == idx);
+
+        auto num = CCLabelBMFont::create(fmt::format("{:02}", idx + 1).c_str(), "chatFont.fnt");
+        num->setAnchorPoint({0.f, 0.5f});
+        num->setScale(0.32f);
+        num->setPosition({4.f, y});
+        num->setColor(isCurrent ? ccColor3B{30, 215, 96} : ccColor3B{120, 120, 120});
+        m_listMenu->addChild(num);
+
+        float rightReserved = 62.f; // space for ? and X
+        float nameMaxW = std::max(60.f, width - 34.f - rightReserved);
+        std::string name = t.name;
+        // manual trim guard for very small widths
+        auto nameLabel = CCLabelBMFont::create(name.c_str(), "bigFont.fnt");
         nameLabel->setAnchorPoint({0.f, 0.5f});
-        if (i == mgr.currentIndex()) nameLabel->setColor({30, 215, 96});
+        nameLabel->setScale(0.28f);
+        nameLabel->setPosition({30.f, y});
+        nameLabel->limitLabelWidth(nameMaxW, 0.28f, 0.1f);
+        if (isCurrent) nameLabel->setColor({30, 215, 96});
+        m_listMenu->addChild(nameLabel);
 
-        auto nameBtn = CCMenuItemSpriteExtra::create(nameLabel, this, menu_selector(MusicPlayerPopup::onPlayTrack));
-        nameBtn->setTag(i);
-        nameBtn->setPosition({8.f + nameLabel->getScaledContentSize().width / 2.f, y});
-        m_listMenu->addChild(nameBtn);
+        // clickable area to play
+        auto hit = CCMenuItemSpriteExtra::create(
+            CCLayerColor::create({0,0,0,0}, nameMaxW + 28.f, rowH - 2.f),
+            this,
+            menu_selector(MusicPlayerPopup::onPlayTrack)
+        );
+        hit->setPosition({(nameMaxW + 28.f) / 2.f + 2.f, y});
+        hit->setTag(idx);
+        m_listMenu->addChild(hit);
 
-        // Info
-        auto qLabel = CCLabelBMFont::create("?", "bigFont.fnt");
-        qLabel->setScale(0.36f);
-        auto qBg = CCSprite::createWithSpriteFrameName("GJ_button_04.png");
-        CCNode* qNode = qLabel;
-        if (qBg) {
-            qBg->setScale(0.28f);
-            auto n = CCNode::create();
-            auto sz = qBg->getScaledContentSize();
-            n->setContentSize(sz);
-            qBg->setPosition(sz / 2);
-            qLabel->setPosition({sz.width / 2, sz.height / 2 + 1.f});
-            n->addChild(qBg);
-            n->addChild(qLabel);
-            qNode = n;
-        }
-        auto qBtn = CCMenuItemSpriteExtra::create(qNode, this, menu_selector(MusicPlayerPopup::onTrackInfo));
-        qBtn->setTag(i);
-        qBtn->setPosition({width - 42.f, y});
+        // info button
+        auto qSpr = ButtonSprite::create("?", "bigFont.fnt", "GJ_button_04.png", 0.6f);
+        qSpr->setScale(0.34f);
+        auto qBtn = CCMenuItemSpriteExtra::create(qSpr, this, menu_selector(MusicPlayerPopup::onTrackInfo));
+        qBtn->setPosition({width - 40.f, y});
+        qBtn->setTag(idx);
         m_listMenu->addChild(qBtn);
 
-        // Remove
-        auto xLabel = CCLabelBMFont::create("X", "bigFont.fnt");
-        xLabel->setScale(0.30f);
-        xLabel->setColor({255, 100, 100});
-        auto xBtn = CCMenuItemSpriteExtra::create(xLabel, this, menu_selector(MusicPlayerPopup::onRemoveTrack));
-        xBtn->setTag(i);
+        // remove button
+        auto xSpr = ButtonSprite::create("X", "bigFont.fnt", "GJ_button_06.png", 0.6f);
+        xSpr->setScale(0.34f);
+        auto xBtn = CCMenuItemSpriteExtra::create(xSpr, this, menu_selector(MusicPlayerPopup::onRemoveTrack));
         xBtn->setPosition({width - 16.f, y});
+        xBtn->setTag(idx);
         m_listMenu->addChild(xBtn);
     }
 
@@ -351,31 +407,45 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
 
 void MusicPlayerPopup::onPlayStop(CCObject*) {
     auto& mgr = MusicManager::get();
-    mgr.togglePlayStop();
-    refreshList(m_filter);
+    if (mgr.isPlaying()) {
+        mgr.stop();
+        mgr.setStatus("Stopped.");
+    } else {
+        if (mgr.currentIndex() < 0 && !mgr.tracks().empty()) mgr.selectIndex(0);
+        if (!mgr.playCurrent()) {
+            // message already set
+        }
+    }
     refreshControls();
+    refreshList(m_filter);
 }
 
 void MusicPlayerPopup::onPrev(CCObject*) {
     auto& mgr = MusicManager::get();
     mgr.prev();
-    refreshList(m_filter);
     refreshControls();
+    refreshList(m_filter);
 }
 
 void MusicPlayerPopup::onNext(CCObject*) {
     auto& mgr = MusicManager::get();
     mgr.next();
-    refreshList(m_filter);
     refreshControls();
+    refreshList(m_filter);
 }
 
 void MusicPlayerPopup::onFiles(CCObject*) {
+    auto& mgr = MusicManager::get();
+    if (mgr.tracks().size() >= 100) {
+        FLAlertLayer::create("Musictify", "Your playlist is full (100 tracks max). Remove a track before adding a new one.", "OK")->show();
+        return;
+    }
+
     file::FilePickOptions options;
-    file::FilePickOptions::Filter filter;
-    filter.description = "Audio Files";
-    filter.files = { "*.mp3", "*.ogg", "*.wav", "*.flac", "*.m4a", "*.mp4" };
-    options.filters.push_back(filter);
+    options.filters.push_back({
+        .description = "Audio Files",
+        .files = { "*.mp3", "*.ogg", "*.wav", "*.m4a", "*.flac" }
+    });
 
     Ref<MusicPlayerPopup> self = this;
     async::spawn(file::pick(file::PickMode::OpenFile, options), [self](file::PickResult result) {
@@ -403,115 +473,101 @@ void MusicPlayerPopup::onFiles(CCObject*) {
     });
 }
 
-class DownloadPrompt : public geode::Popup {
-protected:
-    MusicPlayerPopup* m_parent = nullptr;
-    geode::TextInput* m_urlInput = nullptr;
-    geode::TextInput* m_nameInput = nullptr;
+void MusicPlayerPopup::onSearch(CCObject*) {
+    onDownload(nullptr);
+}
 
-    bool init(MusicPlayerPopup* parent) {
-        m_parent = parent;
-        if (!Popup::init(390.f, 200.f)) return false;
-        this->setTitle("Search / Download");
-        auto cs = m_mainLayer->getContentSize();
+void MusicPlayerPopup::onDownload(CCObject*) {
+    auto win = CCDirector::get()->getWinSize();
+    float pw = std::clamp(win.width - 30.f, 280.f, 380.f);
+    float ph = std::clamp(win.height - 30.f, 230.f, 270.f);
+    auto popup = geode::Popup::create(pw, ph);
+    popup->setTitle("Search / Download Music");
 
-        auto info = CCLabelBMFont::create("Search music online (opens browser):", "chatFont.fnt");
-        info->setScale(0.45f);
-        info->setPosition({cs.width/2, cs.height - 48.f});
-        m_mainLayer->addChild(info);
+    auto cs = popup->m_mainLayer->getContentSize();
+    auto info = CCLabelBMFont::create(
+        "Search opens your browser (YouTube Music / web search).\n"
+        "To add a song here: download it on your device, then tap Files.\n"
+        "Or paste a DIRECT audio URL (.mp3/.ogg/.wav) below.",
+        "chatFont.fnt"
+    );
+    info->setScale(0.38f);
+    info->setWidth(cs.width - 36.f);
+    info->setAlignment(kCCTextAlignmentCenter);
+    info->setPosition({cs.width / 2.f, cs.height - 68.f});
+    popup->m_mainLayer->addChild(info);
 
-        m_nameInput = geode::TextInput::create(cs.width - 70.f, "Song name...", "chatFont.fnt");
-        m_nameInput->setPosition({cs.width/2, cs.height - 72.f});
-        m_mainLayer->addChild(m_nameInput);
+    float inputW = std::max(160.f, cs.width - 60.f);
+    auto queryInput = geode::TextInput::create(inputW, "Song name (for browser search)...", "chatFont.fnt");
+    queryInput->setPosition({cs.width / 2.f, cs.height - 118.f});
+    queryInput->setScale(std::min(0.78f, (cs.width - 50.f) / (inputW + 20.f)));
+    popup->m_mainLayer->addChild(queryInput);
 
-        auto urlLbl = CCLabelBMFont::create("Or paste direct audio URL to download into mod:", "chatFont.fnt");
-        urlLbl->setScale(0.40f);
-        urlLbl->setPosition({cs.width/2, cs.height - 100.f});
-        m_mainLayer->addChild(urlLbl);
+    auto urlInput = geode::TextInput::create(inputW, "Direct audio URL (https://...mp3)", "chatFont.fnt");
+    urlInput->setPosition({cs.width / 2.f, cs.height - 150.f});
+    urlInput->setScale(std::min(0.74f, (cs.width - 50.f) / (inputW + 20.f)));
+    popup->m_mainLayer->addChild(urlInput);
 
-        m_urlInput = geode::TextInput::create(cs.width - 70.f, "https://.../song.mp3", "chatFont.fnt");
-        m_urlInput->setPosition({cs.width/2, cs.height - 124.f});
-        m_mainLayer->addChild(m_urlInput);
+    auto menu = CCMenu::create();
+    menu->setPosition({0, 0});
+    popup->m_mainLayer->addChild(menu);
 
-        auto menu = CCMenu::create();
-        menu->setPosition({0,0});
-        m_mainLayer->addChild(menu);
+    auto makeBtn = [&](char const* text, std::function<void()> cb, CCPoint pos, char const* bg, float scale = 0.45f) {
+        auto spr = ButtonSprite::create(text, "bigFont.fnt", bg, 0.75f);
+        spr->setScale(scale);
+        auto btn = CCMenuItemExt::createSpriteExtra(spr, [cb](auto) { cb(); });
+        btn->setPosition(pos);
+        menu->addChild(btn);
+        return btn;
+    };
 
-        auto searchSpr = ButtonSprite::create("Search", "bigFont.fnt", "GJ_button_04.png", 0.7f);
-        searchSpr->setScale(0.55f);
-        auto searchBtn = CCMenuItemSpriteExtra::create(searchSpr, this, menu_selector(DownloadPrompt::onSearchOnline));
-        searchBtn->setPosition({cs.width/2 - 80.f, 40.f});
-        menu->addChild(searchBtn);
-
-        auto dlSpr = ButtonSprite::create("Download URL", "bigFont.fnt", "GJ_button_01.png", 0.7f);
-        dlSpr->setScale(0.50f);
-        auto dlBtn = CCMenuItemSpriteExtra::create(dlSpr, this, menu_selector(DownloadPrompt::onDownloadUrl));
-        dlBtn->setPosition({cs.width/2 + 55.f, 40.f});
-        menu->addChild(dlBtn);
-
-        auto hint = CCLabelBMFont::create("Search opens browser. Downloaded files go to Musictify folder.\nOnly use music you have rights to.", "chatFont.fnt");
-        hint->setScale(0.30f);
-        hint->setAlignment(kCCTextAlignmentCenter);
-        hint->setPosition({cs.width/2, 16.f});
-        hint->setColor({170,170,170});
-        m_mainLayer->addChild(hint);
-        return true;
-    }
-
-    void onDownloadUrl(CCObject*) {
-        if (!m_parent || !m_urlInput) return;
-        auto url = m_urlInput->getString();
-        auto name = m_nameInput ? m_nameInput->getString() : std::string();
-        if (url.empty() || url.find("http") != 0) {
-            FLAlertLayer::create("Musictify", "Please enter a valid direct audio URL (starting with http/https).", "OK")->show();
+    auto doSearch = [queryInput]() {
+        auto q = queryInput->getString();
+        if (q.empty()) {
+            web::openLinkInBrowser("https://music.youtube.com/");
             return;
         }
-        // if name looks like a URL, don't use as name
-        if (name.find("http") == 0) name.clear();
-        m_parent->doDownloadFromUrl(url, name);
-        this->onClose(nullptr);
-    }
-
-    void onSearchOnline(CCObject*) {
-        std::string q;
-        if (m_nameInput) q = m_nameInput->getString();
-        if (q.empty() && m_urlInput) {
-            auto v = m_urlInput->getString();
-            if (v.find("http") != 0) q = v;
-        }
-        if (q.empty()) q = "geometry dash music";
         std::string enc;
+        enc.reserve(q.size() * 3);
         for (unsigned char c : q) {
-            if (c == ' ') enc += '+';
-            else if (std::isalnum(c) || c=='-'||c=='_'||c=='.') enc += (char)c;
+            if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') enc.push_back((char)c);
+            else if (c == ' ') enc += "%20";
             else {
-                char buf[8];
+                char buf[4];
                 std::snprintf(buf, sizeof(buf), "%%%02X", c);
                 enc += buf;
             }
         }
-        geode::utils::web::openLinkInBrowser("https://www.google.com/search?q=" + enc + "+mp3");
-    }
+        web::openLinkInBrowser("https://music.youtube.com/search?q=" + enc);
+    };
 
-public:
-    static DownloadPrompt* create(MusicPlayerPopup* parent) {
-        auto ret = new DownloadPrompt();
-        if (ret && ret->init(parent)) {
-            ret->autorelease();
-            return ret;
+    float btnY = 42.f;
+    float gap = cs.width < 340.f ? 72.f : 90.f;
+    makeBtn("Search Web", doSearch, {cs.width / 2.f - gap, btnY}, "GJ_button_01.png", cs.width < 340.f ? 0.36f : 0.42f);
+    makeBtn("Open YT Music", []() { web::openLinkInBrowser("https://music.youtube.com/"); }, {cs.width / 2.f + gap, btnY}, "GJ_button_04.png", cs.width < 340.f ? 0.30f : 0.36f);
+
+    Ref<MusicPlayerPopup> self = this;
+    auto urlInputRef = urlInput;
+    auto queryInputRef = queryInput;
+    makeBtn("Download URL", [self, urlInputRef, queryInputRef]() {
+        if (!self) return;
+        auto url = urlInputRef->getString();
+        if (url.empty()) {
+            FLAlertLayer::create("Musictify", "Paste a direct audio file URL first (must end with .mp3/.ogg/.wav etc).", "OK")->show();
+            return;
         }
-        CC_SAFE_DELETE(ret);
-        return nullptr;
-    }
-};
+        self->doDownloadFromUrl(url, queryInputRef->getString());
+    }, {cs.width / 2.f, 76.f}, "GJ_button_05.png", cs.width < 340.f ? 0.42f : 0.48f);
 
-void MusicPlayerPopup::onDownload(CCObject*) {
-    auto p = DownloadPrompt::create(this);
-    if (p) p->show();
-}
+    auto note = CCLabelBMFont::create("Tip: direct links only. Spotify/YouTube streams are not downloadable here.", "chatFont.fnt");
+    note->setScale(0.28f);
+    note->setColor({170,170,170});
+    note->setWidth(cs.width - 40.f);
+    note->setAlignment(kCCTextAlignmentCenter);
+    note->setPosition({cs.width / 2.f, 18.f});
+    popup->m_mainLayer->addChild(note);
 
-void MusicPlayerPopup::onSearch(CCObject*) {
-    // live search
+    popup->show();
 }
 
 void MusicPlayerPopup::onGuidelines(CCObject*) {
@@ -520,7 +576,7 @@ void MusicPlayerPopup::onGuidelines(CCObject*) {
         "<cy>1.</c> Only import/download music you own or have permission to use.\n"
         "<cy>2.</c> This mod plays files from your device; it does not host or share music.\n"
         "<cy>3.</c> Keep volume at a safe level.\n"
-        "<cy>4.</c> If a track won't play, make sure the file still exists and is a supported format (.mp3/.ogg/.wav/.m4a depending on platform).\n"
+        "<cy>4.</c> If a track won't play, make sure the file still exists and is a supported format (.mp3/.ogg/.wav/.m4a).\n"
         "<cy>5.</c> Respect community and platform rules when using custom audio.\n\n"
         "<cl>Made by DominalDogPie</c>\n<co>This mod was made by AI.</c>";
     FLAlertLayer::create("Rules & Guidelines", rules.c_str(), "OK")->show();
