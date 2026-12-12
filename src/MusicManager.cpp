@@ -59,14 +59,17 @@ void MusicManager::load() {
         }
     }
     // Keep the newest 100 entries if an older playlist exceeds the cap.
+    size_t removedCount = 0;
     if (m_tracks.size() > 100) {
-        m_tracks.erase(m_tracks.begin(), m_tracks.end() - 100);
+        removedCount = m_tracks.size() - 100;
+        m_tracks.erase(m_tracks.begin(), m_tracks.begin() + static_cast<std::ptrdiff_t>(removedCount));
         needsSave = true;
     }
     if (root.contains("index")) {
         auto idx = root["index"].asInt();
         if (idx.isOk()) m_index = static_cast<int>(idx.unwrap());
     }
+    if (removedCount > 0) m_index = std::max(0, m_index - static_cast<int>(removedCount));
     ensureIndex();
     if (needsSave) save();
 }
