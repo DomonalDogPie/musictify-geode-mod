@@ -594,7 +594,7 @@ void MusicPlayerPopup::onSettings(CCObject*) {
     auto uploadBtn = CCMenuItemExt::createSpriteExtra(uploadSpr, [self](auto) {
         if (self) self->onUploadIcon(nullptr);
     });
-    uploadBtn->setPosition({cs.width / 2.f, 34.f});
+    uploadBtn->setPosition({cs.width / 2.f, 19.f});
     menu->addChild(uploadBtn);
 
     popup->show();
