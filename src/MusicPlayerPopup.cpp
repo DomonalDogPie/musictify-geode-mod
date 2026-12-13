@@ -105,18 +105,45 @@ bool MusicPlayerPopup::init() {
     // Select a visual identity from the saved theme preferences.
     auto theme = Mod::get()->getSavedValue<std::string>("musictify-theme", "spotify");
     ccColor3B accentColor{30, 215, 96};
-    ccColor4B panelColor{18, 18, 18, 245};
-    if (theme == "youtube") { accentColor = {255, 55, 55}; panelColor = {24, 18, 18, 245}; }
-    else if (theme == "apple") { accentColor = {255, 85, 125}; panelColor = {22, 18, 24, 245}; }
-    else if (theme == "custom") {
+    ccColor4B panelColor{18, 18, 18, 220};
+    ccColor4B backdropColor{8, 20, 14, 255};
+    if (theme == "youtube") {
+        accentColor = {255, 55, 55};
+        panelColor = {30, 13, 13, 220};
+        backdropColor = {34, 8, 8, 255};
+    } else if (theme == "apple") {
+        accentColor = {255, 85, 125};
+        panelColor = {27, 16, 29, 220};
+        backdropColor = {30, 12, 32, 255};
+    } else if (theme == "custom") {
         accentColor = {
             static_cast<GLubyte>(Mod::get()->getSavedValue<int>("musictify-accent-r", 30)),
             static_cast<GLubyte>(Mod::get()->getSavedValue<int>("musictify-accent-g", 215)),
             static_cast<GLubyte>(Mod::get()->getSavedValue<int>("musictify-accent-b", 96))
         };
+        backdropColor = {
+            static_cast<GLubyte>(accentColor.r * 0.16f),
+            static_cast<GLubyte>(accentColor.g * 0.16f),
+            static_cast<GLubyte>(accentColor.b * 0.16f),
+            255
+        };
+        panelColor = {12, 12, 12, 218};
     }
 
-    // Optional user-selected image background, kept subtle so text remains readable.
+    // Each preset changes the actual player backdrop as well as its accent.
+    auto backdrop = CCLayerColor::create(backdropColor, cs.width, cs.height);
+    backdrop->setPosition({0.f, 0.f});
+    backdrop->setID("dominaldogpie.musictify.theme-backdrop");
+    m_mainLayer->addChild(backdrop, -3);
+
+    // A subtle lower colour wash makes the three presets visually distinct.
+    ccColor4B washColor{accentColor.r, accentColor.g, accentColor.b, 34};
+    auto wash = CCLayerColor::create(washColor, cs.width, cs.height * 0.34f);
+    wash->setPosition({0.f, 0.f});
+    wash->setID("dominaldogpie.musictify.theme-background-wash");
+    m_mainLayer->addChild(wash, -2);
+
+    // Optional user-selected image overrides the preset backdrop while retaining its theme accents.
     auto imagePath = Mod::get()->getSavedValue<std::string>("musictify-background-image", "");
     if (!imagePath.empty() && std::filesystem::exists(imagePath)) {
         auto image = CCSprite::create(imagePath.c_str());
@@ -125,13 +152,12 @@ bool MusicPlayerPopup::init() {
             image->setPosition({cs.width / 2.f, cs.height / 2.f});
             image->setScaleX(cs.width / std::max(1.f, image->getContentSize().width));
             image->setScaleY(cs.height / std::max(1.f, image->getContentSize().height));
-            image->setOpacity(105);
-            m_mainLayer->addChild(image, -2);
+            image->setOpacity(115);
+            m_mainLayer->addChild(image, -1);
         }
     }
 
     // Dark, readable panel tinted for the selected theme.
-    panelColor.a = 190;
     auto panel = CCLayerColor::create(panelColor, cs.width - pad * 2.f, cs.height - pad * 2.f);
     panel->setPosition({pad, pad});
     panel->setID("dominaldogpie.musictify.background-panel");
