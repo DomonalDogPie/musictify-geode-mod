@@ -43,6 +43,12 @@
       "type": "string",
       "default": "ocean"
     },
+    "ai-auto-effects": {
+      "name": "AI Automatic Effects",
+      "description": "Allow AI-generated layouts to place validated alpha fade triggers. Turn off to place decoration blocks only and configure effects manually.",
+      "type": "bool",
+      "default": true
+    },
     "animated-backgrounds": {
       "name": "Animated AI Backgrounds",
       "description": "Enable subtle ambient motion in Musictify AI panels.",
