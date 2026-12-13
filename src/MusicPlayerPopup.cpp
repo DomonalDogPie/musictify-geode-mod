@@ -271,11 +271,16 @@ protected:
 
             auto deleteSprite = ButtonSprite::create("Delete", "bigFont.fnt", "GJ_button_06.png", 0.7f);
             deleteSprite->setScale(0.34f);
-            auto deleteItem = CCMenuItemExt::createSpriteExtra(deleteSprite, [i, name](auto) {
+            Ref<MusictifySavedThemesPopup> self = this;
+            auto deleteItem = CCMenuItemExt::createSpriteExtra(deleteSprite, [i, name, self](auto) {
                 if (!deleteNamedTheme(i)) {
                     FLAlertLayer::create("Musictify", "Could not delete that saved theme.", "OK")->show();
                     return;
                 }
+                // Rebuild the list immediately so row indices stay in sync with themes.json.
+                self->removeFromParentAndCleanup(true);
+                auto refreshed = MusictifySavedThemesPopup::create();
+                if (refreshed) refreshed->show();
                 FLAlertLayer::create("Musictify", fmt::format("Deleted theme: {}", name).c_str(), "OK")->show();
             });
             deleteItem->setPosition({viewW * 0.83f, totalH - rowH * (static_cast<float>(i) + 0.5f)});
