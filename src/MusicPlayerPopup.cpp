@@ -108,14 +108,25 @@ protected:
         addPreset("Apple", cs.width / 2.f, 24, 24, 30, 255, 75, 75, "GJ_button_04.png");
         addPreset("YT Music", cs.width / 2.f + 78.f, 24, 24, 24, 255, 55, 55, "GJ_button_05.png");
 
+        auto themeNameLabel = CCLabelBMFont::create("Name your custom theme:", "chatFont.fnt");
+        themeNameLabel->setScale(0.36f);
+        themeNameLabel->setColor({190, 190, 190});
+        themeNameLabel->setPosition({cs.width / 2.f, cs.height - 91.f});
+        m_mainLayer->addChild(themeNameLabel);
+
+        auto themeNameInput = geode::TextInput::create(150.f, "My theme", "chatFont.fnt");
+        themeNameInput->setPosition({cs.width / 2.f, cs.height - 111.f});
+        themeNameInput->setScale(0.72f);
+        m_mainLayer->addChild(themeNameInput);
+
         auto customLabel = CCLabelBMFont::create("Custom background colour (HEX, e.g. 20242A):", "chatFont.fnt");
         customLabel->setScale(0.38f);
         customLabel->setColor({190, 190, 190});
-        customLabel->setPosition({cs.width / 2.f, cs.height - 91.f});
+        customLabel->setPosition({cs.width / 2.f, cs.height - 137.f});
         m_mainLayer->addChild(customLabel);
 
         auto input = geode::TextInput::create(150.f, "20242A", "chatFont.fnt");
-        input->setPosition({cs.width / 2.f - 38.f, cs.height - 126.f});
+        input->setPosition({cs.width / 2.f - 38.f, cs.height - 163.f});
         input->setScale(0.8f);
         m_mainLayer->addChild(input);
 
@@ -131,7 +142,7 @@ protected:
             saveThemeColors((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 30, 215, 96);
             FLAlertLayer::create("Musictify", "Custom background saved. Reopen Musictify to apply it.", "OK")->show();
         });
-        apply->setPosition({cs.width / 2.f + 88.f, cs.height - 126.f});
+        apply->setPosition({cs.width / 2.f + 88.f, cs.height - 163.f});
         menu->addChild(apply);
 
         auto imageMenu = CCMenu::create();
@@ -176,12 +187,26 @@ protected:
 
         // A clearly visible theme-search action, separate from the music search.
         auto themeSearchSpr = ButtonSprite::create("Search Themes", "bigFont.fnt", "GJ_button_01.png", 0.7f);
-        themeSearchSpr->setScale(0.38f);
+        themeSearchSpr->setScale(0.34f);
         auto themeSearchBtn = CCMenuItemExt::createSpriteExtra(themeSearchSpr, [](auto) {
             web::openLinkInBrowser("https://www.google.com/search?q=Geometry+Dash+Geode+UI+themes");
         });
-        themeSearchBtn->setPosition({cs.width / 2.f, 66.f});
+        themeSearchBtn->setPosition({cs.width / 2.f - 76.f, 66.f});
         imageMenu->addChild(themeSearchBtn);
+
+        auto saveThemeSpr = ButtonSprite::create("Save Theme", "bigFont.fnt", "GJ_button_05.png", 0.7f);
+        saveThemeSpr->setScale(0.34f);
+        auto saveThemeBtn = CCMenuItemExt::createSpriteExtra(saveThemeSpr, [themeNameInput](auto) {
+            auto name = themeNameInput->getString();
+            if (name.empty()) {
+                FLAlertLayer::create("Musictify", "Enter a name for your custom theme first.", "OK")->show();
+                return;
+            }
+            Mod::get()->setSavedValue("theme-custom-name", name);
+            FLAlertLayer::create("Musictify", fmt::format("Saved custom theme: {}", name).c_str(), "OK")->show();
+        });
+        saveThemeBtn->setPosition({cs.width / 2.f + 76.f, 66.f});
+        imageMenu->addChild(saveThemeBtn);
 
         auto note = CCLabelBMFont::create("Colors and image are saved for the next opening.", "chatFont.fnt");
         note->setScale(0.30f);
