@@ -8,9 +8,9 @@
   },
   "id": "dominaldogpie.musictify",
   "name": "Musictify",
-  "version": "v2.0.7",
+  "version": "v2.0.8",
   "developer": "DominalDogPie",
-  "description": "Geometry Dash music player with an optional Rotedlodpo AI backend and offline builder.",
+  "description": "Geometry Dash music player with an optional conversational AI assistant and offline level builder.",
   "links": {},
   "settings": {
     "ai-backend-url": {
