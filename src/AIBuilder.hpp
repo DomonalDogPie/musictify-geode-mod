@@ -3,15 +3,19 @@
 #include <string>
 #include <vector>
 
-// Offline starter for Musictify's level-building assistant.
-// This creates suggestions only; it does not place editor objects.
 namespace musictify::ai {
+
+struct GridCell {
+    int x = 0;
+    int y = 0;
+};
 
 struct DecorationPlan {
     std::string style;
     std::string palette;
     std::string layout;
     std::vector<std::string> suggestions;
+    std::vector<GridCell> cells;
     std::string summary;
 };
 
