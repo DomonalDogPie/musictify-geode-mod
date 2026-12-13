@@ -4,7 +4,7 @@ A Geometry Dash Geode mod that adds an in-game music player, a draggable floatin
 
 **Mod ID:** `dominaldogpie.musictify`  
 **Developer:** DominalDogPie  
-**Current source version:** `v2.0.4`
+**Current source version:** `v2.0.5`
 
 ## Features
 
@@ -16,11 +16,11 @@ A Geometry Dash Geode mod that adds an in-game music player, a draggable floatin
 
 ## AI Builder status
 
-The current builder is a small offline, rule-based prototype. It does not connect to an online AI service or use an API key. It creates fixed theme-based patterns, not responses from a real language model.
+The current builder is a small offline, rule-based prototype. It does not connect to an online AI service or use an API key. It creates fixed theme-based patterns, not responses from a real language model. Removing the placement ceiling does not make the patterns themselves unlimited: the current patterns are still small.
 
 In editor mode, the Place Layout action:
 - Adds a small pattern made from standard block objects.
-- Limits each pattern to a small number of objects.
+- Has no fixed 40-object placement ceiling; every object in the generated plan is attempted.
 - Checks for nearby existing objects and shifts the pattern right to find a clearer patch.
 - Uses the editor's object creation path with undo tracking, then refreshes editor options.
 
