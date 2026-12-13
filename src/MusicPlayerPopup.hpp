@@ -22,7 +22,7 @@ protected:
     void onPlayTrack(cocos2d::CCObject* sender);
     void onRemoveTrack(cocos2d::CCObject* sender);
     void onSearch(cocos2d::CCObject*);
-    void onDownload(cocos2d::CCObject*);
+    void onDownload(cocos2d::CCObject*);\n    void onSettings(cocos2d::CCObject*);
 
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
     cocos2d::CCLabelBMFont* m_nowLabel = nullptr;
