@@ -13,7 +13,7 @@ class $modify(MyMenuLayer, MenuLayer) {
         if (!MenuLayer::init()) return false;
 
         auto winSize = CCDirector::get()->getWinSize();
-        auto label = CCLabelBMFont::create("\\xE2\\x99\\xAA", "bigFont.fnt");
+        auto label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt");
         label->setScale(0.6f);
 
         auto bg = CCNode::create();
@@ -85,7 +85,7 @@ class $modify(MyMenuLayer, MenuLayer) {
             CCFadeTo::create(0.32f, 110), CCFadeTo::create(0.32f, 255), nullptr
         )));
 
-        auto note = CCLabelBMFont::create("\\xE2\\x99\\xAA", "bigFont.fnt");
+        auto note = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt");
         note->setScale(1.45f);
         note->setColor({80, 175, 255});
         note->setPosition({win.width / 2.f, win.height / 2.f + 4.f});
