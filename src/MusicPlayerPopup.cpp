@@ -1,5 +1,5 @@
 #include "MusicPlayerPopup.hpp"
-#include "MusicManager.hpp"
+#include "MusicManager.hpp"\n#include "MusicSettingsPopup.hpp"
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
@@ -82,12 +82,12 @@ bool MusicPlayerPopup::init() {
     float contentW = right - left;
 
     // Dark Spotify/YT Music-like background
-    auto panel = CCLayerColor::create({18, 18, 18, 245}, cs.width - pad * 2.f, cs.height - pad * 2.f);
+    auto panel = CCLayerColor::create(MusicSettingsPopup::backgroundColor(), cs.width - pad * 2.f, cs.height - pad * 2.f);
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
 
-    auto accent = CCLayerColor::create({30, 215, 96, 255}, 5.f, cs.height - pad * 2.f);
+    auto accent = CCLayerColor::create(MusicSettingsPopup::accentColor(), 5.f, cs.height - pad * 2.f);
     accent->setPosition({pad, pad});
     m_mainLayer->addChild(accent, 0);
 
@@ -96,7 +96,7 @@ bool MusicPlayerPopup::init() {
     title->setAnchorPoint({0.f, 0.5f});
     title->setScale(0.68f);
     title->setPosition({left + 8.f, cs.height - 24.f});
-    title->setColor({30, 215, 96});
+    title->setColor({MusicSettingsPopup::accentColor().r, MusicSettingsPopup::accentColor().g, MusicSettingsPopup::accentColor().b});
     m_mainLayer->addChild(title);
 
     auto by = CCLabelBMFont::create("by DominalDogPie | Made by AI", "chatFont.fnt");
@@ -176,7 +176,7 @@ bool MusicPlayerPopup::init() {
     float listH = std::max(80.f, listTop - listBottom);
 
     // Now playing area
-    auto nowBg = CCLayerColor::create({28, 28, 28, 255}, contentW, bottomH - 6.f);
+    auto nowBg = CCLayerColor::create(MusicSettingsPopup::panelColor(), contentW, bottomH - 6.f);
     nowBg->setPosition({left, pad + 6.f});
     m_mainLayer->addChild(nowBg);
 
@@ -237,7 +237,7 @@ bool MusicPlayerPopup::init() {
     mkCtrl("Next", menu_selector(MusicPlayerPopup::onNext), nextX, cs.width < 360.f ? 0.32f : 0.36f, "GJ_button_04.png");
 
     // Playlist area
-    auto listBg = CCLayerColor::create({12, 12, 12, 255}, contentW, listH);
+    auto listBg = CCLayerColor::create(MusicSettingsPopup::backgroundColor(), contentW, listH);
     listBg->setPosition({left, listBottom});
     m_mainLayer->addChild(listBg);
 
