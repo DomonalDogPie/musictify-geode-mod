@@ -410,7 +410,7 @@ bool MusicPlayerPopup::init() {
         dlX = std::min(rightBtnEdge - 2.f, filesX + 60.f);
     }
     mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 360.f ? 0.34f : 0.40f);
-    mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
+    mkSmallBtn("Search", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
 
     // Settings button; theme customization remains under the playlist + button.
     mkSmallBtn("SET", menu_selector(MusicPlayerPopup::onSettings), right - 50.f, cs.height - 24.f,
@@ -559,7 +559,7 @@ void MusicPlayerPopup::refreshNowPlaying() {
         m_subLabel->setColor(mgr.isPlaying() ? ccColor3B{30, 215, 96} : ccColor3B{160, 160, 160});
     } else {
         m_nowLabel->setString("No track selected");
-        m_subLabel->setString("Import with Files or Search/DL");
+        m_subLabel->setString("Import with Files or Search");
         m_subLabel->setColor({160, 160, 160});
     }
     m_subLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
@@ -604,7 +604,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
     m_scroll->m_contentLayer->setContentSize({width, totalH});
 
     if (rows.empty()) {
-        auto msg = tracks.empty() ? "No tracks yet. Tap Files or Search/DL." : "No matches for your search.";
+        auto msg = tracks.empty() ? "No tracks yet. Tap Files or Search." : "No matches for your search.";
         auto empty = CCLabelBMFont::create(msg, "chatFont.fnt");
         empty->setScale(0.44f);
         empty->setAnchorPoint({0.5f, 0.5f});
@@ -788,7 +788,7 @@ void MusicPlayerPopup::onDownload(CCObject*) {
     auto win = CCDirector::get()->getWinSize();
     float pw = std::clamp(win.width - 30.f, 280.f, 380.f);
     float ph = std::clamp(win.height - 30.f, 230.f, 270.f);
-    auto popup = SimplePopup::create(pw, ph, "Search / Download Music");
+    auto popup = SimplePopup::create(pw, ph, "Search Music");
     if (!popup) return;
 
     auto cs = popup->m_mainLayer->getContentSize();
