@@ -267,6 +267,8 @@ void AIChatPopup::onGenerate(CCObject*) {
         std::string result = "OFFLINE PREVIEW (not connected to real AI)\n";
         result += fmt::format("Style: {}\nPalette: {}\nLayout: {}\n\n", plan.style, plan.palette, plan.layout);
         for (auto const& suggestion : plan.suggestions) result += "- " + suggestion + "\n";
+        result += "\nEFFECT BLUEPRINT (manual editor setup)\n";
+        for (auto const& effect : plan.effects) result += "- " + effect + "\n";
         result += fmt::format("\n{}\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
         setResponseText(result.c_str());
         showAINotice("Offline building preview generated", NotificationIcon::Success);
@@ -488,6 +490,22 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 "AI layout placement finished.\\nStyle: {}\\nPalette: {}\\n{}\\n\\nCreated {} of {} requested basic blocks. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
                 getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, positions.size()
             );
+            message += "\\n\\nEFFECT BLUEPRINT (manual editor setup)";
+            if (root.contains("effects") && root["effects"].isArray()) {
+                auto effectsResult = root["effects"].asArray();
+                if (effectsResult.isOk()) {
+                    int effectCount = 0;
+                    for (auto const& effect : effectsResult.unwrap()) {
+                        auto effectText = effect.asString();
+                        if (!effectText.isOk() || effectCount >= 5) continue;
+                        auto value = effectText.unwrap();
+                        if (value.size() > 120) value.resize(120);
+                        message += "\\n- " + value;
+                        ++effectCount;
+                    }
+                }
+            }
+            message += "\\nThese are effect setup suggestions; this build does not automatically create effect triggers.";
             if (static_cast<size_t>(placed) != positions.size()) {
                 message += "\\nSome blocks could not be created; review the partial layout.";
             }
