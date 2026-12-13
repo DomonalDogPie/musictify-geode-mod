@@ -7,7 +7,6 @@
 #include <Geode/utils/web.hpp>
 #include <fmt/format.h>
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 
 using namespace geode::prelude;
@@ -160,7 +159,7 @@ void AIChatPopup::onGenerate(CCObject*) {
     request.header("Content-Type", "application/json");
     request.header("Accept", "text/plain");
     request.bodyString(requestBody);
-    request.timeout(std::chrono::seconds(45));
+    request.timeout(asp::Duration::fromSecs(45));
 
     m_aiRequest.spawn(
         request.post(backendURL),
