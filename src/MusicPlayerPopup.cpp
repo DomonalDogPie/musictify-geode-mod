@@ -2,7 +2,7 @@
 #include "MusicManager.hpp"
 #include "ThemeSettingsPopup.hpp"
 #include <Geode/ui/ScrollLayer.hpp>
-#include <alphalaneous.alphas-ui-pack/include/API.hpp>
+#include <include/API.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
 #include <Geode/utils/web.hpp>
