@@ -1,5 +1,6 @@
 #include "AIStudioFloatingButton.hpp"
 #include "AIStudioPopup.hpp"
+#include <algorithm>
 
 using namespace geode::prelude;
 
@@ -13,6 +14,7 @@ AIStudioFloatingButton* AIStudioFloatingButton::create() {
 bool AIStudioFloatingButton::init() {
     if (!CCLayer::init()) return false;
     setContentSize({m_size, m_size});
+    setAnchorPoint({0.5f, 0.5f});
     setTouchEnabled(true);
     setTouchMode(kCCTouchesOneByOne);
     setTouchPriority(-510);
@@ -35,7 +37,7 @@ void AIStudioFloatingButton::registerWithTouchDispatcher() {
 }
 bool AIStudioFloatingButton::hitTest(CCTouch* t) {
     auto p = convertToNodeSpace(t->getLocation());
-    return p.x >= 0 && p.y >= 0 && p.x <= m_size && p.y <= m_size;
+    float half = m_size / 2.f;\n    return p.x >= -half && p.y >= -half && p.x <= half && p.y <= half;
 }
 void AIStudioFloatingButton::clampToScreen() {
     auto s = CCDirector::get()->getWinSize();
