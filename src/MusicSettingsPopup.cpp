@@ -126,9 +126,9 @@ bool MusicSettingsPopup::init() {
 
     auto autoSpr = ButtonSprite::create(autoPlayEnabled() ? "Automatic music play: ON" : "Automatic music play: OFF", "bigFont.fnt", "GJ_button_04.png", 0.7f);
     autoSpr->setScale(0.35f);
-    auto autoBtn = CCMenuItemExt::createSpriteExtra(autoSpr, [this](auto) { onToggleAutoPlay(nullptr); });
-    autoBtn->setPosition({cs.width/2.f, 8.f});
-    menu->addChild(autoBtn);
+    m_autoBtn = CCMenuItemExt::createSpriteExtra(autoSpr, [this](auto) { onToggleAutoPlay(nullptr); });
+    m_autoBtn->setPosition({cs.width/2.f, 8.f});
+    menu->addChild(m_autoBtn);
     m_autoLabel->setVisible(false);
     return true;
 }
@@ -138,6 +138,11 @@ void MusicSettingsPopup::setTheme(std::string const& theme) {
 void MusicSettingsPopup::onToggleAutoPlay(CCObject*) {
     bool next = !autoPlayEnabled();
     Mod::get()->setSavedValue("automatic-music-play", next);
+    if (m_autoBtn) {
+        auto spr = ButtonSprite::create(next ? "Automatic music play: ON" : "Automatic music play: OFF", "bigFont.fnt", "GJ_button_04.png", 0.7f);
+        spr->setScale(0.35f);
+        m_autoBtn->setNormalImage(spr);
+    }
     FLAlertLayer::create("Musictify", next ? "Automatic music play is ON. It will only start in the main menu, never during gameplay or level testing." : "Automatic music play is OFF.", "OK")->show();
 }
 void MusicSettingsPopup::onApplyCustom(CCObject*) {
@@ -184,7 +189,8 @@ void MusicSettingsPopup::onChooseBackground(CCObject*) {
         }
         auto dest = std::filesystem::path(Mod::get()->getSaveDir().string()) / ("custom-background" + ext);
         std::error_code ec;
-        std::filesystem::copy_file(source, dest, std::filesystem::copy_options::overwrite_existing, ec);
+        std::filesystem::create_directories(dest.parent_path(), ec);
+        if (!ec) std::filesystem::copy_file(source, dest, std::filesystem::copy_options::overwrite_existing, ec);
         if (ec) {
             FLAlertLayer::create("Musictify", "Could not copy the selected background image.", "OK")->show();
             return;
