@@ -107,7 +107,9 @@ export default {
         "Design a compact Geometry Dash decoration layout as JSON.",
         "Return only the schema requested. Coordinates are grid cells, x 0..23 and y 0..11.",
         "Use 1..120 unique cells. Keep the central gameplay corridor mostly open.",
-        "The mod will place these as ordinary basic block objects; do not claim triggers, colors, or effects are created.",
+        "Return a typed objects array. Each object must have type 'block' and integer x/y grid coordinates.",
+        "The current client allowlist supports only type 'block'. Do not invent other type names or object IDs.",
+        "The mod places only allowlisted ordinary blocks through the native editor API; do not claim triggers, colors, or effects are created.",
         "Choose a concise style, palette, and layout description. Also return 2..5 original visual effect ideas that fit the requested style, such as glow accents, pulse timing, color transitions, parallax layers, particles, or camera emphasis. These are editor setup recommendations only, not placed triggers."
       ].join(" ");
       let layoutResponse;
@@ -135,21 +137,22 @@ export default {
                     maxItems: 5,
                     items: { type: "STRING" }
                   },
-                  cells: {
+                  objects: {
                     type: "ARRAY",
                     minItems: 1,
                     maxItems: 120,
                     items: {
                       type: "OBJECT",
                       properties: {
+                        type: { type: "STRING", enum: ["block"] },
                         x: { type: "INTEGER", minimum: 0, maximum: 23 },
                         y: { type: "INTEGER", minimum: 0, maximum: 11 }
                       },
-                      required: ["x", "y"]
+                      required: ["type", "x", "y"]
                     }
                   }
                 },
-                required: ["style", "palette", "layout", "summary", "effects", "cells"]
+                required: ["style", "palette", "layout", "summary", "effects", "objects"]
               }
             }
           })
@@ -170,20 +173,24 @@ export default {
       } catch {
         return reply("The AI returned an invalid layout. Please try again.", 502);
       }
-      if (!Array.isArray(generated.cells) || generated.cells.length < 1 || generated.cells.length > 120) {
-        return reply("The AI returned an invalid number of layout cells.", 502);
+      if (!Array.isArray(generated.objects) || generated.objects.length < 1 || generated.objects.length > 120) {
+        return reply("The AI returned an invalid number of typed objects.", 502);
       }
       const seen = new Set();
-      const cells = [];
-      for (const cell of generated.cells) {
-        const x = Number(cell?.x), y = Number(cell?.y);
-        if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x > 23 || y < 0 || y > 11) continue;
-        const key = x + ":" + y;
+      const objects = [];
+      for (const object of generated.objects) {
+        const type = object?.type;
+        const x = Number(object?.x), y = Number(object?.y);
+        if (type !== "block" || !Number.isInteger(x) || !Number.isInteger(y) ||
+            x < 0 || x > 23 || y < 0 || y > 11) continue;
+        const key = type + ":" + x + ":" + y;
         if (seen.has(key)) continue;
         seen.add(key);
-        cells.push({ x, y });
+        objects.push({ type, x, y });
       }
-      if (!cells.length) return reply("The AI layout contained no usable cells.", 502);
+      if (!objects.length) return reply("The AI layout contained no usable allowlisted objects.", 502);
+      // Keep legacy cells for older clients while the typed schema rolls out.
+      const cells = objects.map(({ x, y }) => ({ x, y }));
       return new Response(JSON.stringify({
         style: String(generated.style || "Custom").slice(0, 80),
         palette: String(generated.palette || "Custom palette").slice(0, 160),
@@ -192,6 +199,7 @@ export default {
         effects: Array.isArray(generated.effects)
           ? generated.effects.filter(item => typeof item === "string").slice(0, 5).map(item => item.slice(0, 120))
           : ["Add subtle glow accents", "Use a slow color pulse", "Keep the gameplay route clear"],
+        objects,
         cells
       }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" } });
     }
