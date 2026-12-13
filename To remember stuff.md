@@ -135,3 +135,15 @@ This was the status at the time it was checked, not a guarantee of current statu
 ## Next action
 
 Continue Task 2. Inspect the current `src/AIChatPopup.cpp`, relevant Geode SDK headers/API documentation, and current Worker code before making changes. Fetch the latest GitHub versions and SHAs first. Do not move to Task 3 until Task 2 implementation is complete to the extent possible and the user agrees to proceed.
+
+
+### Task 2 updates added on 2026-12-13
+
+- Worker commit `ebe41b6c910d43009d137c4e3c203cc1f38adf05` (`backend/worker.js`): improved actionable manual effect blueprints and fixed the layout-cap fallback so the Worker reserves a slot for an alpha trigger instead of replacing a real decoration object. Layout response remains capped at 120 objects.
+- Documentation commit `895eb1ff2515940f5d1363d4de5380ffce71b400` (`backend/README.md`): documents that alpha fade is the only automatically configured effect trigger; other effect blueprints are manual setup suggestions.
+- Actions runs observed for these commits:
+  - `49118132184` for `ebe41b6c...` — in progress at last check.
+  - `49118141236` for `895eb1ff...` — in progress at last check.
+- These commits do not complete Task 2. Additional automatic editor effects beyond alpha fade still require verified object IDs, SDK fields, and implementation. Do not label Task 2 complete until implementation and appropriate checks are finished.
+- Latest known Worker SHA after these changes: `e4b406e28320b898a4f1f293bfcc8f9771c4164d`.
+- Latest known README SHA after these changes: `121f16919590f403a1c1f9b828945b16bb03544c`.
