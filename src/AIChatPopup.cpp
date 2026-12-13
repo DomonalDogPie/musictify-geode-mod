@@ -471,7 +471,8 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             for (auto const& offset : positions) {
                 auto object = m_editorLayer->createObject(1, {baseX + offset.x, baseY + offset.y}, false);
                 if (!object) continue;
-                m_editorLayer->m_objects->addObject(object);
+                // LevelEditorLayer::createObject already registers the object,
+                // adds it to the editor section/list, and creates native undo data.
                 ++placed;
             }
             m_editorLayer->updateOptions();
@@ -553,7 +554,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             baseY + static_cast<float>(cell.y) * grid
         }, false);
         if (!object) continue;
-        m_editorLayer->m_objects->addObject(object);
+        // createObject owns editor registration and undo bookkeeping.
         ++placed;
     }
     m_editorLayer->updateOptions();
