@@ -209,7 +209,47 @@ DecorationPlan OfflineBuilder::generate(std::string const& prompt) {
         });
     }
 
-    plan.summary = "Offline layout generated. Applying it places basic block objects; add colors and detail in the editor.";
+    // These are actionable editor effect recipes, not automatically placed triggers.
+    if (plan.style == "Cosmic") {
+        plan.effects = {
+            "Glow accents: highlight the frame corners with cyan and violet.",
+            "Color pulse: alternate deep blue and violet over 2-3 seconds.",
+            "Parallax: place sparse star decorations on a slower background layer.",
+            "Atmosphere: use a restrained bloom/glow look around focal objects."
+        };
+    } else if (plan.style == "Neon" || plan.style == "Mechanical") {
+        plan.effects = {
+            "Neon pulse: gently pulse cyan highlights rather than the whole screen.",
+            "Color transition: shift between electric blue and magenta at section changes.",
+            "Rhythm accents: synchronize short flashes to strong beats.",
+            "Depth: use darker, slower-moving background decoration."
+        };
+    } else if (plan.style == "Lava") {
+        plan.effects = {
+            "Heat shimmer: use subtle orange-red movement in background decoration.",
+            "Warning pulse: pulse small lava accents on strong beats.",
+            "Color transition: move from deep red to orange near section peaks."
+        };
+    } else if (plan.style == "Underwater" || plan.style == "Nature") {
+        plan.effects = {
+            "Ambient particles: scatter a few bubbles or drifting motes away from the gameplay path.",
+            "Soft pulse: slowly brighten aqua or leaf accents.",
+            "Parallax: move distant background layers more slowly than foreground decoration."
+        };
+    } else if (plan.style == "Haunted") {
+        plan.effects = {
+            "Atmosphere: use a low-intensity violet haze behind the decoration.",
+            "Flicker: add occasional, brief pale-cyan light changes.",
+            "Depth: separate silhouettes into slow and static background layers."
+        };
+    } else {
+        plan.effects = {
+            "Glow accents: highlight a few important decoration pieces.",
+            "Color pulse: use a slow accent-color pulse at section transitions.",
+            "Parallax: keep background movement subtle so gameplay stays readable."
+        };
+    }
+    plan.summary = "Offline layout generated. Applying it places basic block objects. The effect ideas below are editor setup recipes, not automatically placed triggers.";
     return plan;
 }
 
