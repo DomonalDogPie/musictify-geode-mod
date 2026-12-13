@@ -158,7 +158,7 @@ export default {
             systemInstruction: { parts: [{ text: systemPrompt(assistant) + " " + layoutPrompt }] },
             contents: [...recentHistory(body), { role: "user", parts: [{ text: prompt }] }],
             generationConfig: {
-              temperature: 0.35,
+              ...(selectedModel.toLowerCase().includes("gemini-4") ? {} : { temperature: 0.35 }),
               maxOutputTokens: assistant === "nyjels" ? 32768 : 12000,
               ...(thinkingConfig(env, assistant) ? { thinkingConfig: thinkingConfig(env, assistant) } : {}),
               responseMimeType: "application/json",
@@ -301,7 +301,7 @@ export default {
           systemInstruction: { parts: [{ text: systemPrompt(assistant) }] },
           contents,
           generationConfig: {
-            temperature: assistant === "nyjels" ? 0.45 : 0.55,
+            ...(selectedModel.toLowerCase().includes("gemini-4") ? {} : { temperature: assistant === "nyjels" ? 0.45 : 0.55 }),
             maxOutputTokens: assistant === "nyjels" ? 32768 : 16000,
             ...(thinkingConfig(env, assistant) ? { thinkingConfig: thinkingConfig(env, assistant) } : {})
           }
