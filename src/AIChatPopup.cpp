@@ -397,11 +397,14 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 return;
             }
             auto root = parsed.unwrap();
-            if (!root.contains("cells") || !root["cells"].isArray()) {
+            // Prefer the typed object schema. Keep the legacy cells fallback
+            // so older Worker deployments remain compatible during rollout.
+            bool hasTypedObjects = root.contains("objects") && root["objects"].isArray();
+            if (!hasTypedObjects && (!root.contains("cells") || !root["cells"].isArray())) {
                 setResponseText("The AI response did not contain editor objects.");
                 return;
             }
-            auto cellsResult = root["cells"].asArray();
+            auto cellsResult = root[hasTypedObjects ? "objects" : "cells"].asArray();
             if (!cellsResult.isOk()) return;
             auto cells = cellsResult.unwrap();
             if (!m_editorLayer->m_objects) {
@@ -418,12 +421,26 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             float baseX = 180.f;
             bool foundSpace = false;
             std::vector<CCPoint> positions;
+            std::vector<int> objectIDs;
             positions.reserve(cells.size());
+            objectIDs.reserve(cells.size());
             std::set<std::pair<int, int>> uniqueCells;
             for (auto const& cell : cells) {
                 if (!cell.isObject() || !cell.contains("x") || !cell.contains("y")) {
-                    setResponseText("The AI layout contained an invalid cell. Nothing was placed.");
+                    setResponseText("The AI layout contained an invalid object. Nothing was placed.");
                     return;
+                }
+                int objectID = 1; // The only enabled placement type in this safe rollout is a basic block.
+                if (hasTypedObjects) {
+                    if (!cell.contains("type") || !cell["type"].isString()) {
+                        setResponseText("The AI layout contained an object without a valid type. Nothing was placed.");
+                        return;
+                    }
+                    auto typeResult = cell["type"].asString();
+                    if (!typeResult.isOk() || typeResult.unwrap() != "block") {
+                        setResponseText("This build only supports the safe 'block' object type. Nothing was placed.");
+                        return;
+                    }
                 }
                 auto xr = cell["x"].asInt();
                 auto yr = cell["y"].asInt();
@@ -438,6 +455,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 }
                 if (uniqueCells.emplace(x, y).second) {
                     positions.emplace_back(static_cast<float>(x) * grid, static_cast<float>(y) * grid);
+                    objectIDs.push_back(objectID);
                 }
             }
             if (positions.empty()) {
@@ -468,8 +486,9 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             }
 
             int placed = 0;
-            for (auto const& offset : positions) {
-                auto object = m_editorLayer->createObject(1, {baseX + offset.x, baseY + offset.y}, false);
+            for (size_t i = 0; i < positions.size(); ++i) {
+                auto const& offset = positions[i];
+                auto object = m_editorLayer->createObject(objectIDs[i], {baseX + offset.x, baseY + offset.y}, false);
                 if (!object) continue;
                 // LevelEditorLayer::createObject already registers the object,
                 // adds it to the editor section/list, and creates native undo data.
