@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Add automatic AI placement of native alpha fade triggers targeting a newly reserved, level-unique decoration group; validate fade duration and opacity, and keep legacy clients block-only.
 - Add automatic AI placement of native alpha fade triggers targeting the generated decoration group, with bounded duration and opacity settings.
 - Extend the Worker layout schema with validated block and alpha-trigger objects while keeping legacy clients block-only.
 - Add optional low-intensity ambient animated accents to the Musictify music workspace, controlled by the existing Animated AI Backgrounds setting.
