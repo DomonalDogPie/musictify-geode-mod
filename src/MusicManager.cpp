@@ -43,6 +43,7 @@ void MusicManager::load() {
                 }
                 if (ti.path.empty()) continue;
                 if (ti.name.empty()) ti.name = std::filesystem::path(ti.path).filename().string();
+                if (t.contains("plays")) { auto p = t["plays"].asInt(); if (p.isOk()) ti.plays = std::max(0, static_cast<int>(p.unwrap())); }
                 m_tracks.push_back(ti);
             }
         }
@@ -61,6 +62,7 @@ void MusicManager::save() {
         auto o = matjson::makeObject({});
         o["path"] = t.path;
         o["name"] = t.name;
+        o["plays"] = t.plays;
         arr.push(o);
     }
     root["tracks"] = arr;
@@ -187,6 +189,7 @@ bool MusicManager::playFile(std::string const& path) {
 bool MusicManager::playIndex(int index) {
     if (index < 0 || index >= static_cast<int>(m_tracks.size())) return false;
     m_index = index;
+    ++m_tracks[m_index].plays;
     save();
     return playFile(m_tracks[m_index].path);
 }
