@@ -30,6 +30,18 @@
       "description": "Show or hide notifications when the AI builder generates a preview or receives a response.",
       "type": "bool",
       "default": true
+    },
+    "music-theme": {
+      "name": "Music Player Theme",
+      "description": "Choose a built-in color theme: ocean, purple, sunset, or forest.",
+      "type": "string",
+      "default": "ocean"
+    },
+    "ui-animations": {
+      "name": "UI Animations",
+      "description": "Enable subtle popup fade-in and button feedback animations.",
+      "type": "bool",
+      "default": true
     }
   },
   "tags": [
