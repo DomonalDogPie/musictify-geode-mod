@@ -11,7 +11,7 @@ protected:
     void onApplyCustom(cocos2d::CCObject*);
     void onSearchTheme(cocos2d::CCObject*);
     void onChooseBackground(cocos2d::CCObject*);
-    cocos2d::CCLabelBMFont* m_autoLabel = nullptr;
+    CCMenuItemSpriteExtra* m_autoBtn = nullptr;
     geode::TextInput* m_nameInput = nullptr;
     geode::TextInput* m_colorInput = nullptr;
     geode::TextInput* m_searchInput = nullptr;
