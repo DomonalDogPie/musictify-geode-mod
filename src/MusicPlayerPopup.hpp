@@ -14,7 +14,7 @@ protected:
     void refreshNowPlaying();
     void applyTheme();
     void onTheme(cocos2d::CCObject*);
-    void onLeaderboard(cocos2d::CCObject*);
+    void onLeaderboard(cocos2d::CCObject*);\n    void onAIStudio(cocos2d::CCObject*);
 
     void onPlayStop(cocos2d::CCObject*);
     void onPrev(cocos2d::CCObject*);
