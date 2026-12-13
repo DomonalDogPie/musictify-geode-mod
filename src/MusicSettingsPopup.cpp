@@ -3,7 +3,10 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
-#include <fmt/format.h>\n#include <Geode/utils/file.hpp>\n#include <Geode/utils/async.hpp>\n#include <filesystem>
+#include <fmt/format.h>
+#include <Geode/utils/file.hpp>
+#include <Geode/utils/async.hpp>
+#include <filesystem>
 
 using namespace geode::prelude;
 
@@ -115,7 +118,13 @@ bool MusicSettingsPopup::init() {
     menu->addChild(createBtn);
 
     m_autoLabel = label("", 8.f, 0.30f);
-    auto bgSpr = ButtonSprite::create("Choose Background Image", "bigFont.fnt", "GJ_button_05.png", 0.7f);\n    bgSpr->setScale(0.35f);\n    auto bgBtn = CCMenuItemExt::createSpriteExtra(bgSpr, [this](auto) { onChooseBackground(nullptr); });\n    bgBtn->setPosition({cs.width/2.f, 68.f});\n    menu->addChild(bgBtn);\n\n    auto autoSpr = ButtonSprite::create(autoPlayEnabled() ? "Automatic music play: ON" : "Automatic music play: OFF", "bigFont.fnt", "GJ_button_04.png", 0.7f);
+    auto bgSpr = ButtonSprite::create("Choose Background Image", "bigFont.fnt", "GJ_button_05.png", 0.7f);
+    bgSpr->setScale(0.35f);
+    auto bgBtn = CCMenuItemExt::createSpriteExtra(bgSpr, [this](auto) { onChooseBackground(nullptr); });
+    bgBtn->setPosition({cs.width/2.f, 68.f});
+    menu->addChild(bgBtn);
+
+    auto autoSpr = ButtonSprite::create(autoPlayEnabled() ? "Automatic music play: ON" : "Automatic music play: OFF", "bigFont.fnt", "GJ_button_04.png", 0.7f);
     autoSpr->setScale(0.35f);
     auto autoBtn = CCMenuItemExt::createSpriteExtra(autoSpr, [this](auto) { onToggleAutoPlay(nullptr); });
     autoBtn->setPosition({cs.width/2.f, 8.f});
