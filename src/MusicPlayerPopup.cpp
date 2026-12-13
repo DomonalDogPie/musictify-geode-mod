@@ -1,6 +1,6 @@
 #include "MusicPlayerPopup.hpp"
 #include "MusicManager.hpp"
-#include <Geode/ui/ScrollLayer.hpp>
+#include <include/API.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
 #include <Geode/utils/web.hpp>
@@ -569,7 +569,11 @@ bool MusicPlayerPopup::init() {
 
     float scrollW = contentW - 8.f;
     float scrollH = std::max(60.f, listH - 8.f);
-    m_scroll = geode::ScrollLayer::create({scrollW, scrollH});
+    m_scroll = alpha::ui::AdvancedScrollLayer::create({scrollW, scrollH});
+    m_scroll->setDraggingEnabled(true);
+    m_scroll->setVerticalScrollWheel(true);
+    m_scroll->setOvershoot(18.f);
+    m_scroll->setFriction(0.90f);
     m_scroll->setID("musictify-playlist-scroll");
     m_scroll->setPosition({left + 4.f, listBottom + 4.f});
     m_mainLayer->addChild(m_scroll);
@@ -578,7 +582,7 @@ bool MusicPlayerPopup::init() {
     m_listMenu->setID("musictify-playlist-content");
     m_listMenu->setPosition({0, 0});
     m_listMenu->setContentSize({scrollW, scrollH});
-    m_scroll->m_contentLayer->addChild(m_listMenu);
+    m_scroll->getContentLayer()->addChild(m_listMenu);
 
     refreshList();
     refreshControls();
@@ -644,7 +648,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
     float totalH = std::max(viewH, rowH * std::max<size_t>(rows.size(), 1));
 
     m_listMenu->setContentSize({width, totalH});
-    m_scroll->m_contentLayer->setContentSize({width, totalH});
+    m_scroll->setInnerContentSize({width, totalH});
 
     if (rows.empty()) {
         auto msg = tracks.empty() ? "No tracks yet. Tap Files or Search." : "No matches for your search.";
@@ -655,7 +659,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         empty->setColor({150, 150, 150});
         empty->limitLabelWidth(width - 20.f, 0.44f, 0.1f);
         m_listMenu->addChild(empty);
-        m_scroll->moveToTop();
+        m_scroll->setScrollY(0.f);
         return;
     }
 
