@@ -176,15 +176,16 @@ bool MusicPlayerPopup::init() {
     gdver->setID("dominaldogpie.musictify.game-version");
     m_mainLayer->addChild(gdver);
 
-    // Search row
+    // Search occupies its own full-width row so its touch area never overlaps
+    // the file/search actions on narrow Android screens.
     float searchY = cs.height - 64.f;
-    float searchW = std::max(120.f, contentW * 0.48f);
-    auto searchBg = CCLayerColor::create({40, 40, 40, 255}, searchW, 22.f);
-    searchBg->setPosition({left + 6.f, searchY - 11.f});
+    float searchW = contentW - 12.f;
+    auto searchBg = CCLayerColor::create({40, 40, 40, 255}, searchW, 24.f);
+    searchBg->setPosition({left + 6.f, searchY - 12.f});
     searchBg->setID("dominaldogpie.musictify.search-background");
     m_mainLayer->addChild(searchBg);
 
-    m_searchInput = geode::TextInput::create(searchW - 16.f, "Search playlist...", "chatFont.fnt");
+    m_searchInput = geode::TextInput::create(searchW - 18.f, "Search playlist...", "chatFont.fnt");
     m_searchInput->setPosition({left + 6.f + searchW / 2.f, searchY});
     m_searchInput->setScale(0.78f);
     m_searchInput->setCallback([this](std::string const& text) {
@@ -208,17 +209,14 @@ bool MusicPlayerPopup::init() {
         return btn;
     };
 
-    float btnX = left + 6.f + searchW + 10.f;
-    float rightBtnEdge = right - 28.f;
-    float filesX = btnX + 28.f;
-    float dlX = std::min(rightBtnEdge - 8.f, filesX + 72.f);
-    // if narrow, stack a bit tighter
-    if (cs.width < 360.f) {
-        filesX = btnX + 22.f;
-        dlX = std::min(rightBtnEdge - 2.f, filesX + 60.f);
-    }
-    mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 360.f ? 0.34f : 0.40f);
-    mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
+    // A dedicated action row below search: Files on the left, web search on
+    // the right. Both have generous separation and stay inside the panel.
+    float actionY = searchY - 30.f;
+    float actionLeft = left + contentW * 0.27f;
+    float actionRight = right - contentW * 0.27f;
+    float actionScale = cs.width < 360.f ? 0.38f : 0.44f;
+    mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), actionLeft, actionY, "GJ_button_05.png", actionScale);
+    mkSmallBtn("Search / DL", menu_selector(MusicPlayerPopup::onDownload), actionRight, actionY, "GJ_button_01.png", actionScale);
 
     // Settings entry point
     auto settingsSpr = ButtonSprite::create("SET", "bigFont.fnt", "GJ_button_04.png", 0.7f);
@@ -244,7 +242,7 @@ bool MusicPlayerPopup::init() {
 
     // Layout zones
     float bottomH = 62.f;
-    float listTop = searchY - 18.f;
+    float listTop = actionY - 18.f;
     float listBottom = pad + bottomH + 8.f;
     float listH = std::max(80.f, listTop - listBottom);
 
@@ -295,19 +293,17 @@ bool MusicPlayerPopup::init() {
         return btn;
     };
 
-    float ctrlRight = right - 14.f;
-    float playX = ctrlRight - 44.f;
-    float prevX = playX - 46.f;
-    float nextX = ctrlRight - 6.f;
-    if (cs.width < 360.f) {
-        playX = ctrlRight - 38.f;
-        prevX = playX - 40.f;
-        nextX = ctrlRight - 4.f;
-    }
-    mkCtrl("Prev", menu_selector(MusicPlayerPopup::onPrev), prevX, cs.width < 360.f ? 0.32f : 0.36f, "GJ_button_04.png");
+    // Keep the transport controls grouped at the right of the now-playing
+    // strip, with evenly spaced centers and a safe inset from the popup edge.
+    float ctrlRight = right - 24.f;
+    float ctrlGap = cs.width < 360.f ? 38.f : 44.f;
+    float playX = ctrlRight - ctrlGap;
+    float prevX = playX - ctrlGap;
+    float nextX = ctrlRight + 2.f;
+    mkCtrl("Prev", menu_selector(MusicPlayerPopup::onPrev), prevX, cs.width < 360.f ? 0.30f : 0.34f, "GJ_button_04.png");
 
     auto playSpr = ButtonSprite::create("Play", "bigFont.fnt", "GJ_button_01.png", 0.7f);
-    playSpr->setScale(cs.width < 360.f ? 0.44f : 0.50f);
+    playSpr->setScale(cs.width < 360.f ? 0.40f : 0.46f);
     m_playStopBtn = CCMenuItemSpriteExtra::create(playSpr, this, menu_selector(MusicPlayerPopup::onPlayStop));
     m_playStopBtn->setPosition({playX, pad + 32.f});
     controls->addChild(m_playStopBtn);
@@ -391,7 +387,7 @@ void MusicPlayerPopup::refreshNowPlaying() {
     if (m_playStopBtn) {
         bool playing = mgr.isPlaying();
         auto spr = ButtonSprite::create(playing ? "Stop" : "Play", "bigFont.fnt", playing ? "GJ_button_06.png" : "GJ_button_01.png", 0.7f);
-        spr->setScale(cs.width < 360.f ? 0.44f : 0.50f);
+        spr->setScale(cs.width < 360.f ? 0.40f : 0.46f);
         m_playStopBtn->setNormalImage(spr);
     }
 }
