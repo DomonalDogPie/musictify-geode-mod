@@ -4,6 +4,7 @@
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <Geode/ui/Notification.hpp>
 #include <Geode/binding/GameObject.hpp>
+#include <Geode/binding/EffectGameObject.hpp>
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/web.hpp>
 #include <fmt/format.h>
@@ -416,7 +417,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 return;
             }
             if (cells.empty() || cells.size() > 120) {
-                setResponseText("The generated layout must contain between 1 and 120 blocks.");
+                setResponseText("The generated layout must contain between 1 and 120 editor objects.");
                 return;
             }
 
@@ -426,25 +427,66 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             bool foundSpace = false;
             std::vector<CCPoint> positions;
             std::vector<int> objectIDs;
+            std::vector<int> triggerDurations;
+            std::vector<int> triggerOpacities;
             positions.reserve(cells.size());
             objectIDs.reserve(cells.size());
+            triggerDurations.reserve(cells.size());
+            triggerOpacities.reserve(cells.size());
             std::set<std::pair<int, int>> uniqueCells;
+            int blockCount = 0;
+            int alphaTriggerCount = 0;
             for (auto const& cell : cells) {
                 if (!cell.isObject() || !cell.contains("x") || !cell.contains("y")) {
                     setResponseText("The AI layout contained an invalid object. Nothing was placed.");
                     return;
                 }
-                int objectID = 1; // The only enabled placement type in this safe rollout is a basic block.
+                int objectID = 1;
+                int durationTenths = 5;
+                int opacityPercent = 65;
                 if (hasTypedObjects) {
                     if (!cell.contains("type") || !cell["type"].isString()) {
                         setResponseText("The AI layout contained an object without a valid type. Nothing was placed.");
                         return;
                     }
                     auto typeResult = cell["type"].asString();
-                    if (!typeResult.isOk() || typeResult.unwrap() != "block") {
-                        setResponseText("This build only supports the safe 'block' object type. Nothing was placed.");
+                    if (!typeResult.isOk()) {
+                        setResponseText("The AI layout contained an invalid object type. Nothing was placed.");
                         return;
                     }
+                    auto type = typeResult.unwrap();
+                    if (type == "block") {
+                        objectID = 1;
+                        ++blockCount;
+                    } else if (type == "alpha_trigger") {
+                        objectID = 1007;
+                        ++alphaTriggerCount;
+                        if (alphaTriggerCount > 3) {
+                            setResponseText("The AI layout requested too many effect triggers. Nothing was placed.");
+                            return;
+                        }
+                        if (cell.contains("durationTenths")) {
+                            auto value = cell["durationTenths"].asInt();
+                            if (!value.isOk() || value.unwrap() < 1 || value.unwrap() > 50) {
+                                setResponseText("The AI returned an invalid fade duration. Nothing was placed.");
+                                return;
+                            }
+                            durationTenths = value.unwrap();
+                        }
+                        if (cell.contains("opacityPercent")) {
+                            auto value = cell["opacityPercent"].asInt();
+                            if (!value.isOk() || value.unwrap() < 20 || value.unwrap() > 100) {
+                                setResponseText("The AI returned an invalid fade opacity. Nothing was placed.");
+                                return;
+                            }
+                            opacityPercent = value.unwrap();
+                        }
+                    } else {
+                        setResponseText("This build supports basic blocks and validated alpha fade triggers only. Nothing was placed.");
+                        return;
+                    }
+                } else {
+                    ++blockCount;
                 }
                 auto xr = cell["x"].asInt();
                 auto yr = cell["y"].asInt();
@@ -457,13 +499,17 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                     setResponseText("The AI layout contained coordinates outside the allowed grid. Nothing was placed.");
                     return;
                 }
-                if (uniqueCells.emplace(x, y).second) {
-                    positions.emplace_back(static_cast<float>(x) * grid, static_cast<float>(y) * grid);
-                    objectIDs.push_back(objectID);
+                if (!uniqueCells.emplace(x, y).second) {
+                    setResponseText("The AI layout reused a grid cell. Nothing was placed.");
+                    return;
                 }
+                positions.emplace_back(static_cast<float>(x) * grid, static_cast<float>(y) * grid);
+                objectIDs.push_back(objectID);
+                triggerDurations.push_back(durationTenths);
+                triggerOpacities.push_back(opacityPercent);
             }
-            if (positions.empty()) {
-                setResponseText("The AI layout had no unique block positions.");
+            if (positions.empty() || blockCount == 0) {
+                setResponseText("The AI layout must contain at least one decoration block.");
                 return;
             }
 
@@ -490,17 +536,37 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             }
 
             int placed = 0;
+            int placedTriggers = 0;
+            int failedTriggers = 0;
             for (size_t i = 0; i < positions.size(); ++i) {
                 auto const& offset = positions[i];
                 auto object = m_editorLayer->createObject(objectIDs[i], {baseX + offset.x, baseY + offset.y}, false);
-                if (!object) continue;
-                // LevelEditorLayer::createObject already registers the object,
-                // adds it to the editor section/list, and creates native undo data.
-                ++placed;
+                if (!object) {
+                    if (objectIDs[i] == 1007) ++failedTriggers;
+                    continue;
+                }
+                // Every decoration joins one dedicated group. The alpha trigger
+                // targets that group, so its fade affects the generated layout only.
+                if (objectIDs[i] == 1) {
+                    object->addToGroup(1);
+                    ++placed;
+                } else if (objectIDs[i] == 1007) {
+                    auto trigger = typeinfo_cast<EffectGameObject*>(object);
+                    if (!trigger) {
+                        ++failedTriggers;
+                        continue;
+                    }
+                    trigger->m_targetGroupID = 1;
+                    trigger->m_duration = static_cast<float>(triggerDurations[i]) / 10.f;
+                    trigger->m_opacity = static_cast<float>(triggerOpacities[i]) / 100.f;
+                    trigger->m_isTouchTriggered = false;
+                    trigger->m_isSpawnTriggered = false;
+                    ++placedTriggers;
+                }
             }
             m_editorLayer->updateOptions();
             if (placed == 0) {
-                setResponseText("The editor could not create any blocks. No layout was placed.");
+                setResponseText("The editor could not create any decoration blocks. No layout was placed.");
                 showAINotice("AI layout placement failed", NotificationIcon::Error);
                 return;
             }
@@ -511,10 +577,10 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 return value.isOk() ? value.unwrap() : std::string(fallback);
             };
             auto message = fmt::format(
-                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nCreated {} of {} requested basic blocks. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
-                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, positions.size()
+                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nPlaced {} decoration blocks and {} automatic alpha fade triggers ({} trigger placement failures). Decorations share group 1, and the fade triggers target only that group. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
+                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, placedTriggers, failedTriggers
             );
-            message += "\n\nEFFECT BLUEPRINT (manual editor setup)";
+            message += "\n\nAI EFFECT BLUEPRINT";
             if (root.contains("effects") && root["effects"].isArray()) {
                 auto effectsResult = root["effects"].asArray();
                 if (effectsResult.isOk()) {
@@ -529,12 +595,12 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                     }
                 }
             }
-            message += "\nThese are effect setup suggestions; this build does not automatically create effect triggers.";
+            message += "\nAutomatic alpha fade triggers are placed as real editor objects. Other effect ideas remain setup suggestions.";
             if (static_cast<size_t>(placed) != positions.size()) {
                 message += "\nSome blocks could not be created; review the partial layout.";
             }
             setResponseText(message);
-            showAINotice(fmt::format("AI placed {} editor blocks", placed), NotificationIcon::Success);
+            showAINotice(fmt::format("AI placed {} blocks and {} fade triggers", placed, placedTriggers), NotificationIcon::Success);
         });
         return;
     }
