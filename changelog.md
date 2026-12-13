@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.0.5
+- Removed the fixed 40-object ceiling from editor layout placement.
+- The editor placement routine now attempts every object present in a generated plan.
+- Current offline theme patterns remain small and use basic uncolored blocks; this does not yet implement Nyjels AI or unlimited detailed decoration generation.
+
 ## v2.0.4
 - Added theme-based grid patterns for the offline AI Builder.
 - Added an AI Builder button directly to the Geometry Dash level editor.
