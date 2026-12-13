@@ -1059,8 +1059,10 @@ public:
 
 void MusicPlayerPopup::onDownload(CCObject*) {
     auto win = CCDirector::get()->getWinSize();
-    float pw = std::clamp(win.width - 30.f, 280.f, 380.f);
-    float ph = std::clamp(win.height - 30.f, 230.f, 270.f);
+    // Keep this popup inside even very small phone viewports. std::clamp
+    // is invalid when the viewport is smaller than its lower bound.
+    float pw = std::max(1.f, std::min(380.f, win.width - 30.f));
+    float ph = std::max(1.f, std::min(270.f, win.height - 30.f));
     auto popup = SimplePopup::create(pw, ph, "Search Music");
     if (!popup) return;
 
