@@ -77,6 +77,28 @@ bool AIChatPopup::init() {
     auto bg = CCLayerColor::create({17, 19, 27, 250}, size.width - 12.f, size.height - 12.f);
     bg->setPosition({6.f, 6.f});
     m_mainLayer->addChild(bg, -1);
+
+    // Lightweight ambient particles: decorative only, with no editor interaction.
+    if (Mod::get()->getSettingValue<bool>("animated-backgrounds")) {
+        auto addGlow = [this](CCPoint start, float radius, float delay) {
+            auto glow = CCDrawNode::create();
+            glow->drawDot({0.f, 0.f}, radius, ccc4FFromccc4B({105, 80, 190, 90}));
+            glow->setPosition(start);
+            glow->setOpacity(0);
+            m_mainLayer->addChild(glow, 0);
+            glow->runAction(CCRepeatForever::create(CCSequence::create(
+                CCDelayTime::create(delay),
+                CCFadeTo::create(1.4f, 150),
+                CCFadeTo::create(1.8f, 25),
+                CCMoveBy::create(3.2f, {12.f, 7.f}),
+                CCMoveBy::create(3.2f, {-12.f, -7.f}),
+                nullptr
+            )));
+        };
+        addGlow({size.width * 0.18f, size.height * 0.72f}, 5.f, 0.f);
+        addGlow({size.width * 0.82f, size.height * 0.48f}, 7.f, 0.7f);
+        addGlow({size.width * 0.62f, size.height * 0.16f}, 4.f, 1.3f);
+    }
     if (Mod::get()->getSettingValue<bool>("ui-animations")) {
         bg->setOpacity(0);
         bg->runAction(CCFadeIn::create(0.18f));
