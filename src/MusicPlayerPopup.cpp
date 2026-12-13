@@ -204,6 +204,7 @@ bool MusicPlayerPopup::init() {
         spr->setScale(scale);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
         btn->setPosition({x, y});
+        btn->setID(label == std::string("Files") ? "dominaldogpie.musictify.button-files" : "dominaldogpie.musictify.button-search-download");
         actionsMenu->addChild(btn);
         animateButtonEntrance(btn, 0.10f);
         return btn;
@@ -223,6 +224,7 @@ bool MusicPlayerPopup::init() {
     settingsSpr->setScale(0.34f);
     auto settingsBtn = CCMenuItemSpriteExtra::create(settingsSpr, this, menu_selector(MusicPlayerPopup::onSettings));
     settingsBtn->setPosition({right - 48.f, cs.height - 24.f});
+    settingsBtn->setID("dominaldogpie.musictify.button-settings");
     actionsMenu->addChild(settingsBtn);
     animateButtonEntrance(settingsBtn, 0.14f);
 
@@ -232,6 +234,7 @@ bool MusicPlayerPopup::init() {
         infoSpr->setScale(0.58f);
         auto infoBtn = CCMenuItemSpriteExtra::create(infoSpr, this, menu_selector(MusicPlayerPopup::onGuidelines));
         infoBtn->setPosition({right - 18.f, cs.height - 24.f});
+        infoBtn->setID("dominaldogpie.musictify.button-guidelines");
         actionsMenu->addChild(infoBtn);
         animateButtonEntrance(infoBtn, 0.18f);
         auto ex = CCLabelBMFont::create("!", "bigFont.fnt");
@@ -288,6 +291,7 @@ bool MusicPlayerPopup::init() {
         spr->setScale(scale);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
         btn->setPosition({x, pad + 32.f});
+        btn->setID(text == std::string("Prev") ? "dominaldogpie.musictify.button-previous" : "dominaldogpie.musictify.button-next");
         controls->addChild(btn);
         animateButtonEntrance(btn, 0.16f);
         return btn;
@@ -306,6 +310,7 @@ bool MusicPlayerPopup::init() {
     playSpr->setScale(cs.width < 360.f ? 0.40f : 0.46f);
     m_playStopBtn = CCMenuItemSpriteExtra::create(playSpr, this, menu_selector(MusicPlayerPopup::onPlayStop));
     m_playStopBtn->setPosition({playX, pad + 32.f});
+    m_playStopBtn->setID("dominaldogpie.musictify.button-play-stop");
     controls->addChild(m_playStopBtn);
     animateButtonEntrance(m_playStopBtn, 0.20f);
 
@@ -457,7 +462,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         animateSoftEntrance(num, std::min(0.12f, static_cast<float>(r) * 0.006f));
 
         constexpr float nameLeft = 42.f;
-        float rightReserved = 62.f; // space for ? and X
+        float rightReserved = 72.f; // dedicated space for larger ? and X touch targets
         float nameMaxW = std::max(48.f, width - nameLeft - rightReserved);
         std::string name = t.name;
         auto nameLabel = CCLabelBMFont::create(name.c_str(), "bigFont.fnt");
@@ -483,18 +488,18 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
 
         // info button
         auto qSpr = ButtonSprite::create("?", "bigFont.fnt", "GJ_button_04.png", 0.6f);
-        qSpr->setScale(0.34f);
+        qSpr->setScale(0.42f);
         auto qBtn = CCMenuItemSpriteExtra::create(qSpr, this, menu_selector(MusicPlayerPopup::onTrackInfo));
-        qBtn->setPosition({width - 40.f, y});
+        qBtn->setPosition({width - 50.f, y});
         qBtn->setTag(idx);
         qBtn->setID(fmt::format("dominaldogpie.musictify.playlist-row-{}-info", idx));
         m_listMenu->addChild(qBtn);
 
         // remove button
         auto xSpr = ButtonSprite::create("X", "bigFont.fnt", "GJ_button_06.png", 0.6f);
-        xSpr->setScale(0.34f);
+        xSpr->setScale(0.42f);
         auto xBtn = CCMenuItemSpriteExtra::create(xSpr, this, menu_selector(MusicPlayerPopup::onRemoveTrack));
-        xBtn->setPosition({width - 16.f, y});
+        xBtn->setPosition({width - 18.f, y});
         xBtn->setTag(idx);
         xBtn->setID(fmt::format("dominaldogpie.musictify.playlist-row-{}-remove", idx));
         m_listMenu->addChild(xBtn);
