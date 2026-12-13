@@ -8,6 +8,7 @@ protected:
     void createCustomTheme(cocos2d::CCObject*);
     void searchThemes(cocos2d::CCObject*);
     void chooseBackground(cocos2d::CCObject*);
+    void clearBackground(cocos2d::CCObject*);
 public:
     static ThemeSettingsPopup* create();
 };
