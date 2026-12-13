@@ -328,20 +328,138 @@ void AIChatPopup::onSettings(CCObject*) {
 
 void AIChatPopup::onApplyLayout(CCObject*) {
     if (!m_editorLayer || !m_resultLabel) return;
+    auto prompt = trimWhitespace(m_promptInput ? m_promptInput->getString() : std::string{});
+    if (prompt.empty()) {
+        setResponseText("Describe the layout you want before placing it.");
+        return;
+    }
 
-    auto plan = musictify::ai::OfflineBuilder::generate(
-        m_promptInput ? m_promptInput->getString() : std::string{}
-    );
+    auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
+    if (!backendURL.empty()) {
+        if (backendURL.rfind("https://", 0) != 0) {
+            setResponseText("For safety, the AI backend URL must begin with https://");
+            return;
+        }
+        auto ownerToken = Mod::get()->getSettingValue<std::string>("nyjels-owner-token");
+        if (m_nyjelsSelected && ownerToken.empty()) {
+            setResponseText("Nyjels AI needs its private owner token in Musictify settings.");
+            return;
+        }
+
+        setResponseText("Designing an editor layout... The AI is preparing real block positions.");
+        auto body = fmt::format(
+            "{{\\"assistant\\":\\"{}\\",\\"prompt\\":\\"{}\\"}}",
+            m_nyjelsSelected ? "nyjels" : "rotedlodpo", jsonEscape(prompt)
+        );
+        auto request = web::WebRequest();
+        request.header("Content-Type", "application/json");
+        request.header("Accept", "application/json");
+        if (m_nyjelsSelected) request.header("Authorization", fmt::format("Bearer {}", ownerToken));
+        request.bodyString(body);
+        request.timeout(asp::Duration::fromSecs(55));
+        m_aiRequest.spawn(request.post(backendURL + "/v1/layout"), [this](web::WebResponse response) {
+            if (!m_resultLabel || !m_editorLayer) return;
+            if (!response.ok()) {
+                setResponseText(fmt::format("AI layout request failed (HTTP {}).\n{}", response.code(),
+                    response.string().unwrapOr("Please try again.")));
+                showAINotice("AI layout generation failed", NotificationIcon::Error);
+                return;
+            }
+
+            auto parsed = matjson::parse(response.string().unwrapOr("{}"));
+            if (!parsed.isOk() || !parsed.unwrap().isObject()) {
+                setResponseText("The AI returned an unreadable layout. Please try again.");
+                return;
+            }
+            auto root = parsed.unwrap();
+            if (!root.contains("cells") || !root["cells"].isArray()) {
+                setResponseText("The AI response did not contain editor objects.");
+                return;
+            }
+            auto cellsResult = root["cells"].asArray();
+            if (!cellsResult.isOk()) return;
+            auto cells = cellsResult.unwrap();
+            if (cells.empty() || cells.size() > 120) {
+                setResponseText("The generated layout must contain between 1 and 120 blocks.");
+                return;
+            }
+
+            constexpr float grid = 30.f;
+            constexpr float baseY = 150.f;
+            float baseX = 180.f;
+            bool foundSpace = false;
+            std::vector<CCPoint> positions;
+            positions.reserve(cells.size());
+            for (auto const& cell : cells) {
+                if (!cell.isObject() || !cell.contains("x") || !cell.contains("y")) continue;
+                auto xr = cell["x"].asInt();
+                auto yr = cell["y"].asInt();
+                if (!xr.isOk() || !yr.isOk()) continue;
+                int x = xr.unwrap(), y = yr.unwrap();
+                if (x < 0 || x > 23 || y < 0 || y > 11) continue;
+                positions.emplace_back(static_cast<float>(x) * grid, static_cast<float>(y) * grid);
+            }
+            if (positions.empty()) {
+                setResponseText("The AI layout had no valid block positions.");
+                return;
+            }
+
+            for (int attempt = 0; attempt < 12 && !foundSpace; ++attempt) {
+                foundSpace = true;
+                for (auto const& offset : positions) {
+                    CCPoint candidate{baseX + offset.x, baseY + offset.y};
+                    for (unsigned int i = 0; i < m_editorLayer->m_objects->count(); ++i) {
+                        auto existing = typeinfo_cast<GameObject*>(m_editorLayer->m_objects->objectAtIndex(i));
+                        if (!existing) continue;
+                        auto p = existing->getPosition();
+                        if (std::fabs(p.x - candidate.x) < 27.f && std::fabs(p.y - candidate.y) < 27.f) {
+                            foundSpace = false;
+                            break;
+                        }
+                    }
+                    if (!foundSpace) break;
+                }
+                if (!foundSpace) baseX += 780.f;
+            }
+            if (!foundSpace) {
+                setResponseText("I couldn't find a clear area for this layout. Move to an open editor section and try again.");
+                return;
+            }
+
+            int placed = 0;
+            for (auto const& offset : positions) {
+                auto object = m_editorLayer->createObject(1, {baseX + offset.x, baseY + offset.y}, false);
+                if (!object) continue;
+                m_editorLayer->m_objects->addObject(object);
+                ++placed;
+            }
+            m_editorLayer->updateOptions();
+
+            auto getText = [&root](char const* key, char const* fallback) {
+                if (!root.contains(key)) return std::string(fallback);
+                auto value = root[key].asString();
+                return value.isOk() ? value.unwrap() : std::string(fallback);
+            };
+            auto message = fmt::format(
+                "AI layout placed!\\nStyle: {}\\nPalette: {}\\n{}\\n\\nCreated {} real basic block objects in your editor. Use Undo to remove them.",
+                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed
+            );
+            setResponseText(message);
+            showAINotice(fmt::format("AI placed {} editor blocks", placed), NotificationIcon::Success);
+        });
+        return;
+    }
+
+    // Offline fallback remains available when no backend URL is configured.
+    auto plan = musictify::ai::OfflineBuilder::generate(prompt);
     if (plan.cells.empty() || !m_editorLayer->m_objects) {
         setResponseText("This offline plan has no valid objects to place.");
         return;
     }
-
     constexpr float grid = 30.f;
     constexpr float baseY = 150.f;
     float baseX = 180.f;
     bool foundSpace = false;
-
     for (int attempt = 0; attempt < 12 && !foundSpace; ++attempt) {
         foundSpace = true;
         for (auto const& cell : plan.cells) {
@@ -357,27 +475,22 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             }
             if (!foundSpace) break;
         }
-        if (!foundSpace) baseX += 360.f;
+        if (!foundSpace) baseX += 780.f;
     }
-
     if (!foundSpace) {
-        setResponseText("I couldn't find a clear area near the start. Move to an open section and try again.");
+        setResponseText("I couldn't find a clear area. Move to an open section and try again.");
         return;
     }
-
     int placed = 0;
     for (auto const& cell : plan.cells) {
-        auto position = CCPoint{baseX + static_cast<float>(cell.x) * grid, baseY + static_cast<float>(cell.y) * grid};
-        auto object = m_editorLayer->createObject(1, position, false);
+        auto object = m_editorLayer->createObject(1, {
+            baseX + static_cast<float>(cell.x) * grid,
+            baseY + static_cast<float>(cell.y) * grid
+        }, false);
         if (!object) continue;
         m_editorLayer->m_objects->addObject(object);
         ++placed;
     }
-
     m_editorLayer->updateOptions();
-    auto message = fmt::format(
-        "Placed {} basic offline blocks for the {} layout. Use Undo to remove them; customize colors and details in the editor.",
-        placed, plan.style
-    );
-    setResponseText(message.c_str());
+    setResponseText(fmt::format("Placed {} basic offline blocks for the {} layout. Use Undo to remove them.", placed, plan.style));
 }
