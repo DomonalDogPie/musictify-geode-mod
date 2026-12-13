@@ -364,7 +364,6 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         num->setColor(isCurrent ? ccColor3B{30, 215, 96} : ccColor3B{120, 120, 120});
         m_listMenu->addChild(num);
 
-        constexpr float numberColumnW = 30.f;
         constexpr float nameLeft = 42.f;
         float rightReserved = 62.f; // space for ? and X
         float nameMaxW = std::max(48.f, width - nameLeft - rightReserved);
