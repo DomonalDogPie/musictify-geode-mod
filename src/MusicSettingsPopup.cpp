@@ -58,7 +58,7 @@ void MusicSettingsPopup::open() {
 bool MusicSettingsPopup::init() {
     auto win = CCDirector::get()->getWinSize();
     float w = std::clamp(win.width - 28.f, 290.f, 390.f);
-    float h = std::clamp(win.height - 28.f, 270.f, 330.f);
+    float h = std::clamp(win.height - 20.f, 300.f, 360.f);
     if (!Popup::init(w, h)) return false;
     this->setTitle("Musictify Settings");
     auto cs = m_mainLayer->getContentSize();
@@ -73,7 +73,7 @@ bool MusicSettingsPopup::init() {
         m_mainLayer->addChild(l);
         return l;
     };
-    label("Choose a theme", cs.height - 42.f);
+    label("Choose a theme", cs.height - 30.f);
     auto menu = CCMenu::create();
     menu->setPosition({0,0});
     m_mainLayer->addChild(menu);
@@ -84,26 +84,26 @@ bool MusicSettingsPopup::init() {
             Mod::get()->setSavedValue("theme", std::string(key));
             FLAlertLayer::create("Musictify", "Theme applied. Close and reopen Musictify to refresh the player colours.", "OK")->show();
         });
-        btn->setPosition({x, cs.height - 76.f});
+        btn->setPosition({x, cs.height - 64.f});
         menu->addChild(btn);
     };
     themeBtn("Spotify", "spotify", cs.width * 0.22f);
     themeBtn("YouTube", "youtube", cs.width * 0.50f);
     themeBtn("Apple", "apple", cs.width * 0.78f);
 
-    label("Search themes or create a custom colour", cs.height - 112.f, 0.34f);
+    label("Search themes or create a custom colour", cs.height - 96.f, 0.34f);
     m_searchInput = TextInput::create(cs.width - 46.f, "Search themes...", "chatFont.fnt");
     if (!m_searchInput) return false;
-    m_searchInput->setPosition({cs.width/2.f, cs.height - 138.f});
+    m_searchInput->setPosition({cs.width/2.f, cs.height - 122.f});
     m_mainLayer->addChild(m_searchInput);
 
     m_nameInput = TextInput::create(cs.width - 46.f, "Custom theme name", "chatFont.fnt");
     if (!m_nameInput) return false;
-    m_nameInput->setPosition({cs.width/2.f, cs.height - 170.f});
+    m_nameInput->setPosition({cs.width/2.f, cs.height - 154.f});
     m_mainLayer->addChild(m_nameInput);
     m_colorInput = TextInput::create(cs.width - 46.f, "Hex colour, e.g. #4A90E2", "chatFont.fnt");
     if (!m_colorInput) return false;
-    m_colorInput->setPosition({cs.width/2.f, cs.height - 202.f});
+    m_colorInput->setPosition({cs.width/2.f, cs.height - 186.f});
     m_mainLayer->addChild(m_colorInput);
 
     auto searchSpr = ButtonSprite::create("Search", "bigFont.fnt", "GJ_button_05.png", 0.7f);
@@ -117,7 +117,7 @@ bool MusicSettingsPopup::init() {
     createBtn->setPosition({cs.width/2.f + 62.f, 34.f});
     menu->addChild(createBtn);
 
-    m_autoLabel = label("", 8.f, 0.30f);
+
     auto bgSpr = ButtonSprite::create("Choose Background Image", "bigFont.fnt", "GJ_button_05.png", 0.7f);
     bgSpr->setScale(0.35f);
     auto bgBtn = CCMenuItemExt::createSpriteExtra(bgSpr, [this](auto) { onChooseBackground(nullptr); });
