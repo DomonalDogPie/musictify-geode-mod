@@ -1,5 +1,5 @@
 #include "MusicPlayerPopup.hpp"
-#include "MusicManager.hpp"
+#include "MusicManager.hpp"\n#include "AIStudioPopup.hpp"
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
@@ -122,7 +122,7 @@ bool MusicPlayerPopup::init() {
     auto topBtn = CCMenuItemSpriteExtra::create(topSpr, this, menu_selector(MusicPlayerPopup::onLeaderboard));
     topBtn->setPosition({right - 78.f, cs.height - 44.f});
     themeMenu->addChild(topBtn);
-    auto themeSpr = ButtonSprite::create("Theme", "bigFont.fnt", "GJ_button_04.png", 0.65f);
+    auto aiSpr = ButtonSprite::create("AI", "bigFont.fnt", "GJ_button_06.png", 0.65f);\n    aiSpr->setScale(0.34f);\n    auto aiBtn = CCMenuItemSpriteExtra::create(aiSpr, this, menu_selector(MusicPlayerPopup::onAIStudio));\n    aiBtn->setPosition({right - 122.f, cs.height - 44.f});\n    themeMenu->addChild(aiBtn);\n    auto themeSpr = ButtonSprite::create("Theme", "bigFont.fnt", "GJ_button_04.png", 0.65f);
     themeSpr->setScale(0.34f);
     auto themeBtn = CCMenuItemSpriteExtra::create(themeSpr, this, menu_selector(MusicPlayerPopup::onTheme));
     themeBtn->setPosition({right - 34.f, cs.height - 44.f});
@@ -323,7 +323,7 @@ void MusicPlayerPopup::onTheme(CCObject*) {
     FLAlertLayer::create("Musictify Theme Studio", fmt::format("Previewing {}. Tap Theme again to explore the palettes. Your selection is saved.", names[theme]).c_str(), "OK")->show();
 }
 
-void MusicPlayerPopup::onLeaderboard(CCObject*) {
+void MusicPlayerPopup::onAIStudio(CCObject*) {\n    auto popup = AIStudioPopup::create();\n    if (popup) popup->show();\n}\n\nvoid MusicPlayerPopup::onLeaderboard(CCObject*) {
     auto tracks = MusicManager::get().tracks();
     if (tracks.empty()) {
         FLAlertLayer::create("Musictify Top Tracks", "Play some music first. Your most-played tracks will appear here.", "OK")->show();
