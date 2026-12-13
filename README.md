@@ -47,4 +47,3 @@ The built `.geode` package will be in the `build` folder (name depends on platfo
 - `CMakeLists.txt` – build config
 - `src/` – C++ source
 - `about.md` / `changelog.md` – Geode mod info
-development/redesign-v4.0.0
