@@ -493,7 +493,7 @@ protected:
 
                 // Refresh the thumbnail immediately after a successful selection.
                 if (auto frame = self->m_mainLayer->getChildByID("musictify-theme-image-preview-frame")) {
-                    frame->removeChildByID("musictify-theme-image-preview", true);
+                    frame->removeChildByID("musictify-theme-image-preview");
                     auto thumbnail = CCSprite::create(destination.string().c_str());
                     if (thumbnail) {
                         auto size = thumbnail->getContentSize();
