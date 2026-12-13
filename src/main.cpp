@@ -84,7 +84,7 @@ class $modify(MyMenuLayer, MenuLayer) {
         glow->setPosition({win.width / 2.f - 27.f, win.height / 2.f + 37.f});
         overlay->addChild(glow);
 
-        auto note = CCLabelBMFont::create("\\xE2\\x99\\xAA", "bigFont.fnt");
+        auto note = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt");
         note->setScale(1.55f);
         note->setColor({80, 175, 255});
         note->setPosition({win.width / 2.f, win.height / 2.f + 4.f});
