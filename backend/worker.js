@@ -99,7 +99,8 @@ export default {
       return reply(JSON.stringify({
         online: true,
         providerConfigured: configured,
-        nyjelsOwnerAuthConfigured: Boolean(env.NYJELS_OWNER_TOKEN),\n        nyjelsModel: env.GEMINI_NYJELS_MODEL || env.GEMINI_MODEL
+        nyjelsOwnerAuthConfigured: Boolean(env.NYJELS_OWNER_TOKEN),
+        nyjelsModel: env.GEMINI_NYJELS_MODEL || env.GEMINI_MODEL
       }), configured ? 200 : 503);
     }
 
