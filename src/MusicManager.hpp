@@ -3,10 +3,12 @@
 #include <string>
 #include <vector>
 #include <optional>
+#include <cstdint>
 
 struct TrackInfo {
     std::string path;
     std::string name;
+    std::int64_t addedAt = 0; // Unix timestamp, seconds
 };
 
 class MusicManager {
