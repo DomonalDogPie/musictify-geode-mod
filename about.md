@@ -1,27 +1,27 @@
 # Musictify
 
-Musictify is a Spotify-style in-game music player for Geometry Dash (Geode).
+Musictify is an in-game music player for Geometry Dash (Geode), with a draggable floating button and an offline AI Builder preview.
 
-**Made by AI (with help from DominalDogPie).**
+**Made with help from DominalDogPie.**
 
 ## Features
-- Floating draggable **♪** button on the main menu, in practice mode, and in the editor (Create mode)
-- Button position is remembered
-- Dark Spotify-style player UI
+- Floating draggable **♪** button on supported game and editor layers
+- Dark music-player interface
 - Import local audio files from your device
-- Download a track by pasting a direct audio URL (or open web search to find music, then import it)
-- Search/filter your playlist
-- Play / Stop, Next / Prev controls
-- Playlist saved between sessions
-- Plays in practice mode and editor/build mode
-- Track info and rules/guidelines
+- Playlist and playback controls
+- Offline AI Builder preview with theme, palette, layout, and decoration suggestions
 
-## v2.0.1
-- Improved mobile/small-screen layout (text and controls fit better)
-- Popup scales to different device screen sizes/aspect ratios
-- Floating button stays on-screen across device sizes
+## AI Builder
+The current AI Builder is offline and rule-based. It provides ideas only; it does not connect to an AI provider or create/place editor objects automatically.
+
+Rotedlodpo AI is planned as the general building assistant. Nyjels AI is planned as an owner-only assistant, but secure server-side verification is not implemented yet.
+
+## v2.0.3
+- Added the offline AI Builder preview popup.
+- Added theme suggestions for cosmic, nature, lava, neon, and custom designs.
+- Added an AI button in the music-player popup.
 
 ## Notes
-- Only download/import music you have the rights to use.
-- Direct URL download requires a direct link to an audio file.
-- Supported formats depend on platform/FMOD (commonly mp3/ogg/wav).
+- Only import music you have the rights to use.
+- Supported audio formats depend on the platform and FMOD (commonly MP3, OGG, and WAV).
+- Builds and device compatibility must be tested before release.
