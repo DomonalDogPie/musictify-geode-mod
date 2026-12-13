@@ -228,12 +228,12 @@ void AIChatPopup::onSwitchAssistant(CCObject*) {
 
     if (m_nyjelsSelected) {
         setResponseText(
-            "NYJELS AI\n\nAdvanced owner assistant: planning, creative work, coding explanations, debugging, learning, and Geometry Dash help. "
+            "NYJELS AI\n\nAdvanced owner assistant: deeper planning, technical architecture, root-cause debugging, code review, creative work, and Geometry Dash development. "
             "Configure the private owner token in Musictify settings and the matching Worker secret to use it."
         );
         showAINotice("Nyjels AI selected — owner token required", NotificationIcon::Info);
     } else if (m_resultLabel) {
-        setResponseText("Rotedlodpo AI selected. Enter a building request and tap Generate.");
+        setResponseText("Rotedlodpo AI selected. Your Geometry Dash design copilot is ready to plan gameplay, decoration, effects, colors, and music sync.");
     }
 }
 
@@ -273,7 +273,7 @@ void AIChatPopup::onGenerate(CCObject*) {
         return;
     }
 
-    setResponseText("Thinking... I’m putting together a helpful answer.");
+    setResponseText(m_nyjelsSelected ? "Nyjels AI is thinking carefully through the details..." : "Rotedlodpo AI is designing and checking your idea...");
     m_resultLabel->stopAllActions();
     m_resultLabel->setOpacity(255);
     m_resultLabel->runAction(CCRepeatForever::create(CCSequence::create(
@@ -368,17 +368,25 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             return;
         }
 
-        setResponseText("Designing an editor layout... The AI is preparing real block positions.");
-        auto body = fmt::format(
-            "{{\"assistant\":\"{}\",\"prompt\":\"{}\"}}",
+        setResponseText(m_nyjelsSelected ? "Nyjels AI is planning the layout, checking constraints, and preparing editor objects..." : "Rotedlodpo AI is designing the layout, checking gameplay space, and preparing editor objects...");
+        std::string body = fmt::format(
+            "{{\"assistant\":\"{}\",\"prompt\":\"{}\",\"history\":[",
             m_nyjelsSelected ? "nyjels" : "rotedlodpo", jsonEscape(prompt)
         );
+        for (size_t i = 0; i < m_history.size(); ++i) {
+            if (i) body += ",";
+            body += fmt::format(
+                "{{\"role\":\"{}\",\"text\":\"{}\"}}",
+                m_history[i].first, jsonEscape(m_history[i].second)
+            );
+        }
+        body += "]}";
         auto request = web::WebRequest();
         request.header("Content-Type", "application/json");
         request.header("Accept", "application/json");
         if (m_nyjelsSelected) request.header("Authorization", fmt::format("Bearer {}", ownerToken));
         request.bodyString(body);
-        request.timeout(asp::Duration::fromSecs(55));
+        request.timeout(asp::Duration::fromSecs(90));
         m_aiRequest.spawn(request.post(backendURL + "/v1/layout"), [this](web::WebResponse response) {
             if (!m_resultLabel || !m_editorLayer) return;
             if (!response.ok()) {
