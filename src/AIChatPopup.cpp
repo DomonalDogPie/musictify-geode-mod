@@ -243,7 +243,7 @@ void AIChatPopup::onGenerate(CCObject*) {
         auto plan = musictify::ai::OfflineBuilder::generate(prompt);
         std::string result = "OFFLINE PREVIEW (not connected to real AI)\n";
         result += fmt::format("Style: {}\nPalette: {}\nLayout: {}\n\n", plan.style, plan.palette, plan.layout);
-        for (auto const& suggestion : plan.suggestions) result += "- " + suggestion + "\\n";
+        for (auto const& suggestion : plan.suggestions) result += "- " + suggestion + "\n";
         result += fmt::format("\n{}\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
         setResponseText(result.c_str());
         showAINotice("Offline building preview generated", NotificationIcon::Success);
@@ -317,11 +317,11 @@ void AIChatPopup::onSettings(CCObject*) {
     auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
     std::string message;
     if (backendURL.empty()) {
-        message = "AI backend: Not configured\\n\\nThe builder will use its offline preview. An HTTPS backend URL can be set in Geode's Musictify mod settings.";
+        message = "AI backend: Not configured\n\nThe builder will use its offline preview. An HTTPS backend URL can be set in Geode's Musictify mod settings.";
     } else if (backendURL.rfind("https://", 0) == 0) {
-        message = "AI backend: URL configured\\n\\nThe connection is checked when you press Generate. Your API key should stay private on the backend and must never be placed in the mod.";
+        message = "AI backend: URL configured\n\nThe connection is checked when you press Generate. Your API key should stay private on the backend and must never be placed in the mod.";
     } else {
-        message = "AI backend: Invalid URL\\n\\nFor safety, the backend address must begin with https://.";
+        message = "AI backend: Invalid URL\n\nFor safety, the backend address must begin with https://.";
     }
     FLAlertLayer::create("Musictify AI Settings", message.c_str(), "OK")->show();
 }
