@@ -401,6 +401,10 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             auto cellsResult = root["cells"].asArray();
             if (!cellsResult.isOk()) return;
             auto cells = cellsResult.unwrap();
+            if (!m_editorLayer->m_objects) {
+                setResponseText("The editor object list is unavailable. Reopen the editor and try again.");
+                return;
+            }
             if (cells.empty() || cells.size() > 120) {
                 setResponseText("The generated layout must contain between 1 and 120 blocks.");
                 return;
