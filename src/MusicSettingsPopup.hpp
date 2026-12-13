@@ -1,5 +1,5 @@
 #pragma once
-#include <Geode/ui/Popup.hpp>
+#include <Geode/ui/Popup.hpp>\n#include <Geode/ui/TextInput.hpp>
 #include <Geode/Geode.hpp>
 
 class MusicSettingsPopup : public geode::Popup {
