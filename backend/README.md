@@ -10,7 +10,7 @@ Required Worker secret:
 Required Worker variable:
 - `GEMINI_MODEL`
 
-The optional Nyjels bearer-token gate uses:
+Optional model reasoning controls:\n- `GEMINI_THINKING_BUDGET` (Gemini 2.5 only; defaults to 8192 for Rotedlodpo and 16384 for Nyjels).\n\nThe optional Nyjels bearer-token gate uses:
 - `NYJELS_OWNER_TOKEN`
 
 Keep all secrets in the Worker secret store. Never put provider keys or owner tokens in source code, `mod.json`, or a distributed `.geode` package.
@@ -39,13 +39,13 @@ History is limited to the most recent 12 entries and 12,000 combined characters.
 
 ## Assistants
 
-- Rotedlodpo is the Geometry Dash level-building copilot.
-- Nyjels is the broader planning and development assistant and is guarded by the configured bearer token.
+- Rotedlodpo is the Geometry Dash level-building copilot. It uses a design-review workflow and model thinking budget to produce more coherent gameplay, decoration, effect, and synchronization plans.
+- Nyjels is the broader planning and development assistant. It uses a higher reasoning budget, deeper technical checks, and root-cause debugging guidance, and is guarded by the configured bearer token.
 
 The bearer-token check is a shared-secret gate, not a full identity provider. Anyone who obtains the token can use it. Do not distribute it, commit it, or assume a client-side setting makes it impossible to extract. A trusted account identity flow remains future work.
 
 ## Deployment
 
-After changing `backend/worker.js`, deploy the updated Worker using the Cloudflare dashboard or the adult-managed Wrangler workflow. Confirm the deployment by checking `/health`, then test a Rotedlodpo follow-up question to confirm session history works. The health endpoint alone cannot prove which source revision is deployed.
+After changing `backend/worker.js`, deploy the updated Worker using the Cloudflare dashboard or the adult-managed Wrangler workflow. Confirm the deployment by checking `/health`, then test a Rotedlodpo follow-up question to confirm session history works. The health endpoint alone cannot prove which source revision is deployed. After deploying these changes, test multi-turn chat and a layout follow-up with both assistants. The Worker automatically applies Gemini 2.5 thinking budgets or Gemini 3 high/medium thinking levels based on the configured model family.
 
 An eligible adult/project administrator should review hosting/provider terms and manage provider accounts and billing. Free-tier quotas and model availability can change.
