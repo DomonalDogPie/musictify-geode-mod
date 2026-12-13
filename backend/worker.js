@@ -58,12 +58,24 @@ function recentHistory(body) {
   return contents.reverse();
 }
 
+function modelForAssistant(env, assistant) {
+  if (assistant === "nyjels") return env.GEMINI_NYJELS_MODEL || env.GEMINI_MODEL;
+  return env.GEMINI_MODEL;
+}
+
 function thinkingConfig(env, assistant) {
-  const model = String(env.GEMINI_MODEL || "").toLowerCase();
+  const model = String(modelForAssistant(env, assistant) || "").toLowerCase();
+  // Gemini 4 Neon supports XHIGH, the strongest documented thinking level.
+  if (assistant === "nyjels" && model.includes("gemini-4-neon")) {
+    return { thinkingLevel: "XHIGH" };
+  }
+  if (model.includes("gemini-4")) {
+    return { thinkingLevel: assistant === "nyjels" ? "HIGH" : "MEDIUM" };
+  }
   if (model.includes("gemini-2.5")) {
     const configured = Number(env.GEMINI_THINKING_BUDGET);
     const fallback = assistant === "nyjels" ? 12288 : 8192;
-    const budget = Number.isInteger(configured) ? Math.max(1024, Math.min(16384, configured)) : fallback;
+    const budget = Number.isInteger(configured) ? Math.max(1024, Math.min(32768, configured)) : fallback;
     return { thinkingBudget: budget };
   }
   if (model.includes("gemini-3")) return { thinkingLevel: assistant === "nyjels" ? "HIGH" : "MEDIUM" };
@@ -87,7 +99,7 @@ export default {
       return reply(JSON.stringify({
         online: true,
         providerConfigured: configured,
-        nyjelsOwnerAuthConfigured: Boolean(env.NYJELS_OWNER_TOKEN)
+        nyjelsOwnerAuthConfigured: Boolean(env.NYJELS_OWNER_TOKEN),\n        nyjelsModel: env.GEMINI_NYJELS_MODEL || env.GEMINI_MODEL
       }), configured ? 200 : 503);
     }
 
@@ -121,8 +133,9 @@ export default {
       return reply("Backend not configured. Set GEMINI_API_KEY as a private Worker secret and GEMINI_MODEL as a Worker variable.", 503);
     }
 
+    const selectedModel = modelForAssistant(env, assistant);
     const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" +
-      encodeURIComponent(env.GEMINI_MODEL) + ":generateContent";
+      encodeURIComponent(selectedModel) + ":generateContent";
 
     // Structured layout endpoint: return editor-safe grid cells, never executable code.
     if (url.pathname === "/v1/layout") {
@@ -146,7 +159,7 @@ export default {
             contents: [...recentHistory(body), { role: "user", parts: [{ text: prompt }] }],
             generationConfig: {
               temperature: 0.35,
-              maxOutputTokens: assistant === "nyjels" ? 18000 : 12000,
+              maxOutputTokens: assistant === "nyjels" ? 32768 : 12000,
               ...(thinkingConfig(env, assistant) ? { thinkingConfig: thinkingConfig(env, assistant) } : {}),
               responseMimeType: "application/json",
               responseSchema: {
@@ -289,7 +302,7 @@ export default {
           contents,
           generationConfig: {
             temperature: assistant === "nyjels" ? 0.45 : 0.55,
-            maxOutputTokens: assistant === "nyjels" ? 24000 : 16000,
+            maxOutputTokens: assistant === "nyjels" ? 32768 : 16000,
             ...(thinkingConfig(env, assistant) ? { thinkingConfig: thinkingConfig(env, assistant) } : {})
           }
         })
