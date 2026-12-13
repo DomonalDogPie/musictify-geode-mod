@@ -6,6 +6,7 @@ on:
     branches:
       - "main"
       - "master"
+      - "fix/floating-button-crash"
 
 jobs:
   build:
