@@ -224,7 +224,7 @@ void AIChatPopup::onGenerate(CCObject*) {
     m_resultLabel->setString("Connecting to Rotedlodpo AI...");
     if (m_generateButton) m_generateButton->setEnabled(false);
     auto requestBody = fmt::format(
-        "{{\\"assistant\\":\\"rotedlodpo\\",\\"prompt\\":\\"{}\\"}}",
+        "{{\"assistant\":\"rotedlodpo\",\"prompt\":\"{}\"}}",
         jsonEscape(prompt)
     );
 
