@@ -8,9 +8,13 @@ Required Worker secret:
 - `GEMINI_API_KEY`
 
 Required Worker variable:
-- `GEMINI_MODEL`
+- `GEMINI_MODEL` (Rotedlodpo model)
+- `GEMINI_NYJELS_MODEL` (Nyjels model; use `gemini-4-neon` for XHIGH reasoning)
 
-Optional model reasoning controls:\n- `GEMINI_THINKING_BUDGET` (Gemini 2.5 only; defaults to 8192 for Rotedlodpo and 12288 for Nyjels).\n\nThe optional Nyjels bearer-token gate uses:
+Optional model reasoning controls:
+- `GEMINI_THINKING_BUDGET` (Gemini 2.5 only; defaults to 8192 for Rotedlodpo and 12288 for Nyjels).
+
+The optional Nyjels bearer-token gate uses:
 - `NYJELS_OWNER_TOKEN`
 
 Keep all secrets in the Worker secret store. Never put provider keys or owner tokens in source code, `mod.json`, or a distributed `.geode` package.
