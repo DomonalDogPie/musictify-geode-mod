@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Add automatic AI placement of native alpha fade triggers targeting the generated decoration group, with bounded duration and opacity settings.
+- Extend the Worker layout schema with validated block and alpha-trigger objects while keeping legacy clients block-only.
 - Add optional low-intensity ambient animated accents to the Musictify music workspace, controlled by the existing Animated AI Backgrounds setting.
 - Fix escaped line breaks in AI editor-placement reports and reject oversized layout prompts before sending them.
 - Preserve the newest AI conversation messages when trimming history to the Worker’s 12,000-character context budget.
