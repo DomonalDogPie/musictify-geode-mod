@@ -2,6 +2,7 @@
 #include "MusicManager.hpp"
 #include "ThemeSettingsPopup.hpp"
 #include <Geode/ui/ScrollLayer.hpp>
+#include <alphalaneous.alphas-ui-pack/include/API.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
 #include <Geode/utils/web.hpp>
@@ -57,12 +58,12 @@ static void animateButtonEntrance(CCNode* node, float delay = 0.f) {
     ));
 }
 
-static void animateFadeEntrance(CCNode* node, float delay = 0.f) {
+static void animateSoftEntrance(CCNode* node, float delay = 0.f) {
     if (!node) return;
-    node->setOpacity(0);
+    node->setScale(0.96f);
     node->runAction(CCSequence::create(
         CCDelayTime::create(delay),
-        CCFadeIn::create(0.20f),
+        CCScaleTo::create(0.20f, 1.f),
         nullptr
     ));
 }
@@ -133,11 +134,12 @@ bool MusicPlayerPopup::init() {
     panelColor.a = 190;
     auto panel = CCLayerColor::create(panelColor, cs.width - pad * 2.f, cs.height - pad * 2.f);
     panel->setPosition({pad, pad});
-    panel->setID("musictify-bg");
+    panel->setID("dominaldogpie.musictify.background-panel");
     m_mainLayer->addChild(panel, -1);
 
     auto accent = CCLayerColor::create({accentColor.r, accentColor.g, accentColor.b, 255}, 5.f, cs.height - pad * 2.f);
     accent->setPosition({pad, pad});
+    accent->setID("dominaldogpie.musictify.accent-strip");
     m_mainLayer->addChild(accent, 0);
 
     // Header
@@ -148,6 +150,7 @@ bool MusicPlayerPopup::init() {
     title->setColor(accentColor);
     title->setScale(0.52f);
     title->setOpacity(0);
+    title->setID("dominaldogpie.musictify.title");
     m_mainLayer->addChild(title);
     title->runAction(CCSpawn::create(
         CCFadeIn::create(0.30f),
@@ -161,14 +164,16 @@ bool MusicPlayerPopup::init() {
     by->setPosition({left + 8.f, cs.height - 40.f});
     by->setColor({185, 185, 185});
     by->limitLabelWidth(contentW - 70.f, 0.38f, 0.1f);
+    by->setID("dominaldogpie.musictify.credit-label");
     m_mainLayer->addChild(by);
-    animateFadeEntrance(by, 0.08f);
+    animateSoftEntrance(by, 0.08f);
 
     auto gdver = CCLabelBMFont::create("GD 2.2091", "chatFont.fnt");
     gdver->setAnchorPoint({1.f, 0.5f});
     gdver->setScale(0.34f);
     gdver->setPosition({right - 10.f, cs.height - 24.f});
     gdver->setColor({120, 120, 120});
+    gdver->setID("dominaldogpie.musictify.game-version");
     m_mainLayer->addChild(gdver);
 
     // Search row
@@ -176,6 +181,7 @@ bool MusicPlayerPopup::init() {
     float searchW = std::max(120.f, contentW * 0.48f);
     auto searchBg = CCLayerColor::create({40, 40, 40, 255}, searchW, 22.f);
     searchBg->setPosition({left + 6.f, searchY - 11.f});
+    searchBg->setID("dominaldogpie.musictify.search-background");
     m_mainLayer->addChild(searchBg);
 
     m_searchInput = geode::TextInput::create(searchW - 16.f, "Search playlist...", "chatFont.fnt");
@@ -185,6 +191,7 @@ bool MusicPlayerPopup::init() {
         m_filter = text;
         refreshList(m_filter);
     });
+    m_searchInput->setID("dominaldogpie.musictify.playlist-search");
     m_mainLayer->addChild(m_searchInput);
 
     auto actionsMenu = CCMenu::create();
@@ -244,6 +251,7 @@ bool MusicPlayerPopup::init() {
     // Now playing area
     auto nowBg = CCLayerColor::create({28, 28, 28, 255}, contentW, bottomH - 6.f);
     nowBg->setPosition({left, pad + 6.f});
+    nowBg->setID("dominaldogpie.musictify.now-playing-background");
     m_mainLayer->addChild(nowBg);
 
     m_nowLabel = CCLabelBMFont::create("No track selected", "bigFont.fnt");
@@ -251,6 +259,7 @@ bool MusicPlayerPopup::init() {
     m_nowLabel->setScale(0.34f);
     m_nowLabel->setPosition({left + 10.f, pad + 40.f});
     m_nowLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
+    m_nowLabel->setID("dominaldogpie.musictify.now-playing-title");
     m_mainLayer->addChild(m_nowLabel);
 
     m_subLabel = CCLabelBMFont::create("Made by AI - local music player", "chatFont.fnt");
@@ -259,6 +268,7 @@ bool MusicPlayerPopup::init() {
     m_subLabel->setPosition({left + 10.f, pad + 27.f});
     m_subLabel->setColor({160, 160, 160});
     m_subLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
+    m_subLabel->setID("dominaldogpie.musictify.now-playing-subtitle");
     m_mainLayer->addChild(m_subLabel);
 
     m_statusLabel = CCLabelBMFont::create("Ready", "chatFont.fnt");
@@ -267,6 +277,7 @@ bool MusicPlayerPopup::init() {
     m_statusLabel->setPosition({left + 10.f, pad + 14.f});
     m_statusLabel->setColor({30, 215, 96});
     m_statusLabel->limitLabelWidth(contentW - 150.f, 0.32f, 0.1f);
+    m_statusLabel->setID("dominaldogpie.musictify.status");
     m_mainLayer->addChild(m_statusLabel);
 
     // Controls
@@ -326,14 +337,20 @@ bool MusicPlayerPopup::init() {
 
     float scrollW = contentW - 8.f;
     float scrollH = std::max(60.f, listH - 8.f);
-    m_scroll = geode::ScrollLayer::create({scrollW, scrollH});
+    m_scroll = alpha::ui::AdvancedScrollLayer::create({scrollW, scrollH});
+    m_scroll->setID("dominaldogpie.musictify.playlist-scroll");
+    m_scroll->setDraggingEnabled(true);
+    m_scroll->setVerticalScrollWheel(true);
+    m_scroll->setOvershoot(18.f);
+    m_scroll->setFriction(0.90f);
     m_scroll->setPosition({left + 4.f, listBottom + 4.f});
     m_mainLayer->addChild(m_scroll);
 
     m_listMenu = CCMenu::create();
+    m_listMenu->setID("dominaldogpie.musictify.playlist-content");
     m_listMenu->setPosition({0, 0});
     m_listMenu->setContentSize({scrollW, scrollH});
-    m_scroll->m_contentLayer->addChild(m_listMenu);
+    m_scroll->getContentLayer()->addChild(m_listMenu);
 
     refreshList();
     refreshControls();
@@ -403,7 +420,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
     float totalH = std::max(viewH, rowH * std::max<size_t>(rows.size(), 1));
 
     m_listMenu->setContentSize({width, totalH});
-    m_scroll->m_contentLayer->setContentSize({width, totalH});
+    m_scroll->setInnerContentSize({width, totalH});
 
     if (rows.empty()) {
         auto msg = tracks.empty() ? "No tracks yet. Tap Files or Search/DL." : "No matches for your search.";
@@ -414,20 +431,22 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         empty->setColor({150, 150, 150});
         empty->limitLabelWidth(width - 20.f, 0.44f, 0.1f);
         m_listMenu->addChild(empty);
-        m_scroll->moveToTop();
+        m_scroll->setScrollY(0.f);
         return;
     }
 
     for (size_t r = 0; r < rows.size(); ++r) {
         int idx = rows[r].index;
         auto const& t = rows[r].track;
-        float y = totalH - rowH * (r + 0.5f);
+        // Alpha's UI Pack uses a top-left scroll-content origin.
+        float y = rowH * (r + 0.5f);
 
         // row background
         auto rowBg = CCLayerColor::create(r % 2 == 0 ? ccColor4B{26, 26, 26, 255} : ccColor4B{20, 20, 20, 255}, width, rowH - 1.f);
         rowBg->setPosition({0.f, y - rowH / 2.f + 0.5f});
+        rowBg->setID(fmt::format("dominaldogpie.musictify.playlist-row-{}-background", idx));
         m_listMenu->addChild(rowBg);
-        animateFadeEntrance(rowBg, std::min(0.12f, static_cast<float>(r) * 0.006f));
+        animateSoftEntrance(rowBg, std::min(0.12f, static_cast<float>(r) * 0.006f));
 
         bool isCurrent = (mgr.currentIndex() == idx);
 
@@ -437,8 +456,9 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         num->setScale(0.36f);
         num->setPosition({12.f, y});
         num->setColor(isCurrent ? ccColor3B{30, 215, 96} : ccColor3B{120, 120, 120});
+        num->setID(fmt::format("dominaldogpie.musictify.playlist-row-{}-number", idx));
         m_listMenu->addChild(num);
-        animateFadeEntrance(num, std::min(0.12f, static_cast<float>(r) * 0.006f));
+        animateSoftEntrance(num, std::min(0.12f, static_cast<float>(r) * 0.006f));
 
         constexpr float nameLeft = 42.f;
         float rightReserved = 62.f; // space for ? and X
@@ -450,8 +470,9 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         nameLabel->setPosition({nameLeft, y});
         nameLabel->limitLabelWidth(nameMaxW, 0.28f, 0.1f);
         if (isCurrent) nameLabel->setColor({30, 215, 96});
+        nameLabel->setID(fmt::format("dominaldogpie.musictify.playlist-row-{}-name", idx));
         m_listMenu->addChild(nameLabel);
-        animateFadeEntrance(nameLabel, std::min(0.12f, static_cast<float>(r) * 0.006f));
+        animateSoftEntrance(nameLabel, std::min(0.12f, static_cast<float>(r) * 0.006f));
 
         // Keep the play hit target to the right of the number column.
         auto hit = CCMenuItemSpriteExtra::create(
@@ -461,6 +482,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         );
         hit->setPosition({nameLeft + nameMaxW / 2.f, y});
         hit->setTag(idx);
+        hit->setID(fmt::format("dominaldogpie.musictify.playlist-row-{}-play-hitbox", idx));
         m_listMenu->addChild(hit);
 
         // info button
@@ -469,6 +491,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         auto qBtn = CCMenuItemSpriteExtra::create(qSpr, this, menu_selector(MusicPlayerPopup::onTrackInfo));
         qBtn->setPosition({width - 40.f, y});
         qBtn->setTag(idx);
+        qBtn->setID(fmt::format("dominaldogpie.musictify.playlist-row-{}-info", idx));
         m_listMenu->addChild(qBtn);
 
         // remove button
@@ -477,10 +500,11 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         auto xBtn = CCMenuItemSpriteExtra::create(xSpr, this, menu_selector(MusicPlayerPopup::onRemoveTrack));
         xBtn->setPosition({width - 16.f, y});
         xBtn->setTag(idx);
+        xBtn->setID(fmt::format("dominaldogpie.musictify.playlist-row-{}-remove", idx));
         m_listMenu->addChild(xBtn);
     }
 
-    m_scroll->moveToTop();
+    m_scroll->setScrollY(0.f);
 }
 
 void MusicPlayerPopup::onPlayStop(CCObject*) {
