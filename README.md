@@ -12,7 +12,7 @@ Musictify is a Geometry Dash Geode mod with a local music library/player, an edi
 - Separate purple AI shortcut in the level editor.
 - Local audio playlist with import, search, track selection, play/pause, previous/next, track information, removal, and a 100-track limit.
 - Four built-in music themes and separate music/AI notification settings.
-- Offline layout preview and basic block placement in the editor.
+- Offline layout preview and basic block placement in the editor, with starter, cosmic, nature, lava, neon, underwater, castle, mechanical, haunted, and custom themes.
 - Optional HTTPS chat to the Cloudflare Worker using Gemini.
 - Distinct Rotedlodpo and Nyjels system personalities.
 - Per-popup conversation context: up to 12 recent user/model messages are sent with each request. The Worker does not persist chat history.
