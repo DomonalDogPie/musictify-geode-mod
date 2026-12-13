@@ -3,7 +3,7 @@
   "gd": {"win":"2.2091","android":"2.2091","mac":"2.2091","ios":"2.2091"},
   "id":"dominaldogpie.musictify",
   "name":"Musictify",
-  "version":"v2.1.0",
+  "version":"v2.2.0",
   "developer":"DomonalDogPie",
   "description":"A customizable Geometry Dash music player with playlist import, themes and image backgrounds.",
   "links":{},
