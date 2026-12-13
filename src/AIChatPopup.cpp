@@ -436,6 +436,8 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             std::set<std::pair<int, int>> uniqueCells;
             int blockCount = 0;
             int alphaTriggerCount = 0;
+            int skippedEffectCount = 0;
+            bool autoEffectsEnabled = Mod::get()->getSettingValue<bool>("ai-auto-effects");
             for (auto const& cell : cells) {
                 if (!cell.isObject() || !cell.contains("x") || !cell.contains("y")) {
                     setResponseText("The AI layout contained an invalid object. Nothing was placed.");
@@ -481,6 +483,9 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                             }
                             opacityPercent = value.unwrap();
                         }
+                        // Keep AI decoration generation usable without automatic
+                        // effects for creators who prefer to configure triggers manually.
+                        if (!autoEffectsEnabled) objectID = 0;
                     } else {
                         setResponseText("This build supports basic blocks and validated alpha fade triggers only. Nothing was placed.");
                         return;
@@ -502,6 +507,10 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 if (!uniqueCells.emplace(x, y).second) {
                     setResponseText("The AI layout reused a grid cell. Nothing was placed.");
                     return;
+                }
+                if (objectID == 0) {
+                    ++skippedEffectCount;
+                    continue;
                 }
                 positions.emplace_back(static_cast<float>(x) * grid, static_cast<float>(y) * grid);
                 objectIDs.push_back(objectID);
@@ -614,7 +623,11 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                     }
                 }
             }
-            message += "\nAutomatic alpha fade triggers are placed as real editor objects. Other effect ideas remain setup suggestions.";
+            if (autoEffectsEnabled) {
+                message += "\nAutomatic alpha fade triggers are placed as real editor objects. Other effect ideas remain setup suggestions.";
+            } else {
+                message += fmt::format("\nAutomatic effects are disabled; {} generated fade trigger(s) were skipped. You can add effects manually in the editor.", skippedEffectCount);
+            }
             if (static_cast<size_t>(placed) != positions.size()) {
                 message += "\nSome blocks could not be created; review the partial layout.";
             }
