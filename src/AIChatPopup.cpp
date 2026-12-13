@@ -13,6 +13,7 @@
 using namespace geode::prelude;
 
 static void showAINotice(std::string const& message, NotificationIcon icon) {
+    if (!Mod::get()->getSettingValue<bool>("ai-notifications")) return;
     Notification::create(message, icon, NOTIFICATION_DEFAULT_TIME)->show();
 }
 
