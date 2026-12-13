@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.0.4 follow-up development
+- Expanded the theme selector to six saved color palettes.
+- Added local per-track play counts and a Top Tracks leaderboard (device-only; no online ranking).
+
+
 ## v2.0.4
 - Added saved Emerald, Ocean, and Violet player themes.
 - Added a theme switch control.
