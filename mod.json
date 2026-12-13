@@ -8,14 +8,15 @@
   },
   "id": "dominaldogpie.musictify",
   "name": "Musictify",
-  "version": "v2.0.3",
+  "version": "v2.0.4",
   "developer": "DominalDogPie",
-  "description": "A Geometry Dash music player with an in-game offline AI builder preview. Online AI and automatic editor object placement are not yet available.",
+  "description": "A Geometry Dash music player with an offline AI builder that can place basic theme-based block layouts in the level editor.",
   "links": {},
   "tags": [
     "music",
     "interface",
-    "utility"
+    "utility",
+    "editor"
   ],
   "resources": {
     "sprites": []
