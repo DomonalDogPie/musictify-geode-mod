@@ -55,8 +55,8 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    if (url.pathname !== "/" && url.pathname !== "/v1/chat" && url.pathname !== "/health") {
-      return reply("Not found. Use POST /v1/chat for AI requests.", 404);
+    if (url.pathname !== "/" && url.pathname !== "/v1/chat" && url.pathname !== "/v1/layout" && url.pathname !== "/health") {
+      return reply("Not found. Use POST /v1/chat or POST /v1/layout for AI requests.", 404);
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
@@ -96,6 +96,92 @@ export default {
 
     if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
       return reply("Backend not configured. Set GEMINI_API_KEY as a private Worker secret and GEMINI_MODEL as a Worker variable.", 503);
+    }
+
+    // Structured layout endpoint: return editor-safe grid cells, never executable code.
+    if (url.pathname === "/v1/layout") {
+      const layoutPrompt = [
+        "Design a compact Geometry Dash decoration layout as JSON.",
+        "Return only the schema requested. Coordinates are grid cells, x 0..23 and y 0..11.",
+        "Use 1..120 unique cells. Keep the central gameplay corridor mostly open.",
+        "The mod will place these as ordinary basic block objects; do not claim triggers, colors, or effects are created.",
+        "Choose a concise style, palette, and layout description."
+      ].join(" ");
+      let layoutResponse;
+      try {
+        layoutResponse = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt(assistant) + " " + layoutPrompt }] },
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.55,
+              maxOutputTokens: 1800,
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  style: { type: "STRING" },
+                  palette: { type: "STRING" },
+                  layout: { type: "STRING" },
+                  summary: { type: "STRING" },
+                  cells: {
+                    type: "ARRAY",
+                    minItems: 1,
+                    maxItems: 120,
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        x: { type: "INTEGER", minimum: 0, maximum: 23 },
+                        y: { type: "INTEGER", minimum: 0, maximum: 11 }
+                      },
+                      required: ["x", "y"]
+                    }
+                  }
+                },
+                required: ["style", "palette", "layout", "summary", "cells"]
+              }
+            }
+          })
+        });
+      } catch {
+        return reply("Could not reach the AI provider. Please try again later.", 502);
+      }
+      if (!layoutResponse.ok) {
+        const detail = await layoutResponse.text().catch(() => "");
+        console.error("Gemini layout error", layoutResponse.status, detail.slice(0, 500));
+        return reply("The AI provider could not generate a layout. Check the model and account quota.", 502);
+      }
+      let generated;
+      try {
+        const payload = await layoutResponse.json();
+        const raw = payload?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("");
+        generated = JSON.parse(raw || "{}");
+      } catch {
+        return reply("The AI returned an invalid layout. Please try again.", 502);
+      }
+      if (!Array.isArray(generated.cells) || generated.cells.length < 1 || generated.cells.length > 120) {
+        return reply("The AI returned an invalid number of layout cells.", 502);
+      }
+      const seen = new Set();
+      const cells = [];
+      for (const cell of generated.cells) {
+        const x = Number(cell?.x), y = Number(cell?.y);
+        if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x > 23 || y < 0 || y > 11) continue;
+        const key = x + ":" + y;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        cells.push({ x, y });
+      }
+      if (!cells.length) return reply("The AI layout contained no usable cells.", 502);
+      return new Response(JSON.stringify({
+        style: String(generated.style || "Custom").slice(0, 80),
+        palette: String(generated.palette || "Custom palette").slice(0, 160),
+        layout: String(generated.layout || "Grid decoration").slice(0, 160),
+        summary: String(generated.summary || "AI layout ready for editor placement.").slice(0, 300),
+        cells
+      }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" } });
     }
 
     // Session context is supplied by the mod and bounded to avoid oversized requests.
