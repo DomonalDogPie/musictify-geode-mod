@@ -106,7 +106,7 @@ protected:
         auto apply = CCMenuItemExt::createSpriteExtra(applySpr, [input](auto) {
             unsigned int rgb = 0;
             auto value = input->getString();
-            if (value.size() != 6 || std::sscanf(value.c_str(), "%6x", &rgb) != 1) {
+            if (value.size() != 6 || !std::all_of(value.begin(), value.end(), [](unsigned char c) { return std::isxdigit(c) != 0; }) || std::sscanf(value.c_str(), "%6x", &rgb) != 1) {
                 FLAlertLayer::create("Musictify", "Enter exactly six hexadecimal characters, such as 20242A.", "OK")->show();
                 return;
             }
@@ -144,8 +144,8 @@ MusicPlayerPopup* MusicPlayerPopup::create() {
 
 static CCSize popupSizeForScreen() {
     auto win = CCDirector::get()->getWinSize();
-    float w = std::clamp(win.width - 24.f, 300.f, 440.f);
-    float h = std::clamp(win.height - 24.f, 260.f, 320.f);
+    float w = std::clamp(win.width - 24.f, 260.f, 440.f);
+    float h = std::clamp(win.height - 24.f, 220.f, 320.f);
     // on very wide screens keep it reasonable
     if (win.width > 560.f) w = std::min(w, 460.f);
     return {w, h};
@@ -341,9 +341,9 @@ bool MusicPlayerPopup::init() {
     auto listHint = CCLabelBMFont::create("Tap play | ? info | X remove", "chatFont.fnt");
     listHint->setAnchorPoint({1.f, 0.5f});
     listHint->setScale(0.28f);
-    listHint->setPosition({right - 6.f, listBottom + listH + 8.f});
+    listHint->setPosition({right - 34.f, listBottom + listH + 8.f});
     listHint->setColor({110, 110, 110});
-    listHint->limitLabelWidth(contentW * 0.42f, 0.28f, 0.1f);
+    listHint->limitLabelWidth(contentW * 0.36f, 0.28f, 0.1f);
     m_mainLayer->addChild(listHint);
 
     auto appearanceSpr = ButtonSprite::create("+", "bigFont.fnt", "GJ_button_01.png", 0.7f);
