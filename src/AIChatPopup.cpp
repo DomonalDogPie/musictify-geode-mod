@@ -79,26 +79,31 @@ bool AIChatPopup::init() {
     bg->setPosition({6.f, 6.f});
     m_mainLayer->addChild(bg, -1);
 
-    // Lightweight ambient particles: decorative only, with no editor interaction.
+    // Layered ambient particles: decorative only, with no editor interaction.
+    // Keep the motion subtle so the popup remains readable on lower-end devices.
     if (Mod::get()->getSettingValue<bool>("animated-backgrounds")) {
-        auto addGlow = [this](CCPoint start, float radius, float delay) {
+        auto addGlow = [this](CCPoint start, float radius, ccColor4B tint, float delay, float driftX, float driftY) {
             auto glow = CCDrawNode::create();
-            glow->drawDot({0.f, 0.f}, radius, ccc4FFromccc4B({105, 80, 190, 90}));
+            glow->drawDot({0.f, 0.f}, radius, ccc4FFromccc4B(tint));
             glow->setPosition(start);
             glow->setOpacity(0);
             m_mainLayer->addChild(glow, 0);
             glow->runAction(CCRepeatForever::create(CCSequence::create(
                 CCDelayTime::create(delay),
-                CCFadeTo::create(1.4f, 150),
-                CCFadeTo::create(1.8f, 25),
-                CCMoveBy::create(3.2f, {12.f, 7.f}),
-                CCMoveBy::create(3.2f, {-12.f, -7.f}),
+                CCFadeTo::create(1.2f, 155),
+                CCScaleTo::create(1.6f, 1.35f),
+                CCFadeTo::create(1.8f, 28),
+                CCScaleTo::create(1.6f, 0.85f),
+                CCMoveBy::create(3.4f, {driftX, driftY}),
+                CCMoveBy::create(3.4f, {-driftX, -driftY}),
                 nullptr
             )));
         };
-        addGlow({size.width * 0.18f, size.height * 0.72f}, 5.f, 0.f);
-        addGlow({size.width * 0.82f, size.height * 0.48f}, 7.f, 0.7f);
-        addGlow({size.width * 0.62f, size.height * 0.16f}, 4.f, 1.3f);
+        addGlow({size.width * 0.12f, size.height * 0.74f}, 5.f, {105, 145, 255, 95}, 0.f, 13.f, 8.f);
+        addGlow({size.width * 0.82f, size.height * 0.67f}, 7.f, {180, 105, 255, 90}, 0.45f, -11.f, 9.f);
+        addGlow({size.width * 0.68f, size.height * 0.18f}, 4.f, {80, 205, 190, 90}, 0.9f, 10.f, -7.f);
+        addGlow({size.width * 0.32f, size.height * 0.34f}, 3.f, {255, 155, 105, 75}, 1.25f, -8.f, 6.f);
+        addGlow({size.width * 0.91f, size.height * 0.29f}, 4.f, {120, 165, 255, 80}, 1.6f, -9.f, -6.f);
     }
     if (Mod::get()->getSettingValue<bool>("ui-animations")) {
         bg->setOpacity(0);
