@@ -2,7 +2,6 @@
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
-#include <Geode/modify/PauseLayer.hpp>
 #include "MusicPlayerPopup.hpp"
 #include "FloatingButton.hpp"
 #include "MusicManager.hpp"
@@ -77,14 +76,6 @@ class $modify(MyPlayLayer, PlayLayer) {
         PlayLayer::onEnter();
         // Also stop tracks if gameplay is re-entered after a pause.
         MusicManager::get().stop();
-    }
-};
-
-class $modify(MyPauseLayer, PauseLayer) {
-    void customSetup() {
-        PauseLayer::customSetup();
-        // Add the floating button on pause screen too so user can control music while paused.
-        FloatingMusicButton::ensureInParent(this, 1000);
     }
 };
 
