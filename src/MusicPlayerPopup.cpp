@@ -13,6 +13,7 @@
 #include <cctype>
 #include <fstream>
 #include <cstdio>
+#include <array>
 
 using namespace geode::prelude;
 
@@ -80,15 +81,15 @@ bool MusicPlayerPopup::init() {
     float right = cs.width - pad - 8.f;
     float contentW = right - left;
 
-    // Dark Spotify/YT Music-like background
-    auto panel = CCLayerColor::create({18, 18, 18, 245}, cs.width - pad * 2.f, cs.height - pad * 2.f);
-    panel->setPosition({pad, pad});
-    panel->setID("musictify-bg");
-    m_mainLayer->addChild(panel, -1);
+    // Theme-aware player background. Theme choice is saved between sessions.
+    m_panel = CCLayerColor::create({18, 18, 18, 245}, cs.width - pad * 2.f, cs.height - pad * 2.f);
+    m_panel->setPosition({pad, pad});
+    m_panel->setID("musictify-bg");
+    m_mainLayer->addChild(m_panel, -1);
 
-    auto accent = CCLayerColor::create({30, 215, 96, 255}, 5.f, cs.height - pad * 2.f);
-    accent->setPosition({pad, pad});
-    m_mainLayer->addChild(accent, 0);
+    m_accent = CCLayerColor::create({30, 215, 96, 255}, 5.f, cs.height - pad * 2.f);
+    m_accent->setPosition({pad, pad});
+    m_mainLayer->addChild(m_accent, 0);
 
     // Header
     auto title = CCLabelBMFont::create("Musictify", "goldFont.fnt");
@@ -112,6 +113,15 @@ bool MusicPlayerPopup::init() {
     gdver->setPosition({right - 10.f, cs.height - 24.f});
     gdver->setColor({120, 120, 120});
     m_mainLayer->addChild(gdver);
+
+    auto themeMenu = CCMenu::create();
+    themeMenu->setPosition({0, 0});
+    m_mainLayer->addChild(themeMenu);
+    auto themeSpr = ButtonSprite::create("Theme", "bigFont.fnt", "GJ_button_04.png", 0.65f);
+    themeSpr->setScale(0.34f);
+    auto themeBtn = CCMenuItemSpriteExtra::create(themeSpr, this, menu_selector(MusicPlayerPopup::onTheme));
+    themeBtn->setPosition({right - 38.f, cs.height - 44.f});
+    themeMenu->addChild(themeBtn);
 
     // Search row
     float searchY = cs.height - 64.f;
@@ -174,9 +184,9 @@ bool MusicPlayerPopup::init() {
     float listH = std::max(80.f, listTop - listBottom);
 
     // Now playing area
-    auto nowBg = CCLayerColor::create({28, 28, 28, 255}, contentW, bottomH - 6.f);
-    nowBg->setPosition({left, pad + 6.f});
-    m_mainLayer->addChild(nowBg);
+    m_nowBg = CCLayerColor::create({28, 28, 28, 255}, contentW, bottomH - 6.f);
+    m_nowBg->setPosition({left, pad + 6.f});
+    m_mainLayer->addChild(m_nowBg);
 
     m_nowLabel = CCLabelBMFont::create("No track selected", "bigFont.fnt");
     m_nowLabel->setAnchorPoint({0.f, 0.5f});
@@ -235,9 +245,9 @@ bool MusicPlayerPopup::init() {
     mkCtrl("Next", menu_selector(MusicPlayerPopup::onNext), nextX, cs.width < 360.f ? 0.32f : 0.36f, "GJ_button_04.png");
 
     // Playlist area
-    auto listBg = CCLayerColor::create({12, 12, 12, 255}, contentW, listH);
-    listBg->setPosition({left, listBottom});
-    m_mainLayer->addChild(listBg);
+    m_listBg = CCLayerColor::create({12, 12, 12, 255}, contentW, listH);
+    m_listBg->setPosition({left, listBottom});
+    m_mainLayer->addChild(m_listBg);
 
     auto listTitle = CCLabelBMFont::create("YOUR PLAYLIST", "chatFont.fnt");
     listTitle->setAnchorPoint({0.f, 0.5f});
@@ -265,9 +275,44 @@ bool MusicPlayerPopup::init() {
     m_listMenu->setContentSize({scrollW, scrollH});
     m_scroll->m_contentLayer->addChild(m_listMenu);
 
+    applyTheme();
     refreshList();
     refreshControls();
+    // Gentle entrance animation; no gameplay state is changed.
+    this->setScale(0.96f);
+    this->runAction(CCEaseBackOut::create(CCScaleTo::create(0.22f, 1.f)));
     return true;
+}
+
+void MusicPlayerPopup::applyTheme() {
+    // 0 = Emerald, 1 = Ocean, 2 = Violet. Stored locally for the next launch.
+    static constexpr std::array<ccColor4B, 3> accents = {{
+        {30, 215, 96, 255}, {55, 155, 245, 255}, {175, 105, 245, 255}
+    }};
+    static constexpr std::array<ccColor4B, 3> panels = {{
+        {18, 18, 18, 245}, {14, 20, 30, 245}, {24, 16, 30, 245}
+    }};
+    static constexpr std::array<ccColor4B, 3> surfaces = {{
+        {28, 28, 28, 255}, {24, 34, 48, 255}, {38, 26, 48, 255}
+    }};
+    int theme = Mod::get()->getSavedValue<int>("musictify-theme", 0);
+    theme = (theme % 3 + 3) % 3;
+    if (m_panel) m_panel->setColor({panels[theme].r, panels[theme].g, panels[theme].b});
+    if (m_accent) m_accent->setColor({accents[theme].r, accents[theme].g, accents[theme].b});
+    if (m_nowBg) m_nowBg->setColor({surfaces[theme].r, surfaces[theme].g, surfaces[theme].b});
+    if (m_listBg) m_listBg->setColor({panels[theme].r / 2, panels[theme].g / 2, panels[theme].b / 2});
+    if (m_nowLabel) m_nowLabel->setColor({245, 245, 245});
+    if (m_subLabel) m_subLabel->setColor({180, 180, 180});
+    if (m_statusLabel) m_statusLabel->setColor({accents[theme].r, accents[theme].g, accents[theme].b});
+}
+
+void MusicPlayerPopup::onTheme(CCObject*) {
+    int theme = Mod::get()->getSavedValue<int>("musictify-theme", 0);
+    theme = (theme + 1) % 3;
+    Mod::get()->setSavedValue<int>("musictify-theme", theme);
+    applyTheme();
+    static constexpr char const* names[] = {"Emerald", "Ocean", "Violet"};
+    FLAlertLayer::create("Musictify Theme", fmt::format("Theme changed to {}. Your choice is saved.", names[theme]).c_str(), "OK")->show();
 }
 
 void MusicPlayerPopup::refreshControls() {
