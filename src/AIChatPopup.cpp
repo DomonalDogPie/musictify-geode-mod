@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cctype>
+#include <set>
 
 using namespace geode::prelude;
 
@@ -416,17 +417,29 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             bool foundSpace = false;
             std::vector<CCPoint> positions;
             positions.reserve(cells.size());
+            std::set<std::pair<int, int>> uniqueCells;
             for (auto const& cell : cells) {
-                if (!cell.isObject() || !cell.contains("x") || !cell.contains("y")) continue;
+                if (!cell.isObject() || !cell.contains("x") || !cell.contains("y")) {
+                    setResponseText("The AI layout contained an invalid cell. Nothing was placed.");
+                    return;
+                }
                 auto xr = cell["x"].asInt();
                 auto yr = cell["y"].asInt();
-                if (!xr.isOk() || !yr.isOk()) continue;
+                if (!xr.isOk() || !yr.isOk()) {
+                    setResponseText("The AI layout contained non-integer coordinates. Nothing was placed.");
+                    return;
+                }
                 int x = xr.unwrap(), y = yr.unwrap();
-                if (x < 0 || x > 23 || y < 0 || y > 11) continue;
-                positions.emplace_back(static_cast<float>(x) * grid, static_cast<float>(y) * grid);
+                if (x < 0 || x > 23 || y < 0 || y > 11) {
+                    setResponseText("The AI layout contained coordinates outside the allowed grid. Nothing was placed.");
+                    return;
+                }
+                if (uniqueCells.emplace(x, y).second) {
+                    positions.emplace_back(static_cast<float>(x) * grid, static_cast<float>(y) * grid);
+                }
             }
             if (positions.empty()) {
-                setResponseText("The AI layout had no valid block positions.");
+                setResponseText("The AI layout had no unique block positions.");
                 return;
             }
 
@@ -460,6 +473,11 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 ++placed;
             }
             m_editorLayer->updateOptions();
+            if (placed == 0) {
+                setResponseText("The editor could not create any blocks. No layout was placed.");
+                showAINotice("AI layout placement failed", NotificationIcon::Error);
+                return;
+            }
 
             auto getText = [&root](char const* key, char const* fallback) {
                 if (!root.contains(key)) return std::string(fallback);
@@ -467,9 +485,12 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 return value.isOk() ? value.unwrap() : std::string(fallback);
             };
             auto message = fmt::format(
-                "AI layout placed!\\nStyle: {}\\nPalette: {}\\n{}\\n\\nCreated {} real basic block objects in your editor. Use Undo to remove them.",
-                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed
+                "AI layout placement finished.\\nStyle: {}\\nPalette: {}\\n{}\\n\\nCreated {} of {} requested basic blocks. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
+                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, positions.size()
             );
+            if (static_cast<size_t>(placed) != positions.size()) {
+                message += "\\nSome blocks could not be created; review the partial layout.";
+            }
             setResponseText(message);
             showAINotice(fmt::format("AI placed {} editor blocks", placed), NotificationIcon::Success);
         });
@@ -518,5 +539,15 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         ++placed;
     }
     m_editorLayer->updateOptions();
-    setResponseText(fmt::format("Placed {} basic offline blocks for the {} layout. Use Undo to remove them.", placed, plan.style));
+    if (placed == 0) {
+        setResponseText("The editor could not create any blocks for this offline layout.");
+        showAINotice("Offline layout placement failed", NotificationIcon::Error);
+        return;
+    }
+    auto message = fmt::format("Placed {} of {} basic offline blocks for the {} layout. Check the editor before continuing; use the editor's normal undo controls if you want to revert.", placed, plan.cells.size(), plan.style);
+    if (static_cast<size_t>(placed) != plan.cells.size()) {
+        message += "\\nSome blocks could not be created; review the partial layout.";
+    }
+    setResponseText(message);
+    showAINotice(fmt::format("Offline layout placed: {} blocks", placed), NotificationIcon::Success);
 }
