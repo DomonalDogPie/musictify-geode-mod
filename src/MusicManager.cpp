@@ -189,9 +189,10 @@ bool MusicManager::playFile(std::string const& path) {
 bool MusicManager::playIndex(int index) {
     if (index < 0 || index >= static_cast<int>(m_tracks.size())) return false;
     m_index = index;
+    if (!playFile(m_tracks[m_index].path)) return false;
     ++m_tracks[m_index].plays;
     save();
-    return playFile(m_tracks[m_index].path);
+    return true;
 }
 
 void MusicManager::selectIndex(int index) {
