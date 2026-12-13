@@ -1,49 +1,40 @@
 # Musictify (Geode Mod)
 
-A Geometry Dash Geode mod with an in-game music player, draggable floating button, offline layout preview, and an optional server-backed Rotedlodpo AI chat.
+Musictify is a Geometry Dash Geode mod with a local music library/player, an editor AI shortcut, and an optional server-backed Gemini chat.
 
 **Mod ID:** `dominaldogpie.musictify`  
-**Developer:** DominalDogPie  
-**Current source version:** `v2.0.6`  
-**Development branch:** `development/ai-v3.0.0`
+**Source version:** `v2.0.8`  
+**Development branch:** `development/redesign-v4.0.0`
 
-## Features
+## Current implementation
 
-- Circular **♪** button on the Geometry Dash main menu.
-- Floating music-player access on supported game and editor layers.
-- Import and play local audio files, manage a playlist, and switch tracks.
-- Offline theme-based builder preview.
-- Editor placement of the offline builder's basic block patterns.
-- Optional asynchronous HTTPS connection from Rotedlodpo AI to a project-controlled backend.
+- Main-menu-only draggable music shortcut; it does not add the blue music button to the editor.
+- Separate purple AI shortcut in the level editor.
+- Local audio playlist with import, search, track selection, play/pause, previous/next, track information, removal, and a 100-track limit.
+- Four built-in music themes and separate music/AI notification settings.
+- Offline layout preview and basic block placement in the editor.
+- Optional HTTPS chat to the Cloudflare Worker using Gemini.
+- Distinct Rotedlodpo and Nyjels system personalities.
+- Per-popup conversation context: up to 12 recent user/model messages are sent with each request. The Worker does not persist chat history.
 
-## AI status
+## AI and security notes
 
-### Rotedlodpo AI
-The v2.0.6 client can send a prompt to the configured HTTPS backend and display its text response. If **AI Backend URL** is blank, the existing offline rule-based preview is used instead.
+Rotedlodpo is the general Geometry Dash building assistant. The Worker accepts a bounded `history` array to make follow-up messages more context-aware.
 
-The backend code is in `backend/`. It is a Cloudflare Worker proxy for Gemini and keeps the provider key server-side. The Worker has not been deployed and no provider key has been configured, so live AI will not work until an adult project administrator completes the setup described in `backend/README.md`.
+Nyjels currently uses a private bearer-token gate configured in the Worker and local Geode settings. This is not equivalent to a full trusted account identity provider: a token entered on a device can be exposed if that device or its local configuration is compromised. Do not distribute a token or embed it in source code. A stronger owner identity flow is still a separate security task.
 
-The first live connection is chat-only. AI-generated text is not yet converted into Geometry Dash objects. The Place Layout button still uses the offline pattern generator.
+The Worker source has been updated in this branch, but it must be deployed to Cloudflare separately before the new conversation-context behavior is live. A successful `/health` response confirms the deployed Worker is configured; it does not prove the newest source is deployed.
 
-### Nyjels AI
-Nyjels is not enabled. The Worker rejects Nyjels requests until a genuine server-verifiable account identity flow is implemented. A username sent by the client is not proof of ownership. Never embed an owner token or provider API key in the mod.
+## Build and verification
 
-## Security and usage
+GitHub Actions is configured to build Android32 and Android64. A source commit is not a compiled or device-tested release. Check the Actions run for this commit and install the generated artifact to test it in Geometry Dash.
 
-- Never commit API keys or other secrets.
-- Use HTTPS only.
-- Free-tier provider quotas can change and are not unlimited.
-- Do not promise unlimited requests or object creation; game memory, provider quotas, and device limits still apply.
-- Since the project owner is under 18, an eligible parent/guardian must review and handle any provider/hosting accounts and terms.
+Official Geode build guidance: https://github.com/geode-sdk/docs/blob/main/getting-started/create-mod.md
 
-## Build and test
+## Remaining limitations
 
-The Geode SDK and matching platform toolchain are required. The GitHub Actions workflow builds Android32 and Android64. A source commit is not a compiled or device-tested release. Check the Actions tab for the v2.0.6 commit before installing an artifact.
-
-## Current limitations
-
-- Online AI is not live until the Worker is deployed and configured.
-- Online chat does not yet create or place AI-generated objects.
-- Nyjels owner verification is not implemented.
-- Offline layout patterns remain small and use basic uncolored blocks.
-- Compilation and in-game testing are still required.
+- The AI returns conversational text; it does not convert arbitrary AI text into safe, validated game objects.
+- The Place Layout action still uses the deterministic offline pattern generator.
+- Voice output and a fully animated typing indicator are not implemented.
+- Nyjels does not have a trusted third-party account identity system.
+- Cloudflare deployment, Android builds, and real-device in-game tests must be confirmed after these source changes.
