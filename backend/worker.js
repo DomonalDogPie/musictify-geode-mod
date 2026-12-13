@@ -164,13 +164,14 @@ export default {
         "Design a polished, layered Geometry Dash editor decoration composition as JSON, not a random object scatter.",
         "Return only the schema requested. Coordinates are grid cells, x 0..23 and y 0..11; preserve a readable central gameplay corridor.",
         "Return 1..120 unique editor objects with integer x/y grid coordinates from 0..23 and 0..11. Build visual hierarchy with a restrained structural frame, repeated motif clusters, foreground accents, and negative space. Avoid filling every cell.",
-        "Supported object types are 'block', 'brick', 'metal_block', 'spike', 'yellow_pad', 'yellow_orb', 'blue_pad', 'blue_orb', 'pink_pad', 'pink_orb', 'decorative_spikes_large', 'decorative_spikes_medium', 'decorative_spikes_small', 'decorative_spikes_tiny', 'decorative_gear_large', 'decorative_gear_medium', 'decorative_gear_small', 'cloud_large', 'cloud_medium', 'cloud_small', 'pulsing_star', 'pulsing_circle', 'pulsing_diamond', and 'alpha_trigger'. Never invent object IDs or other type names.",
+        "Supported object types are 'block', 'brick', 'metal_block', 'spike', 'yellow_pad', 'yellow_orb', 'blue_pad', 'blue_orb', 'pink_pad', 'pink_orb', 'decorative_spikes_large', 'decorative_spikes_medium', 'decorative_spikes_small', 'decorative_spikes_tiny', 'decorative_gear_large', 'decorative_gear_medium', 'decorative_gear_small', 'cloud_large', 'cloud_medium', 'cloud_small', 'pulsing_star', 'pulsing_circle', 'pulsing_diamond', 'alpha_trigger', and 'pulse_trigger'. Never invent object IDs or other type names.",
         "Use at least 3 distinct decoration families when the request allows: structural blocks/bricks/metal, decorative spikes/gears/clouds, and pulsing shapes. Include at least one structural block. Keep gameplay pads, orbs, and spikes out of the central safe corridor unless explicitly requested.",
         "Plan the layout in visual zones: an anchor motif, supporting repeats, and sparse transition accents. Keep repeated motifs aligned and leave clear routes for gameplay.",
-        "Add 1..3 alpha_trigger objects to create staged, gentle fades across the generated decoration group. Place them at sensible progression points. Every generated non-trigger object is assigned to one private group by the client, and each alpha trigger targets that same group.",
+        "Add 1..3 alpha_trigger objects for staged, gentle fades and 1..2 pulse_trigger objects for palette-matched color pulses. Place effects at sensible progression points, not in the main gameplay corridor. Every generated non-trigger object is assigned to one private group by the client; alpha and pulse triggers target that same group.",
         "For alpha_trigger objects, include integer durationTenths from 1..50 (0.1..5.0 seconds) and opacityPercent from 20..100. Prefer 3..5 second fades and opacityPercent 55..85; avoid fully hiding decoration.",
-        "Provide 3..5 concise, actionable manual effect blueprints in the effects array. Each should name a suitable Geometry Dash trigger family, the intended target (generated group or a color channel), suggested timing/easing where applicable, and the visual purpose. Keep suggestions compatible with the layout's palette and music mood.",
-        "Do not imply that manual effect blueprints are placed automatically. The client currently places native decoration objects and alpha fade triggers (ID 1007) only. Do not claim move, pulse, color, camera, particle, or other triggers are automatically placed.",
+        "For pulse_trigger objects, include pulseFadeInTenths, pulseHoldTenths, and pulseFadeOutTenths as integers from 0..50 (tenths of a second), pulseRed, pulseGreen, and pulseBlue as integers from 0..255 matching the palette, and pulseExclusive as a boolean. Prefer gentle fades, a short hold, and restrained colors.",
+        "Provide 3..5 concise, actionable manual effect blueprints for effects not automatically placed. Each should name a suitable Geometry Dash trigger family, the intended target (generated group or a color channel), suggested timing/easing where applicable, and the visual purpose. Keep suggestions compatible with the layout's palette and music mood.",
+        "Do not imply that manual effect blueprints are placed automatically. The client places native decoration objects, alpha fade triggers (ID 1007), and group-targeted color pulse triggers (ID 1006). Do not claim move, camera, particle, or other triggers are automatically placed.",
       ].join(" ");
       let layoutResponse;
       try {
@@ -211,12 +212,19 @@ export default {
                           "decorative_spikes_large", "decorative_spikes_medium", "decorative_spikes_small", "decorative_spikes_tiny",
                           "decorative_gear_large", "decorative_gear_medium", "decorative_gear_small",
                           "cloud_large", "cloud_medium", "cloud_small",
-                          "pulsing_star", "pulsing_circle", "pulsing_diamond", "alpha_trigger"
+                          "pulsing_star", "pulsing_circle", "pulsing_diamond", "alpha_trigger", "pulse_trigger"
                         ] },
                         x: { type: "INTEGER", minimum: 0, maximum: 23 },
                         y: { type: "INTEGER", minimum: 0, maximum: 11 },
                         durationTenths: { type: "INTEGER", minimum: 1, maximum: 50 },
-                        opacityPercent: { type: "INTEGER", minimum: 20, maximum: 100 }
+                        opacityPercent: { type: "INTEGER", minimum: 20, maximum: 100 },
+                        pulseFadeInTenths: { type: "INTEGER", minimum: 0, maximum: 50 },
+                        pulseHoldTenths: { type: "INTEGER", minimum: 0, maximum: 50 },
+                        pulseFadeOutTenths: { type: "INTEGER", minimum: 0, maximum: 50 },
+                        pulseRed: { type: "INTEGER", minimum: 0, maximum: 255 },
+                        pulseGreen: { type: "INTEGER", minimum: 0, maximum: 255 },
+                        pulseBlue: { type: "INTEGER", minimum: 0, maximum: 255 },
+                        pulseExclusive: { type: "BOOLEAN" }
                       },
                       required: ["type", "x", "y"]
                     }
@@ -250,13 +258,14 @@ export default {
       const objects = [];
       let blockCount = 0;
       let alphaTriggerCount = 0;
+      let pulseTriggerCount = 0;
       const allowedObjectTypes = new Set([
         "block", "brick", "metal_block", "spike",
         "yellow_pad", "yellow_orb", "blue_pad", "blue_orb", "pink_pad", "pink_orb",
         "decorative_spikes_large", "decorative_spikes_medium", "decorative_spikes_small", "decorative_spikes_tiny",
         "decorative_gear_large", "decorative_gear_medium", "decorative_gear_small",
         "cloud_large", "cloud_medium", "cloud_small",
-        "pulsing_star", "pulsing_circle", "pulsing_diamond", "alpha_trigger"
+        "pulsing_star", "pulsing_circle", "pulsing_diamond", "alpha_trigger", "pulse_trigger"
       ]);
       for (const object of generated.objects) {
         const type = object?.type;
@@ -275,6 +284,22 @@ export default {
           if (objects.length >= 120) continue;
           alphaTriggerCount++;
           objects.push({ type, x, y, durationTenths, opacityPercent });
+        } else if (type === "pulse_trigger") {
+          if (pulseTriggerCount >= 2 || objects.length >= 120) continue;
+          const boundedInteger = (value, fallback, min, max) =>
+            Number.isInteger(value) ? Math.max(min, Math.min(max, value)) : fallback;
+          const pulseFadeInTenths = boundedInteger(object.pulseFadeInTenths, 5, 0, 50);
+          const pulseHoldTenths = boundedInteger(object.pulseHoldTenths, 10, 0, 50);
+          const pulseFadeOutTenths = boundedInteger(object.pulseFadeOutTenths, 5, 0, 50);
+          const pulseRed = boundedInteger(object.pulseRed, 120, 0, 255);
+          const pulseGreen = boundedInteger(object.pulseGreen, 190, 0, 255);
+          const pulseBlue = boundedInteger(object.pulseBlue, 255, 0, 255);
+          const pulseExclusive = object.pulseExclusive === true;
+          pulseTriggerCount++;
+          objects.push({
+            type, x, y, pulseFadeInTenths, pulseHoldTenths, pulseFadeOutTenths,
+            pulseRed, pulseGreen, pulseBlue, pulseExclusive
+          });
         } else {
           // Reserve one response slot for a fallback alpha trigger when the model
           // returns no trigger. Never replace a real decoration with an effect.
