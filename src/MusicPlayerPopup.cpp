@@ -725,14 +725,20 @@ void MusicPlayerPopup::onDownload(CCObject*) {
 }
 
 void MusicPlayerPopup::onTheme(CCObject*) {
-    static std::vector<std::string> const themes = {"ocean", "purple", "sunset", "forest", "midnight", "rose", "mono"};
+    // Keep the cycle aligned with every palette supported by musicThemeColor().
+    static std::vector<std::string> const themes = {
+        "ocean", "purple", "sunset", "forest", "midnight",
+        "rose", "neon", "ice", "gold", "mono"
+    };
     auto current = Mod::get()->getSettingValue<std::string>("music-theme");
     auto it = std::find(themes.begin(), themes.end(), current);
     auto next = (it == themes.end() || ++it == themes.end()) ? themes.front() : *it;
     Mod::get()->setSettingValue<std::string>("music-theme", next);
+
+    auto displayName = next == "mono" ? "monochrome" : next;
     FLAlertLayer::create(
         "Musictify Theme",
-        fmt::format("Theme set to <cy>{}</c>. Reopen Musictify to apply it everywhere.", next).c_str(),
+        fmt::format("Theme set to <cy>{}</c>. Reopen Musictify to apply it everywhere.", displayName).c_str(),
         "OK"
     )->show();
 }
