@@ -1,8 +1,7 @@
-name = "musictify-ai"
+
+name = "musictify-geode-mod"
 main = "worker.js"
 compatibility_date = "2026-12-13"
 
 [vars]
-# Set this to a Gemini model currently available to the administrator.
-# Keep API keys out of this file; use a Worker secret instead.
 GEMINI_MODEL = "gemini-2.5-flash"
