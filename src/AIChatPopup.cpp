@@ -21,7 +21,7 @@ std::string jsonEscape(std::string const& value) {
             case '\\': out += "\\\\"; break;
             case '\b': out += "\\b"; break;
             case '\f': out += "\\f"; break;
-            case '\n': out += "\\n"; break;
+            case '\n': out += "\n"; break;
             case '\r': out += "\\r"; break;
             case '\t': out += "\\t"; break;
             default:
@@ -118,6 +118,7 @@ bool AIChatPopup::init() {
     auto generate = CCMenuItemSpriteExtra::create(generateSprite, this, menu_selector(AIChatPopup::onGenerate));
     generate->setPosition(m_editorLayer ? CCPoint(size.width / 2.f - 57.f, 25.f) : CCPoint(size.width / 2.f, 25.f));
     menu->addChild(generate);
+    m_generateButton = generate;
 
     if (m_editorLayer) {
         auto applySprite = ButtonSprite::create("Place Layout", "bigFont.fnt", "GJ_button_05.png", 0.8f);
@@ -158,6 +159,7 @@ void AIChatPopup::onGenerate(CCObject*) {
     }
 
     m_resultLabel->setString("Connecting to Rotedlodpo AI...");
+    if (m_generateButton) m_generateButton->setEnabled(false);
     auto requestBody = fmt::format(
         "{{\"assistant\":\"rotedlodpo\",\"prompt\":\"{}\"}}",
         jsonEscape(prompt)
@@ -172,6 +174,7 @@ void AIChatPopup::onGenerate(CCObject*) {
     m_aiRequest.spawn(
         request.post(backendURL),
         [this](web::WebResponse response) {
+            if (m_generateButton) m_generateButton->setEnabled(true);
             if (!m_resultLabel) return;
 
             auto result = response.string().unwrapOr("The server returned an unreadable response.");
@@ -189,11 +192,11 @@ void AIChatPopup::onSettings(CCObject*) {
     auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
     std::string message;
     if (backendURL.empty()) {
-        message = "AI backend: Not configured\\n\\nThe builder will use its offline preview. An HTTPS backend URL can be set in Geode's Musictify mod settings.";
+        message = "AI backend: Not configured\n\nThe builder will use its offline preview. An HTTPS backend URL can be set in Geode's Musictify mod settings.";
     } else if (backendURL.rfind("https://", 0) == 0) {
-        message = "AI backend: URL configured\\n\\nThe connection is checked when you press Generate. Your API key should stay private on the backend and must never be placed in the mod.";
+        message = "AI backend: URL configured\n\nThe connection is checked when you press Generate. Your API key should stay private on the backend and must never be placed in the mod.";
     } else {
-        message = "AI backend: Invalid URL\\n\\nFor safety, the backend address must begin with https://.";
+        message = "AI backend: Invalid URL\n\nFor safety, the backend address must begin with https://.";
     }
     FLAlertLayer::create("Musictify AI Settings", message.c_str(), "OK")->show();
 }
