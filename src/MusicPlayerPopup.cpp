@@ -1,5 +1,6 @@
 #include "MusicPlayerPopup.hpp"
 #include "MusicManager.hpp"
+#include "ThemeSettingsPopup.hpp"
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
@@ -80,13 +81,41 @@ bool MusicPlayerPopup::init() {
     float right = cs.width - pad - 8.f;
     float contentW = right - left;
 
-    // Dark Spotify/YT Music-like background
-    auto panel = CCLayerColor::create({18, 18, 18, 245}, cs.width - pad * 2.f, cs.height - pad * 2.f);
+    // Select a visual identity from the saved theme preferences.
+    auto theme = Mod::get()->getSavedValue<std::string>("musictify-theme", "spotify");
+    ccColor3B accentColor{30, 215, 96};
+    ccColor4B panelColor{18, 18, 18, 245};
+    if (theme == "youtube") { accentColor = {255, 55, 55}; panelColor = {24, 18, 18, 245}; }
+    else if (theme == "apple") { accentColor = {255, 85, 125}; panelColor = {22, 18, 24, 245}; }
+    else if (theme == "custom") {
+        accentColor = {
+            static_cast<GLubyte>(Mod::get()->getSavedValue<int>("musictify-accent-r", 30)),
+            static_cast<GLubyte>(Mod::get()->getSavedValue<int>("musictify-accent-g", 215)),
+            static_cast<GLubyte>(Mod::get()->getSavedValue<int>("musictify-accent-b", 96))
+        };
+    }
+
+    // Optional user-selected image background, kept subtle so text remains readable.
+    auto imagePath = Mod::get()->getSavedValue<std::string>("musictify-background-image", "");
+    if (!imagePath.empty() && std::filesystem::exists(imagePath)) {
+        auto image = CCSprite::create(imagePath.c_str());
+        if (image) {
+            image->setAnchorPoint({0.5f, 0.5f});
+            image->setPosition({cs.width / 2.f, cs.height / 2.f});
+            image->setScaleX(cs.width / std::max(1.f, image->getContentSize().width));
+            image->setScaleY(cs.height / std::max(1.f, image->getContentSize().height));
+            image->setOpacity(105);
+            m_mainLayer->addChild(image, -2);
+        }
+    }
+
+    // Dark, readable panel tinted for the selected theme.
+    auto panel = CCLayerColor::create(panelColor, cs.width - pad * 2.f, cs.height - pad * 2.f);
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
 
-    auto accent = CCLayerColor::create({30, 215, 96, 255}, 5.f, cs.height - pad * 2.f);
+    auto accent = CCLayerColor::create({accentColor.r, accentColor.g, accentColor.b, 255}, 5.f, cs.height - pad * 2.f);
     accent->setPosition({pad, pad});
     m_mainLayer->addChild(accent, 0);
 
@@ -95,7 +124,7 @@ bool MusicPlayerPopup::init() {
     title->setAnchorPoint({0.f, 0.5f});
     title->setScale(0.68f);
     title->setPosition({left + 8.f, cs.height - 24.f});
-    title->setColor({30, 215, 96});
+    title->setColor(accentColor);
     m_mainLayer->addChild(title);
 
     auto by = CCLabelBMFont::create("by DominalDogPie | Made by AI", "chatFont.fnt");
@@ -153,6 +182,13 @@ bool MusicPlayerPopup::init() {
     }
     mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 360.f ? 0.34f : 0.40f);
     mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
+
+    // Settings entry point
+    auto settingsSpr = ButtonSprite::create("SET", "bigFont.fnt", "GJ_button_04.png", 0.7f);
+    settingsSpr->setScale(0.34f);
+    auto settingsBtn = CCMenuItemSpriteExtra::create(settingsSpr, this, menu_selector(MusicPlayerPopup::onSettings));
+    settingsBtn->setPosition({right - 48.f, cs.height - 24.f});
+    actionsMenu->addChild(settingsBtn);
 
     // Guidelines "!" icon
     auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
@@ -267,6 +303,10 @@ bool MusicPlayerPopup::init() {
 
     refreshList();
     refreshControls();
+    if (Mod::get()->getSavedValue<bool>("automatic-music-play", false) && !mgr.isPlaying()) {
+        mgr.play();
+        refreshControls();
+    }
     return true;
 }
 
@@ -471,6 +511,11 @@ void MusicPlayerPopup::onFiles(CCObject*) {
             }
         }
     });
+}
+
+void MusicPlayerPopup::onSettings(CCObject*) {
+    auto popup = ThemeSettingsPopup::create();
+    if (popup) popup->show();
 }
 
 void MusicPlayerPopup::onSearch(CCObject*) {
