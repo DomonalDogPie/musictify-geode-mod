@@ -19,6 +19,7 @@ protected:
     void onFiles(cocos2d::CCObject*);
     void onGuidelines(cocos2d::CCObject*);
     void onOpenAI(cocos2d::CCObject*);
+    void onTheme(cocos2d::CCObject*);
     void onTrackInfo(cocos2d::CCObject* sender);
     void onPlayTrack(cocos2d::CCObject* sender);
     void onRemoveTrack(cocos2d::CCObject* sender);
