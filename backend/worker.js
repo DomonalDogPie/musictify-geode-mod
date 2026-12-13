@@ -209,17 +209,27 @@ export default {
       // choose the first unused grid cell so the generated decoration group
       // still receives an automatic, gentle effect.
       if (alphaTriggerCount === 0) {
-        const occupied = new Set(objects.map(({ x, y }) => x + ":" + y));
-        let placedFallback = false;
-        for (let y = 0; y <= 11 && !placedFallback; y++) {
-          for (let x = 0; x <= 23; x++) {
-            const key = x + ":" + y;
-            if (occupied.has(key)) continue;
-            objects.push({ type: "alpha_trigger", x, y, durationTenths: 5, opacityPercent: 70 });
-            alphaTriggerCount++;
-            placedFallback = true;
-            break;
+        if (objects.length < 120) {
+          const occupied = new Set(objects.map(({ x, y }) => x + ":" + y));
+          let placedFallback = false;
+          for (let y = 0; y <= 11 && !placedFallback; y++) {
+            for (let x = 0; x <= 23; x++) {
+              const key = x + ":" + y;
+              if (occupied.has(key)) continue;
+              objects.push({ type: "alpha_trigger", x, y, durationTenths: 5, opacityPercent: 70 });
+              alphaTriggerCount++;
+              placedFallback = true;
+              break;
+            }
           }
+        } else {
+          const lastBlock = objects[objects.length - 1];
+          objects[objects.length - 1] = {
+            type: "alpha_trigger", x: lastBlock.x, y: lastBlock.y,
+            durationTenths: 5, opacityPercent: 70
+          };
+          blockCount--;
+          alphaTriggerCount++;
         }
       }
       // Legacy clients receive only blocks, never misinterpret triggers as blocks.
