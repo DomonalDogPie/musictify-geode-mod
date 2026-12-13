@@ -12,8 +12,8 @@ Musictify is a Geometry Dash Geode mod with a local music library/player, an edi
 - Separate purple AI shortcut in the level editor.
 - Local audio playlist with import, search, track selection, play/pause, previous/next, track information, removal, and a 100-track limit.
 - Four built-in music themes and separate music/AI notification settings.
-- Offline layout preview and basic block placement in the editor, with starter, cosmic, nature, lava, neon, underwater, castle, mechanical, haunted, and custom themes.
-- Optional HTTPS chat to the Cloudflare Worker using Gemini.
+- Gemini-powered AI layout generation through the Cloudflare Worker, returning validated editor object coordinates and supported alpha-fade triggers.
+- HTTPS chat and structured layout generation through the Cloudflare Worker using Gemini. The backend URL is required; there is no offline AI fallback.
 - Distinct Rotedlodpo and Nyjels system personalities.
 - Per-popup conversation context: up to 12 recent user/model messages are sent with each request. The Worker does not persist chat history.
 
@@ -34,7 +34,7 @@ Official Geode build guidance: https://github.com/geode-sdk/docs/blob/main/getti
 ## Remaining limitations
 
 - The AI returns conversational text; it does not convert arbitrary AI text into safe, validated game objects.
-- The Place Layout action still uses the deterministic offline pattern generator.
+- AI layout placement currently supports validated basic blocks and alpha fade triggers; other effects are returned as setup suggestions.
 - Voice output and a fully animated typing indicator are not implemented.
 - Nyjels does not have a trusted third-party account identity system.
 - Cloudflare deployment, Android builds, and real-device in-game tests must be confirmed after these source changes.
