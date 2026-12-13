@@ -45,6 +45,7 @@ bool ThemeSettingsPopup::init() {
     add("Create custom", menu_selector(ThemeSettingsPopup::createCustomTheme), {mid + 76.f, cs.height - 132.f}, "GJ_button_06.png");
     add("Choose background", menu_selector(ThemeSettingsPopup::chooseBackground), {mid - 76.f, cs.height - 178.f}, "GJ_button_04.png");
     add("Search themes", menu_selector(ThemeSettingsPopup::searchThemes), {mid + 76.f, cs.height - 178.f}, "GJ_button_01.png");
+    add("Reset background", menu_selector(ThemeSettingsPopup::clearBackground), {mid, cs.height - 218.f}, "GJ_button_06.png");
 
     bool autoPlay = Mod::get()->getSavedValue<bool>("automatic-music-play", false);
     auto toggle = CCMenuItemExt::createSpriteExtra(
@@ -93,4 +94,9 @@ void ThemeSettingsPopup::chooseBackground(CCObject*) {
         Mod::get()->setSavedValue("musictify-background-image", picked->string());
         FLAlertLayer::create("Musictify", "Background image saved. Reopen the player to apply it.", "OK")->show();
     });
+}
+
+void ThemeSettingsPopup::clearBackground(CCObject*) {
+    Mod::get()->setSavedValue("musictify-background-image", std::string(""));
+    FLAlertLayer::create("Musictify", "Custom background cleared. The selected theme background will be used next time you open Musictify.", "OK")->show();
 }
