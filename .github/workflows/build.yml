@@ -29,6 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validate Cloudflare Worker JavaScript syntax
+        run: node --check backend/worker.js
+
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
