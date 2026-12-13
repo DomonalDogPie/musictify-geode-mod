@@ -169,7 +169,8 @@ export default {
         "Plan the layout in visual zones: an anchor motif, supporting repeats, and sparse transition accents. Keep repeated motifs aligned and leave clear routes for gameplay.",
         "Add 1..3 alpha_trigger objects to create staged, gentle fades across the generated decoration group. Place them at sensible progression points. Every generated non-trigger object is assigned to one private group by the client, and each alpha trigger targets that same group.",
         "For alpha_trigger objects, include integer durationTenths from 1..50 (0.1..5.0 seconds) and opacityPercent from 20..100. Prefer 3..5 second fades and opacityPercent 55..85; avoid fully hiding decoration.",
-        "The client creates the listed native editor objects from a fixed, validated object-type allowlist, plus real alpha fade triggers (ID 1007). Alpha is the only effect trigger automatically placed today; do not claim move, pulse, color, camera, or other triggers are placed.",
+        "Provide 3..5 concise, actionable manual effect blueprints in the effects array. Each should name a suitable Geometry Dash trigger family, the intended target (generated group or a color channel), suggested timing/easing where applicable, and the visual purpose. Keep suggestions compatible with the layout's palette and music mood.",
+        "Do not imply that manual effect blueprints are placed automatically. The client currently places native decoration objects and alpha fade triggers (ID 1007) only. Do not claim move, pulse, color, camera, particle, or other triggers are automatically placed.",
       ].join(" ");
       let layoutResponse;
       try {
@@ -271,39 +272,36 @@ export default {
             ? Math.max(1, Math.min(50, object.durationTenths)) : 5;
           const opacityPercent = Number.isInteger(object.opacityPercent)
             ? Math.max(20, Math.min(100, object.opacityPercent)) : 65;
+          if (objects.length >= 120) continue;
           alphaTriggerCount++;
           objects.push({ type, x, y, durationTenths, opacityPercent });
         } else {
+          // Reserve one response slot for a fallback alpha trigger when the model
+          // returns no trigger. Never replace a real decoration with an effect.
+          const objectLimit = alphaTriggerCount === 0 ? 119 : 120;
+          if (objects.length >= objectLimit) continue;
           if (type === "block" || type === "brick" || type === "metal_block") blockCount++;
           objects.push({ type, x, y });
         }
       }
       if (!objects.length || blockCount === 0) return reply("The AI layout contained no usable decoration blocks.", 502);
-      // Always include at least one real fade trigger. If the model omits one,
-      // choose the first unused grid cell so the generated decoration group
-      // still receives an automatic, gentle effect.
+      // Always include at least one real fade trigger. The validation loop
+      // reserves a slot, so a decoration is never overwritten to make room.
       if (alphaTriggerCount === 0) {
-        if (objects.length < 120) {
-          const occupied = new Set(objects.map(({ x, y }) => x + ":" + y));
-          let placedFallback = false;
-          for (let y = 0; y <= 11 && !placedFallback; y++) {
-            for (let x = 0; x <= 23; x++) {
-              const key = x + ":" + y;
-              if (occupied.has(key)) continue;
-              objects.push({ type: "alpha_trigger", x, y, durationTenths: 5, opacityPercent: 70 });
-              alphaTriggerCount++;
-              placedFallback = true;
-              break;
-            }
+        const occupied = new Set(objects.map(({ x, y }) => x + ":" + y));
+        let placedFallback = false;
+        for (let y = 0; y <= 11 && !placedFallback; y++) {
+          for (let x = 0; x <= 23; x++) {
+            const key = x + ":" + y;
+            if (occupied.has(key)) continue;
+            objects.push({ type: "alpha_trigger", x, y, durationTenths: 5, opacityPercent: 70 });
+            alphaTriggerCount++;
+            placedFallback = true;
+            break;
           }
-        } else {
-          const lastBlock = objects[objects.length - 1];
-          objects[objects.length - 1] = {
-            type: "alpha_trigger", x: lastBlock.x, y: lastBlock.y,
-            durationTenths: 5, opacityPercent: 70
-          };
-          blockCount--;
-          alphaTriggerCount++;
+        }
+        if (!placedFallback) {
+          return reply("The AI layout left no safe grid cell for its required fade trigger. Please generate a less crowded layout.", 502);
         }
       }
       // Legacy clients receive only blocks, never misinterpret triggers as blocks.
