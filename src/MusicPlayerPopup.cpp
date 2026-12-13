@@ -300,6 +300,11 @@ public:
 };
 
 
+struct MusictifyThemeDraft {
+    int bgR = 18, bgG = 18, bgB = 18;
+    int accentR = 30, accentG = 215, accentB = 96;
+};
+
 class MusictifyThemePopup : public geode::Popup {
 protected:
     bool init() {
@@ -340,26 +345,28 @@ protected:
         previewCaption->setPosition({cs.width / 2.f, cs.height - 199.f});
         m_mainLayer->addChild(previewCaption, 2);
 
+        auto draft = std::make_shared<MusictifyThemeDraft>();
+        draft->bgR = Mod::get()->getSavedValue<int>("theme-bg-r", 18);
+        draft->bgG = Mod::get()->getSavedValue<int>("theme-bg-g", 18);
+        draft->bgB = Mod::get()->getSavedValue<int>("theme-bg-b", 18);
+        draft->accentR = Mod::get()->getSavedValue<int>("theme-accent-r", 30);
+        draft->accentG = Mod::get()->getSavedValue<int>("theme-accent-g", 215);
+        draft->accentB = Mod::get()->getSavedValue<int>("theme-accent-b", 96);
+
         auto updatePreview = [previewSwatch, previewCaption](int r, int g, int b, int ar, int ag, int ab) {
             previewSwatch->setColor({static_cast<GLubyte>(r), static_cast<GLubyte>(g), static_cast<GLubyte>(b)});
             previewCaption->setColor({static_cast<GLubyte>(ar), static_cast<GLubyte>(ag), static_cast<GLubyte>(ab)});
         };
-        updatePreview(
-            Mod::get()->getSavedValue<int>("theme-bg-r", 18),
-            Mod::get()->getSavedValue<int>("theme-bg-g", 18),
-            Mod::get()->getSavedValue<int>("theme-bg-b", 18),
-            Mod::get()->getSavedValue<int>("theme-accent-r", 30),
-            Mod::get()->getSavedValue<int>("theme-accent-g", 215),
-            Mod::get()->getSavedValue<int>("theme-accent-b", 96)
-        );
+        updatePreview(draft->bgR, draft->bgG, draft->bgB,
+            draft->accentR, draft->accentG, draft->accentB);
 
         auto addPreset = [&](char const* label, float x, int r, int g, int b, int ar, int ag, int ab, char const* button) {
             auto spr = ButtonSprite::create(label, "bigFont.fnt", button, 0.7f);
             spr->setScale(0.48f);
-            auto item = CCMenuItemExt::createSpriteExtra(spr, [=](auto) {
-                saveThemeColors(r, g, b, ar, ag, ab);
+            auto item = CCMenuItemExt::createSpriteExtra(spr, [draft, updatePreview, r, g, b, ar, ag, ab](auto) {
+                draft->bgR = r; draft->bgG = g; draft->bgB = b;
+                draft->accentR = ar; draft->accentG = ag; draft->accentB = ab;
                 updatePreview(r, g, b, ar, ag, ab);
-                FLAlertLayer::create("Musictify", "Preset selected and preview updated. Save a named copy below if you want to keep it.", "OK")->show();
             });
             item->setPosition({x, cs.height - 56.f});
             menu->addChild(item);
@@ -392,30 +399,39 @@ protected:
 
         auto previewSpr = ButtonSprite::create("Preview", "bigFont.fnt", "GJ_button_04.png", 0.7f);
         previewSpr->setScale(0.38f);
-        auto previewBtn = CCMenuItemExt::createSpriteExtra(previewSpr, [input, updatePreview](auto) {
+        auto previewBtn = CCMenuItemExt::createSpriteExtra(previewSpr, [input, draft, updatePreview](auto) {
             unsigned int rgb = 0;
             auto value = input->getString();
             if (value.size() != 6 || !std::all_of(value.begin(), value.end(), [](unsigned char c) { return std::isxdigit(c) != 0; }) || std::sscanf(value.c_str(), "%6x", &rgb) != 1) {
                 FLAlertLayer::create("Musictify", "Enter exactly six hexadecimal characters, such as 20242A.", "OK")->show();
                 return;
             }
-            updatePreview((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 30, 215, 96);
+            draft->bgR = (rgb >> 16) & 255;
+            draft->bgG = (rgb >> 8) & 255;
+            draft->bgB = rgb & 255;
+            updatePreview(draft->bgR, draft->bgG, draft->bgB,
+                draft->accentR, draft->accentG, draft->accentB);
         });
         previewBtn->setPosition({cs.width / 2.f - 88.f, cs.height - 163.f});
         menu->addChild(previewBtn);
 
         auto applySpr = ButtonSprite::create("Apply", "bigFont.fnt", "GJ_button_01.png", 0.7f);
         applySpr->setScale(0.38f);
-        auto apply = CCMenuItemExt::createSpriteExtra(applySpr, [input, updatePreview](auto) {
+        auto apply = CCMenuItemExt::createSpriteExtra(applySpr, [input, draft, updatePreview](auto) {
             unsigned int rgb = 0;
             auto value = input->getString();
             if (value.size() != 6 || !std::all_of(value.begin(), value.end(), [](unsigned char c) { return std::isxdigit(c) != 0; }) || std::sscanf(value.c_str(), "%6x", &rgb) != 1) {
                 FLAlertLayer::create("Musictify", "Enter exactly six hexadecimal characters, such as 20242A.", "OK")->show();
                 return;
             }
-            int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
-            saveThemeColors(r, g, b, 30, 215, 96);
-            updatePreview(r, g, b, 30, 215, 96);
+            draft->bgR = (rgb >> 16) & 255;
+            draft->bgG = (rgb >> 8) & 255;
+            draft->bgB = rgb & 255;
+            draft->accentR = 30; draft->accentG = 215; draft->accentB = 96;
+            saveThemeColors(draft->bgR, draft->bgG, draft->bgB,
+                draft->accentR, draft->accentG, draft->accentB);
+            updatePreview(draft->bgR, draft->bgG, draft->bgB,
+                draft->accentR, draft->accentG, draft->accentB);
             FLAlertLayer::create("Musictify", "Custom background saved and preview updated.", "OK")->show();
         });
         apply->setPosition({cs.width / 2.f + 88.f, cs.height - 163.f});
@@ -593,22 +609,20 @@ protected:
 
         auto saveThemeSpr = ButtonSprite::create("Save Theme", "bigFont.fnt", "GJ_button_05.png", 0.7f);
         saveThemeSpr->setScale(0.31f);
-        auto saveThemeBtn = CCMenuItemExt::createSpriteExtra(saveThemeSpr, [themeNameInput, input](auto) {
+        auto saveThemeBtn = CCMenuItemExt::createSpriteExtra(saveThemeSpr, [themeNameInput, draft, updatePreview](auto) {
             auto name = themeNameInput->getString();
             auto first = name.find_first_not_of(" \t\r\n");
             if (first == std::string::npos) name.clear();
             else name = name.substr(first, name.find_last_not_of(" \t\r\n") - first + 1);
-            auto hex = input->getString();
-            unsigned int rgb = 0;
             if (name.empty()) {
                 FLAlertLayer::create("Musictify", "Enter a name for your custom theme first.", "OK")->show();
                 return;
             }
-            if (hex.size() != 6 || !std::all_of(hex.begin(), hex.end(), [](unsigned char c) { return std::isxdigit(c) != 0; }) || std::sscanf(hex.c_str(), "%6x", &rgb) != 1) {
-                FLAlertLayer::create("Musictify", "Enter exactly six hexadecimal characters for the background colour.", "OK")->show();
-                return;
-            }
-            saveThemeColors((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 30, 215, 96);
+            // Save exactly what is shown in the live preview, including a selected preset.
+            saveThemeColors(draft->bgR, draft->bgG, draft->bgB,
+                draft->accentR, draft->accentG, draft->accentB);
+            updatePreview(draft->bgR, draft->bgG, draft->bgB,
+                draft->accentR, draft->accentG, draft->accentB);
             Mod::get()->setSavedValue("theme-custom-name", name);
             if (!saveNamedTheme(name)) {
                 FLAlertLayer::create("Musictify", "Could not save the theme library file.", "OK")->show();
