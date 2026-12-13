@@ -1,5 +1,6 @@
 #include "MusicPlayerPopup.hpp"
-#include "MusicManager.hpp"\n#include "MusicSettingsPopup.hpp"
+#include "MusicManager.hpp"
+#include "MusicSettingsPopup.hpp"
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
