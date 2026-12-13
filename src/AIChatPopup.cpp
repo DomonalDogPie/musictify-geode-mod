@@ -1,5 +1,4 @@
 #include "AIChatPopup.hpp"
-#include "AIBuilder.hpp"
 
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <Geode/ui/Notification.hpp>
@@ -264,15 +263,8 @@ void AIChatPopup::onGenerate(CCObject*) {
 
     auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
     if (backendURL.empty()) {
-        auto plan = musictify::ai::OfflineBuilder::generate(prompt);
-        std::string result = "OFFLINE PREVIEW (not connected to real AI)\n";
-        result += fmt::format("Style: {}\nPalette: {}\nLayout: {}\n\n", plan.style, plan.palette, plan.layout);
-        for (auto const& suggestion : plan.suggestions) result += "- " + suggestion + "\n";
-        result += "\nEFFECT BLUEPRINT (manual editor setup)\n";
-        for (auto const& effect : plan.effects) result += "- " + effect + "\n";
-        result += fmt::format("\n{}\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
-        setResponseText(result.c_str());
-        showAINotice("Offline building preview generated", NotificationIcon::Success);
+        setResponseText("Real AI is not configured. Set the Musictify AI Backend URL to your Cloudflare Worker in Geode mod settings, then try again.");
+        showAINotice("AI backend is not configured", NotificationIcon::Warning);
         return;
     }
 
@@ -343,7 +335,7 @@ void AIChatPopup::onSettings(CCObject*) {
     auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
     std::string message;
     if (backendURL.empty()) {
-        message = "AI backend: Not configured\n\nThe builder will use its offline preview. An HTTPS backend URL can be set in Geode's Musictify mod settings.";
+        message = "AI backend: Not configured\n\nReal AI chat and layout generation require the HTTPS Cloudflare Worker URL in Geode's Musictify mod settings.";
     } else if (backendURL.rfind("https://", 0) == 0) {
         message = "AI backend: URL configured\n\nThe connection is checked when you press Generate. Your API key should stay private on the backend and must never be placed in the mod.";
     } else {
@@ -637,57 +629,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         return;
     }
 
-    // Offline fallback remains available when no backend URL is configured.
-    auto plan = musictify::ai::OfflineBuilder::generate(prompt);
-    if (plan.cells.empty() || !m_editorLayer->m_objects) {
-        setResponseText("This offline plan has no valid objects to place.");
-        return;
-    }
-    constexpr float grid = 30.f;
-    constexpr float baseY = 150.f;
-    float baseX = 180.f;
-    bool foundSpace = false;
-    for (int attempt = 0; attempt < 12 && !foundSpace; ++attempt) {
-        foundSpace = true;
-        for (auto const& cell : plan.cells) {
-            CCPoint candidate{baseX + static_cast<float>(cell.x) * grid, baseY + static_cast<float>(cell.y) * grid};
-            for (unsigned int i = 0; i < m_editorLayer->m_objects->count(); ++i) {
-                auto existing = typeinfo_cast<GameObject*>(m_editorLayer->m_objects->objectAtIndex(i));
-                if (!existing) continue;
-                auto p = existing->getPosition();
-                if (std::fabs(p.x - candidate.x) < 27.f && std::fabs(p.y - candidate.y) < 27.f) {
-                    foundSpace = false;
-                    break;
-                }
-            }
-            if (!foundSpace) break;
-        }
-        if (!foundSpace) baseX += 780.f;
-    }
-    if (!foundSpace) {
-        setResponseText("I couldn't find a clear area. Move to an open section and try again.");
-        return;
-    }
-    int placed = 0;
-    for (auto const& cell : plan.cells) {
-        auto object = m_editorLayer->createObject(1, {
-            baseX + static_cast<float>(cell.x) * grid,
-            baseY + static_cast<float>(cell.y) * grid
-        }, false);
-        if (!object) continue;
-        // createObject owns editor registration and undo bookkeeping.
-        ++placed;
-    }
-    m_editorLayer->updateOptions();
-    if (placed == 0) {
-        setResponseText("The editor could not create any blocks for this offline layout.");
-        showAINotice("Offline layout placement failed", NotificationIcon::Error);
-        return;
-    }
-    auto message = fmt::format("Placed {} of {} basic offline blocks for the {} layout. Check the editor before continuing; use the editor's normal undo controls if you want to revert.", placed, plan.cells.size(), plan.style);
-    if (static_cast<size_t>(placed) != plan.cells.size()) {
-        message += "\nSome blocks could not be created; review the partial layout.";
-    }
-    setResponseText(message);
-    showAINotice(fmt::format("Offline layout placed: {} blocks", placed), NotificationIcon::Success);
+    setResponseText("Real AI layout generation is unavailable. Configure the HTTPS Cloudflare Worker URL in Geode > Musictify settings, then try again.");
+    showAINotice("AI backend is not configured", NotificationIcon::Warning);
+    return;
 }
