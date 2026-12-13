@@ -463,7 +463,7 @@ protected:
                 FLAlertLayer::create("Musictify", "Theme library imported. Open Saved Themes to load one.", "OK")->show();
             });
         });
-        importBtn->setPosition({cs.width / 2.f - 54.f, 112.f});
+        importBtn->setPosition({cs.width / 2.f - 54.f, cs.height - 68.f});
         imageMenu->addChild(importBtn);
 
         auto exportSpr = ButtonSprite::create("Export JSON", "bigFont.fnt", "GJ_button_05.png", 0.7f);
@@ -476,7 +476,7 @@ protected:
             }
             FLAlertLayer::create("Musictify", fmt::format("Theme library exported to:\\n{}", path).c_str(), "OK")->show();
         });
-        exportBtn->setPosition({cs.width / 2.f + 54.f, 112.f});
+        exportBtn->setPosition({cs.width / 2.f + 54.f, cs.height - 68.f});
         imageMenu->addChild(exportBtn);
 
         auto saveHint = CCLabelBMFont::create("Tip: save again with the same name to update a theme.", "chatFont.fnt");
