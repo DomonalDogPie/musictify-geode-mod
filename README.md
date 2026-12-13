@@ -1,6 +1,6 @@
 # Musictify (Geode Mod)
 
-Musictify is a Geometry Dash Geode mod with a local music library/player, an editor AI shortcut, and an optional server-backed Gemini chat.
+Musictify is a Geometry Dash Geode mod with a local music library/player, an editor AI shortcut, and Gemini-powered AI chat and AI-generated editor layouts through the Cloudflare Worker.
 
 **Mod ID:** `dominaldogpie.musictify`  
 **Source version:** `v2.0.8`  
@@ -33,7 +33,7 @@ Official Geode build guidance: https://github.com/geode-sdk/docs/blob/main/getti
 
 ## Remaining limitations
 
-- The AI returns conversational text; it does not convert arbitrary AI text into safe, validated game objects.
+- The AI layout endpoint returns structured data that the client validates before placing supported editor objects; arbitrary chat text is never executed as game data.
 - AI layout placement currently supports validated basic blocks and alpha fade triggers; other effects are returned as setup suggestions.
 - Voice output and a fully animated typing indicator are not implemented.
 - Nyjels does not have a trusted third-party account identity system.
