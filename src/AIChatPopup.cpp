@@ -286,7 +286,7 @@ void AIChatPopup::onGenerate(CCObject*) {
     if (m_generateButton) m_generateButton->setEnabled(false);
     auto assistantName = m_nyjelsSelected ? std::string("nyjels") : std::string("rotedlodpo");
     std::string requestBody = fmt::format(
-            "{{\"assistant\":\"{}\",\"prompt\":\"{}\"}}",
+        "{{\"assistant\":\"{}\",\"prompt\":\"{}\",\"history\":[",
         assistantName, jsonEscape(prompt)
     );
     for (size_t i = 0; i < m_history.size(); ++i) {
