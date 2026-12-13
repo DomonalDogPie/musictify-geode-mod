@@ -308,7 +308,7 @@ void MusicPlayerPopup::applyTheme() {
     if (m_panel) m_panel->setColor({panels[theme].r, panels[theme].g, panels[theme].b});
     if (m_accent) m_accent->setColor({accents[theme].r, accents[theme].g, accents[theme].b});
     if (m_nowBg) m_nowBg->setColor({surfaces[theme].r, surfaces[theme].g, surfaces[theme].b});
-    if (m_listBg) m_listBg->setColor({panels[theme].r / 2, panels[theme].g / 2, panels[theme].b / 2});
+    if (m_listBg) m_listBg->setColor({static_cast<GLubyte>(panels[theme].r / 2), static_cast<GLubyte>(panels[theme].g / 2), static_cast<GLubyte>(panels[theme].b / 2)});
     if (m_nowLabel) m_nowLabel->setColor({245, 245, 245});
     if (m_subLabel) m_subLabel->setColor({180, 180, 180});
     if (m_statusLabel) m_statusLabel->setColor({accents[theme].r, accents[theme].g, accents[theme].b});
