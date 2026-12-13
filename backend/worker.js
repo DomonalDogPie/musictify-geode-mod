@@ -161,15 +161,15 @@ export default {
     // Structured layout endpoint: return editor-safe grid cells, never executable code.
     if (url.pathname === "/v1/layout") {
       const layoutPrompt = [
-        "Design a compact Geometry Dash decoration layout as JSON.",
-        "Return only the schema requested. Coordinates are grid cells, x 0..23 and y 0..11.",
-        "Return 1..120 unique editor objects with integer x/y grid coordinates from 0..23 and 0..11. Keep the central gameplay corridor mostly open.",
+        "Design a polished, layered Geometry Dash editor decoration composition as JSON, not a random object scatter.",
+        "Return only the schema requested. Coordinates are grid cells, x 0..23 and y 0..11; preserve a readable central gameplay corridor.",
+        "Return 1..120 unique editor objects with integer x/y grid coordinates from 0..23 and 0..11. Build visual hierarchy with a restrained structural frame, repeated motif clusters, foreground accents, and negative space. Avoid filling every cell.",
         "Supported object types are 'block', 'brick', 'metal_block', 'spike', 'yellow_pad', 'yellow_orb', 'blue_pad', 'blue_orb', 'pink_pad', 'pink_orb', 'decorative_spikes_large', 'decorative_spikes_medium', 'decorative_spikes_small', 'decorative_spikes_tiny', 'decorative_gear_large', 'decorative_gear_medium', 'decorative_gear_small', 'cloud_large', 'cloud_medium', 'cloud_small', 'pulsing_star', 'pulsing_circle', 'pulsing_diamond', and 'alpha_trigger'. Never invent object IDs or other type names.",
-        "Use a balanced mix of structural blocks, gameplay objects, and decorative objects. Include at least one 'block', 'brick', or 'metal_block'. Keep gameplay objects away from the central safe corridor unless the user explicitly asks for gameplay elements.",
-        "You may add 0..3 'alpha_trigger' objects when a fade effect improves the design. Every generated non-trigger object is assigned to one private group by the client, and each alpha trigger targets that group.",
-        "For alpha_trigger objects, include integer durationTenths from 1..50 (0.1..5.0 seconds) and opacityPercent from 20..100. Use gentle fades and do not make the decorations fully invisible.",
-        "The client creates the listed native editor objects from a fixed, validated object-type allowlist, plus alpha fade triggers (ID 1007). Do not claim move, pulse, color, camera, or other triggers are placed.",
-        "Choose a concise style, palette, and layout description. Also return 2..5 original additional visual effect ideas such as glow accents, color transitions, parallax layers, particles, or camera emphasis; those additional ideas are suggestions, not automatically placed effects."
+        "Use at least 3 distinct decoration families when the request allows: structural blocks/bricks/metal, decorative spikes/gears/clouds, and pulsing shapes. Include at least one structural block. Keep gameplay pads, orbs, and spikes out of the central safe corridor unless explicitly requested.",
+        "Plan the layout in visual zones: an anchor motif, supporting repeats, and sparse transition accents. Keep repeated motifs aligned and leave clear routes for gameplay.",
+        "Add 1..3 alpha_trigger objects to create staged, gentle fades across the generated decoration group. Place them at sensible progression points. Every generated non-trigger object is assigned to one private group by the client, and each alpha trigger targets that same group.",
+        "For alpha_trigger objects, include integer durationTenths from 1..50 (0.1..5.0 seconds) and opacityPercent from 20..100. Prefer 3..5 second fades and opacityPercent 55..85; avoid fully hiding decoration.",
+        "The client creates the listed native editor objects from a fixed, validated object-type allowlist, plus real alpha fade triggers (ID 1007). Alpha is the only effect trigger automatically placed today; do not claim move, pulse, color, camera, or other triggers are placed.",
       ].join(" ");
       let layoutResponse;
       try {
