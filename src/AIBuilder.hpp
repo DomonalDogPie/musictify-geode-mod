@@ -15,6 +15,7 @@ struct DecorationPlan {
     std::string palette;
     std::string layout;
     std::vector<std::string> suggestions;
+    std::vector<std::string> effects;
     std::vector<GridCell> cells;
     std::string summary;
 };
