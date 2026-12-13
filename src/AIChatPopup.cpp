@@ -5,6 +5,7 @@
 #include <Geode/binding/GameObject.hpp>
 #include <fmt/format.h>
 #include <algorithm>
+#include <cmath>
 
 using namespace geode::prelude;
 
@@ -120,19 +121,48 @@ void AIChatPopup::onApplyLayout(CCObject*) {
     auto plan = musictify::ai::OfflineBuilder::generate(
         m_promptInput ? m_promptInput->getString() : std::string{}
     );
-    if (plan.cells.empty() || plan.cells.size() > 40) {
+    if (plan.cells.empty() || plan.cells.size() > 40 || !m_editorLayer->m_objects) {
         m_resultLabel->setString("This plan has no valid objects to place.");
         return;
     }
 
-    // Place a small, bounded preview near the beginning of the level.
-    // LevelEditorLayer::createObject uses the editor's object setup and undo path.
-    // Object ID 1 is the standard full block; the player can recolor/edit it afterward.
+    // Find a clear patch near the start of the level rather than stacking
+    // generated blocks on top of existing objects.
     constexpr float grid = 30.f;
-    constexpr float baseX = 180.f;
     constexpr float baseY = 150.f;
-    int placed = 0;
+    float baseX = 180.f;
+    bool foundSpace = false;
 
+    for (int attempt = 0; attempt < 12 && !foundSpace; ++attempt) {
+        foundSpace = true;
+        for (auto const& cell : plan.cells) {
+            CCPoint candidate{
+                baseX + static_cast<float>(cell.x) * grid,
+                baseY + static_cast<float>(cell.y) * grid
+            };
+
+            for (unsigned int i = 0; i < m_editorLayer->m_objects->count(); ++i) {
+                auto existing = typeinfo_cast<GameObject*>(m_editorLayer->m_objects->objectAtIndex(i));
+                if (!existing) continue;
+                auto p = existing->getPosition();
+                if (std::fabs(p.x - candidate.x) < 27.f && std::fabs(p.y - candidate.y) < 27.f) {
+                    foundSpace = false;
+                    break;
+                }
+            }
+            if (!foundSpace) break;
+        }
+        if (!foundSpace) baseX += 360.f;
+    }
+
+    if (!foundSpace) {
+        m_resultLabel->setString("I couldn't find a clear area near the start. Move to an open section and try again.");
+        return;
+    }
+
+    // Object ID 1 is the standard full block. Passing noUndo=false asks the
+    // editor to track the operation in its undo history.
+    int placed = 0;
     for (auto const& cell : plan.cells) {
         auto position = CCPoint{
             baseX + static_cast<float>(cell.x) * grid,
@@ -149,9 +179,8 @@ void AIChatPopup::onApplyLayout(CCObject*) {
     m_editorLayer->updateOptions();
 
     auto message = fmt::format(
-        "Placed {} basic blocks for the {} layout near the start of the level. "
-        "Use Undo in the editor if you want to remove the generated layout. "
-        "This is an offline prototype; blocks are not automatically colored.",
+        "Placed {} basic blocks for the {} layout. The pattern is near the start of the level. "
+        "Use Undo to remove the generated layout. Blocks are uncolored, so customize them in the editor.",
         placed, plan.style
     );
     m_resultLabel->setString(message.c_str());
