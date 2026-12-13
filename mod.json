@@ -8,9 +8,9 @@
   },
   "id": "dominaldogpie.musictify",
   "name": "Musictify",
-  "version": "v2.0.4",
+  "version": "v2.0.5",
   "developer": "DominalDogPie",
-  "description": "A Geometry Dash music player with an offline AI builder that can place basic theme-based block layouts in the level editor.",
+  "description": "A Geometry Dash music player with an offline AI builder; editor placement no longer has a fixed 40-object ceiling.",
   "links": {},
   "tags": [
     "music",
