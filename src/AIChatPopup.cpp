@@ -194,7 +194,7 @@ void AIChatPopup::onGenerate(CCObject*) {
 
             auto result = response.string().unwrapOr("The server returned an unreadable response.");
             if (!response.ok()) {
-                result = fmt::format("AI connection error (HTTP {}).\\n{}", response.code(), result);
+                result = fmt::format("AI connection error (HTTP {}).\n{}", response.code(), result);
                 showAINotice("AI request failed", NotificationIcon::Error);
             } else {
                 showAINotice("AI response received", NotificationIcon::Success);
