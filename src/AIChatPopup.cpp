@@ -477,6 +477,52 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                     if (type == "block") {
                         objectID = 1;
                         ++blockCount;
+                    } else if (type == "spike") {
+                        objectID = 8;
+                    } else if (type == "yellow_pad") {
+                        objectID = 35;
+                    } else if (type == "yellow_orb") {
+                        objectID = 36;
+                    } else if (type == "blue_pad") {
+                        objectID = 67;
+                    } else if (type == "blue_orb") {
+                        objectID = 84;
+                    } else if (type == "pink_pad") {
+                        objectID = 140;
+                    } else if (type == "pink_orb") {
+                        objectID = 141;
+                    } else if (type == "decorative_spikes_large") {
+                        objectID = 18;
+                    } else if (type == "decorative_spikes_medium") {
+                        objectID = 19;
+                    } else if (type == "decorative_spikes_small") {
+                        objectID = 20;
+                    } else if (type == "decorative_spikes_tiny") {
+                        objectID = 21;
+                    } else if (type == "decorative_gear_large") {
+                        objectID = 85;
+                    } else if (type == "decorative_gear_medium") {
+                        objectID = 86;
+                    } else if (type == "decorative_gear_small") {
+                        objectID = 87;
+                    } else if (type == "cloud_large") {
+                        objectID = 130;
+                    } else if (type == "cloud_medium") {
+                        objectID = 129;
+                    } else if (type == "cloud_small") {
+                        objectID = 131;
+                    } else if (type == "pulsing_star") {
+                        objectID = 54;
+                    } else if (type == "pulsing_circle") {
+                        objectID = 51;
+                    } else if (type == "pulsing_diamond") {
+                        objectID = 53;
+                    } else if (type == "brick") {
+                        objectID = 116;
+                        ++blockCount;
+                    } else if (type == "metal_block") {
+                        objectID = 175;
+                        ++blockCount;
                     } else if (type == "alpha_trigger") {
                         objectID = 1007;
                         ++alphaTriggerCount;
@@ -504,7 +550,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                         // effects for creators who prefer to configure triggers manually.
                         if (!autoEffectsEnabled) objectID = 0;
                     } else {
-                        setResponseText("This build supports basic blocks and validated alpha fade triggers only. Nothing was placed.");
+                        setResponseText("Unsupported object type. Supported types include blocks, bricks, metal blocks, spikes, pads, orbs, decorative spikes/gears/clouds, pulsing shapes, and alpha triggers. Nothing was placed.");
                         return;
                     }
                 } else {
@@ -592,7 +638,9 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 }
                 // Every decoration joins one dedicated group. The alpha trigger
                 // targets that group, so its fade affects the generated layout only.
-                if (objectIDs[i] == 1) {
+                if (objectIDs[i] != 1007) {
+                    // Group every generated non-trigger object so an optional
+                    // alpha trigger affects the complete generated layout only.
                     object->addToGroup(decorationGroupID);
                     ++placed;
                 } else if (objectIDs[i] == 1007) {
@@ -622,7 +670,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 return value.isOk() ? value.unwrap() : std::string(fallback);
             };
             auto message = fmt::format(
-                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nPlaced {} decoration blocks and {} automatic alpha fade triggers ({} trigger placement failures). Decorations share newly reserved group {}, and the fade triggers target only that group. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
+                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nPlaced {} editor objects and {} automatic alpha fade triggers ({} trigger placement failures). Generated objects share newly reserved group {}, and the fade triggers target only that group. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
                 getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, placedTriggers, failedTriggers, decorationGroupID
             );
             message += "\n\nAI EFFECT BLUEPRINT";
