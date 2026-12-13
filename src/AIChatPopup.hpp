@@ -13,6 +13,7 @@ protected:
     bool init() override;
     void onGenerate(cocos2d::CCObject* sender);
     void onApplyLayout(cocos2d::CCObject* sender);
+    void onSettings(cocos2d::CCObject* sender);
 
     geode::TextInput* m_promptInput = nullptr;
     cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
