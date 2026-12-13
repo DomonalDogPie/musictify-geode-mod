@@ -115,13 +115,18 @@ bool AIChatPopup::init() {
     resultTitle->setPosition({20.f, size.height - 128.f});
     m_mainLayer->addChild(resultTitle);
 
+    float responseHeight = std::max(42.f, size.height - 185.f);
     auto responseBg = CCLayerColor::create(
         {27, 32, 43, 255},
         size.width - 34.f,
-        std::max(42.f, size.height - 185.f)
+        responseHeight
     );
     responseBg->setPosition({17.f, 50.f});
     m_mainLayer->addChild(responseBg);
+
+    m_responseScroll = geode::ScrollLayer::create({size.width - 58.f, responseHeight - 12.f});
+    m_responseScroll->setPosition({29.f, 56.f});
+    m_mainLayer->addChild(m_responseScroll);
 
     m_resultLabel = CCLabelBMFont::create(
         "Hi! I’m ready to help with your Geometry Dash ideas. Ask a question or describe a level concept.",
@@ -130,9 +135,8 @@ bool AIChatPopup::init() {
     m_resultLabel->setAnchorPoint({0.f, 1.f});
     m_resultLabel->setScale(0.40f);
     m_resultLabel->setColor({225, 230, 240});
-    m_resultLabel->setPosition({25.f, size.height - 145.f});
-    m_resultLabel->limitLabelWidth(size.width - 50.f, 0.40f, 0.1f);
-    m_mainLayer->addChild(m_resultLabel);
+    m_responseScroll->m_contentLayer->addChild(m_resultLabel);
+    setResponseText("Hi! I’m ready to help with your Geometry Dash ideas. Ask a question or describe a level concept.");
 
     auto menu = CCMenu::create();
     menu->setPosition({0.f, 0.f});
@@ -162,6 +166,23 @@ bool AIChatPopup::init() {
     return true;
 }
 
+
+void AIChatPopup::setResponseText(std::string const& text) {
+    if (!m_resultLabel) return;
+    m_resultLabel->setString(text.c_str());
+    if (!m_responseScroll) return;
+
+    auto view = m_responseScroll->getContentSize();
+    m_resultLabel->setWidth(std::max(80.f, view.width - 16.f));
+    float contentHeight = std::max(
+        view.height,
+        m_resultLabel->getContentSize().height * m_resultLabel->getScale() + 16.f
+    );
+    m_responseScroll->m_contentLayer->setContentSize({view.width, contentHeight});
+    m_resultLabel->setPosition({8.f, contentHeight - 8.f});
+    m_responseScroll->moveToTop();
+}
+
 void AIChatPopup::onSwitchAssistant(CCObject*) {
     m_nyjelsSelected = !m_nyjelsSelected;
     m_history.clear(); // Keep each assistant's conversation separate.
@@ -171,15 +192,13 @@ void AIChatPopup::onSwitchAssistant(CCObject*) {
     if (m_assistantButton) m_assistantButton->setNormalImage(sprite);
 
     if (m_nyjelsSelected) {
-        m_resultLabel->setString(
+        setResponseText(
             "NYJELS AI\\n\\nAdvanced owner assistant: planning, creative work, coding explanations, debugging, learning, and Geometry Dash help. "
             "Configure the private owner token in Musictify settings and the matching Worker secret to use it."
         );
-        m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 50.f, 0.40f, 0.1f);
         showAINotice("Nyjels AI selected — owner token required", NotificationIcon::Info);
     } else if (m_resultLabel) {
         m_resultLabel->setString("Rotedlodpo AI selected. Enter a building request and tap Generate.");
-        m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 50.f, 0.40f, 0.1f);
     }
 }
 
@@ -192,7 +211,6 @@ void AIChatPopup::onGenerate(CCObject*) {
             "Nyjels AI needs your private owner token. Add it in Geode > Musictify settings. "
             "The matching token must also be configured as the NYJELS_OWNER_TOKEN Worker secret."
         );
-        m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
         showAINotice("Nyjels owner token is not configured", NotificationIcon::Warning);
         return;
     }
@@ -212,7 +230,6 @@ void AIChatPopup::onGenerate(CCObject*) {
         for (auto const& suggestion : plan.suggestions) result += "- " + suggestion + "\\n";
         result += fmt::format("\\n{}\\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
         m_resultLabel->setString(result.c_str());
-        m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
         showAINotice("Offline building preview generated", NotificationIcon::Success);
         return;
     }
@@ -269,7 +286,6 @@ void AIChatPopup::onGenerate(CCObject*) {
             }
             if (result.size() > 2800) result.resize(2800);
             m_resultLabel->setString(result.c_str());
-            m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
         }
     );
 }
@@ -341,5 +357,4 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         placed, plan.style
     );
     m_resultLabel->setString(message.c_str());
-    m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
 }
