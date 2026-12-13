@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Add optional low-intensity ambient animated accents to the Musictify music workspace, controlled by the existing Animated AI Backgrounds setting.
+- Fix escaped line breaks in AI editor-placement reports and reject oversized layout prompts before sending them.
 - Preserve the newest AI conversation messages when trimming history to the Worker’s 12,000-character context budget.
 - Expand the offline layout generator with underwater, castle, mechanical, and haunted themes.
 - Trim whitespace from AI prompts and reject prompts over 4,000 characters before making a network request.
