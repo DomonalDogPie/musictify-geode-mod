@@ -3,11 +3,39 @@
 
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <Geode/binding/GameObject.hpp>
+#include <Geode/utils/async.hpp>
+#include <Geode/utils/web.hpp>
 #include <fmt/format.h>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 using namespace geode::prelude;
+
+namespace {
+std::string jsonEscape(std::string const& value) {
+    std::string out;
+    out.reserve(value.size() + 16);
+    for (unsigned char c : value) {
+        switch (c) {
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\b': out += "\\b"; break;
+            case '\f': out += "\\f"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default:
+                if (c < 0x20) {
+                    out += fmt::format("\\u{:04x}", static_cast<unsigned int>(c));
+                } else {
+                    out += static_cast<char>(c);
+                }
+        }
+    }
+    return out;
+}
+}
 
 AIChatPopup* AIChatPopup::create(LevelEditorLayer* editorLayer) {
     auto ret = new AIChatPopup();
@@ -40,8 +68,8 @@ bool AIChatPopup::init() {
     m_mainLayer->addChild(title);
 
     auto subtitleText = m_editorLayer
-        ? "Offline layout generator - editor mode"
-        : "Offline builder preview - suggestions only";
+        ? "Rotedlodpo AI - editor building assistant"
+        : "Rotedlodpo AI - building assistant";
     auto subtitle = CCLabelBMFont::create(subtitleText, "chatFont.fnt");
     subtitle->setScale(0.36f);
     subtitle->setColor({165, 175, 190});
@@ -52,12 +80,12 @@ bool AIChatPopup::init() {
     promptBg->setPosition({17.f, size.height - 88.f});
     m_mainLayer->addChild(promptBg);
 
-    m_promptInput = geode::TextInput::create(size.width - 54.f, "Describe a theme: neon, space, lava...", "chatFont.fnt");
+    m_promptInput = geode::TextInput::create(size.width - 54.f, "Describe a theme or layout...", "chatFont.fnt");
     m_promptInput->setPosition({size.width / 2.f, size.height - 73.f});
     m_promptInput->setScale(0.78f);
     m_mainLayer->addChild(m_promptInput);
 
-    auto resultTitle = CCLabelBMFont::create("BUILDER PLAN", "chatFont.fnt");
+    auto resultTitle = CCLabelBMFont::create("AI RESPONSE", "chatFont.fnt");
     resultTitle->setAnchorPoint({0.f, 0.5f});
     resultTitle->setScale(0.40f);
     resultTitle->setColor({90, 200, 145});
@@ -65,7 +93,7 @@ bool AIChatPopup::init() {
     m_mainLayer->addChild(resultTitle);
 
     m_resultLabel = CCLabelBMFont::create(
-        "Describe a theme and tap Generate.\nIn editor mode, you can then place a small block layout.",
+        "Enter a building request and tap Generate.\nIf no backend URL is configured, the offline preview is used.",
         "chatFont.fnt"
     );
     m_resultLabel->setAnchorPoint({0.f, 1.f});
@@ -99,20 +127,55 @@ bool AIChatPopup::init() {
 void AIChatPopup::onGenerate(CCObject*) {
     if (!m_promptInput || !m_resultLabel) return;
 
-    auto plan = musictify::ai::OfflineBuilder::generate(m_promptInput->getString());
-    m_hasGeneratedPlan = !plan.cells.empty();
-
-    std::string result = fmt::format(
-        "Style: {}\nPalette: {}\nLayout: {}\n\nIdeas:\n",
-        plan.style, plan.palette, plan.layout
-    );
-    for (auto const& suggestion : plan.suggestions) {
-        result += "- " + suggestion + "\n";
+    auto prompt = m_promptInput->getString();
+    if (prompt.empty()) {
+        m_resultLabel->setString("Please describe what you want to build first.");
+        return;
     }
-    result += fmt::format("\n{}\nBlocks in layout: {}", plan.summary, plan.cells.size());
 
-    m_resultLabel->setString(result.c_str());
-    m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
+    auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
+    if (backendURL.empty()) {
+        auto plan = musictify::ai::OfflineBuilder::generate(prompt);
+        std::string result = "OFFLINE PREVIEW (not connected to real AI)\n";
+        result += fmt::format("Style: {}\nPalette: {}\nLayout: {}\n\n", plan.style, plan.palette, plan.layout);
+        for (auto const& suggestion : plan.suggestions) result += "- " + suggestion + "\n";
+        result += fmt::format("\n{}\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
+        m_resultLabel->setString(result.c_str());
+        m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
+        return;
+    }
+
+    if (backendURL.rfind("https://", 0) != 0) {
+        m_resultLabel->setString("For safety, the AI backend URL must begin with https://");
+        return;
+    }
+
+    m_resultLabel->setString("Connecting to Rotedlodpo AI...");
+    auto requestBody = fmt::format(
+        "{{\"assistant\":\"rotedlodpo\",\"prompt\":\"{}\"}}",
+        jsonEscape(prompt)
+    );
+
+    auto request = web::WebRequest();
+    request.header("Content-Type", "application/json");
+    request.header("Accept", "text/plain");
+    request.bodyString(requestBody);
+    request.timeout(std::chrono::seconds(45));
+
+    m_aiRequest.spawn(
+        request.post(backendURL),
+        [this](web::WebResponse response) {
+            if (!m_resultLabel) return;
+
+            auto result = response.string().unwrapOr("The server returned an unreadable response.");
+            if (!response.ok()) {
+                result = fmt::format("AI connection error (HTTP {}).\n{}", response.code(), result);
+            }
+            if (result.size() > 2800) result.resize(2800);
+            m_resultLabel->setString(result.c_str());
+            m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
+        }
+    );
 }
 
 void AIChatPopup::onApplyLayout(CCObject*) {
@@ -122,12 +185,10 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         m_promptInput ? m_promptInput->getString() : std::string{}
     );
     if (plan.cells.empty() || !m_editorLayer->m_objects) {
-        m_resultLabel->setString("This plan has no valid objects to place.");
+        m_resultLabel->setString("This offline plan has no valid objects to place.");
         return;
     }
 
-    // Find a clear patch near the start of the level rather than stacking
-    // generated blocks on top of existing objects.
     constexpr float grid = 30.f;
     constexpr float baseY = 150.f;
     float baseX = 180.f;
@@ -136,11 +197,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
     for (int attempt = 0; attempt < 12 && !foundSpace; ++attempt) {
         foundSpace = true;
         for (auto const& cell : plan.cells) {
-            CCPoint candidate{
-                baseX + static_cast<float>(cell.x) * grid,
-                baseY + static_cast<float>(cell.y) * grid
-            };
-
+            CCPoint candidate{baseX + static_cast<float>(cell.x) * grid, baseY + static_cast<float>(cell.y) * grid};
             for (unsigned int i = 0; i < m_editorLayer->m_objects->count(); ++i) {
                 auto existing = typeinfo_cast<GameObject*>(m_editorLayer->m_objects->objectAtIndex(i));
                 if (!existing) continue;
@@ -160,29 +217,18 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         return;
     }
 
-    // There is no arbitrary 40-object ceiling here. The editor receives every
-    // object in the generated plan; practical limits are the plan size and device memory.
-    // Object ID 1 is the standard full block. Passing noUndo=false asks the
-    // editor to track the operation in its undo history.
     int placed = 0;
     for (auto const& cell : plan.cells) {
-        auto position = CCPoint{
-            baseX + static_cast<float>(cell.x) * grid,
-            baseY + static_cast<float>(cell.y) * grid
-        };
-
+        auto position = CCPoint{baseX + static_cast<float>(cell.x) * grid, baseY + static_cast<float>(cell.y) * grid};
         auto object = m_editorLayer->createObject(1, position, false);
         if (!object) continue;
-
         m_editorLayer->m_objects->addObject(object);
         ++placed;
     }
 
     m_editorLayer->updateOptions();
-
     auto message = fmt::format(
-        "Placed {} basic blocks for the {} layout. The pattern is near the start of the level. "
-        "Use Undo to remove the generated layout. Blocks are uncolored, so customize them in the editor.",
+        "Placed {} basic offline blocks for the {} layout. Use Undo to remove them; customize colors and details in the editor.",
         placed, plan.style
     );
     m_resultLabel->setString(message.c_str());
