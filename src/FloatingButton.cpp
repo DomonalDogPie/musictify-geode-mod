@@ -32,10 +32,12 @@ bool FloatingMusicButton::init() {
     this->setTouchPriority(-500);
 
     m_circle = CCDrawNode::create();
+    if (!m_circle) return false;
     this->addChild(m_circle);
     updateVisual(false);
 
     m_label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt"); // ♪
+    if (!m_label) return false;
     m_label->setScale(0.6f);
     m_label->setPosition({m_radius, m_radius + 1.f});
     this->addChild(m_label);
@@ -155,9 +157,11 @@ void FloatingMusicButton::ccTouchEnded(CCTouch* touch, CCEvent*) {
         return;
     }
 
-    // Tap: open popup
-    auto popup = MusicPlayerPopup::create();
-    if (popup) popup->show();
+    // Defer opening until the touch dispatcher has finished processing this tap.
+    // Creating/showing a Popup synchronously inside a custom targeted-touch callback
+    // can mutate the scene graph while Cocos is still dispatching touches.
+    this->unschedule(schedule_selector(FloatingMusicButton::openPopup));
+    this->scheduleOnce(schedule_selector(FloatingMusicButton::openPopup), 0.f);
 }
 
 void FloatingMusicButton::ccTouchCancelled(CCTouch*, CCEvent*) {
@@ -190,4 +194,14 @@ void FloatingMusicButton::ensureInParent(CCNode* parent, int z) {
     if (!btn) return;
     btn->setID(id);
     parent->addChild(btn, z);
+}
+
+void FloatingMusicButton::openPopup(float) {
+    if (!this->getParent()) return;
+    auto popup = MusicPlayerPopup::create();
+    if (!popup) {
+        log::error("Musictify: failed to create the music player popup from the floating button.");
+        return;
+    }
+    popup->show();
 }

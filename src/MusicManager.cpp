@@ -132,6 +132,7 @@ std::optional<TrackInfo> MusicManager::currentTrack() const {
 }
 
 bool MusicManager::playFile(std::string const& path) {
+    if (m_gameplayBlocked) { m_status = "Music is disabled during gameplay and level testing."; return false; }
     if (m_channel) {
         m_channel->stop();
         m_channel = nullptr;
@@ -199,6 +200,7 @@ void MusicManager::selectIndex(int index) {
 }
 
 bool MusicManager::play() {
+    if (m_gameplayBlocked) { m_status = "Music is disabled during gameplay and level testing."; return false; }
     auto t = currentTrack();
     if (!t) {
         m_status = "No tracks. Use Files to import music.";
@@ -272,4 +274,19 @@ void MusicManager::enforcePlaying() {
             m_channel->setPaused(false);
         }
     }
+}
+
+void MusicManager::setGameplayBlocked(bool blocked) {
+    m_gameplayBlocked = blocked;
+    if (blocked && m_playing) {
+        stop();
+        m_status = "Playback stopped for gameplay / level testing.";
+    }
+}
+void MusicManager::maybeAutoPlay() {
+    if (m_gameplayBlocked || m_playing) return;
+    if (!Mod::get()->getSavedValue<bool>("automatic-music-play", false)) return;
+    if (m_tracks.empty()) return;
+    if (m_index < 0 || m_index >= static_cast<int>(m_tracks.size())) m_index = 0;
+    play();
 }

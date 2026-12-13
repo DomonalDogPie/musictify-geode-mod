@@ -1,5 +1,7 @@
 #include "MusicPlayerPopup.hpp"
 #include "MusicManager.hpp"
+#include "MusicSettingsPopup.hpp"
+#include <filesystem>
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
@@ -68,6 +70,7 @@ static CCSize popupSizeForScreen() {
 bool MusicPlayerPopup::init() {
     auto ps = popupSizeForScreen();
     if (!Popup::init(ps.width, ps.height)) return false;
+    if (!m_mainLayer) return false;
     this->setTitle("Musictify");
     if (m_title) m_title->setVisible(false);
 
@@ -81,12 +84,25 @@ bool MusicPlayerPopup::init() {
     float contentW = right - left;
 
     // Dark Spotify/YT Music-like background
-    auto panel = CCLayerColor::create({18, 18, 18, 245}, cs.width - pad * 2.f, cs.height - pad * 2.f);
+    auto imagePath = Mod::get()->getSavedValue<std::string>("custom-background-path", "");
+    if (!imagePath.empty() && std::filesystem::exists(imagePath)) {
+        auto image = CCSprite::create(imagePath.c_str());
+        if (image) {
+            auto imageSize = image->getContentSize();
+            float scale = std::max((cs.width - pad * 2.f) / imageSize.width, (cs.height - pad * 2.f) / imageSize.height);
+            image->setScale(scale);
+            image->setPosition({cs.width / 2.f, cs.height / 2.f});
+            image->setOpacity(105);
+            m_mainLayer->addChild(image, -2);
+        }
+    }
+    auto panel = CCLayerColor::create(MusicSettingsPopup::backgroundColor(), cs.width - pad * 2.f, cs.height - pad * 2.f);
+    panel->setOpacity(imagePath.empty() ? 245 : 185);
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
 
-    auto accent = CCLayerColor::create({30, 215, 96, 255}, 5.f, cs.height - pad * 2.f);
+    auto accent = CCLayerColor::create(MusicSettingsPopup::accentColor(), 5.f, cs.height - pad * 2.f);
     accent->setPosition({pad, pad});
     m_mainLayer->addChild(accent, 0);
 
@@ -95,7 +111,7 @@ bool MusicPlayerPopup::init() {
     title->setAnchorPoint({0.f, 0.5f});
     title->setScale(0.68f);
     title->setPosition({left + 8.f, cs.height - 24.f});
-    title->setColor({30, 215, 96});
+    title->setColor({MusicSettingsPopup::accentColor().r, MusicSettingsPopup::accentColor().g, MusicSettingsPopup::accentColor().b});
     m_mainLayer->addChild(title);
 
     auto by = CCLabelBMFont::create("by DominalDogPie | Made by AI", "chatFont.fnt");
@@ -121,6 +137,7 @@ bool MusicPlayerPopup::init() {
     m_mainLayer->addChild(searchBg);
 
     m_searchInput = geode::TextInput::create(searchW - 16.f, "Search playlist...", "chatFont.fnt");
+    if (!m_searchInput) return false;
     m_searchInput->setPosition({left + 6.f + searchW / 2.f, searchY});
     m_searchInput->setScale(0.78f);
     m_searchInput->setCallback([this](std::string const& text) {
@@ -167,6 +184,8 @@ bool MusicPlayerPopup::init() {
         infoSpr->addChild(ex);
     }
 
+    mkSmallBtn("Settings", menu_selector(MusicPlayerPopup::onSettings), right - 54.f, cs.height - 24.f, "GJ_button_04.png", 0.34f);
+
     // Layout zones
     float bottomH = 62.f;
     float listTop = searchY - 18.f;
@@ -174,7 +193,7 @@ bool MusicPlayerPopup::init() {
     float listH = std::max(80.f, listTop - listBottom);
 
     // Now playing area
-    auto nowBg = CCLayerColor::create({28, 28, 28, 255}, contentW, bottomH - 6.f);
+    auto nowBg = CCLayerColor::create(MusicSettingsPopup::panelColor(), contentW, bottomH - 6.f);
     nowBg->setPosition({left, pad + 6.f});
     m_mainLayer->addChild(nowBg);
 
@@ -235,7 +254,7 @@ bool MusicPlayerPopup::init() {
     mkCtrl("Next", menu_selector(MusicPlayerPopup::onNext), nextX, cs.width < 360.f ? 0.32f : 0.36f, "GJ_button_04.png");
 
     // Playlist area
-    auto listBg = CCLayerColor::create({12, 12, 12, 255}, contentW, listH);
+    auto listBg = CCLayerColor::create(MusicSettingsPopup::backgroundColor(), contentW, listH);
     listBg->setPosition({left, listBottom});
     m_mainLayer->addChild(listBg);
 
@@ -257,10 +276,12 @@ bool MusicPlayerPopup::init() {
     float scrollW = contentW - 8.f;
     float scrollH = std::max(60.f, listH - 8.f);
     m_scroll = geode::ScrollLayer::create({scrollW, scrollH});
+    if (!m_scroll || !m_scroll->m_contentLayer) return false;
     m_scroll->setPosition({left + 4.f, listBottom + 4.f});
     m_mainLayer->addChild(m_scroll);
 
     m_listMenu = CCMenu::create();
+    if (!m_listMenu) return false;
     m_listMenu->setPosition({0, 0});
     m_listMenu->setContentSize({scrollW, scrollH});
     m_scroll->m_contentLayer->addChild(m_listMenu);
@@ -475,6 +496,10 @@ void MusicPlayerPopup::onFiles(CCObject*) {
 
 void MusicPlayerPopup::onSearch(CCObject*) {
     onDownload(nullptr);
+}
+
+void MusicPlayerPopup::onSettings(CCObject*) {
+    MusicSettingsPopup::open();
 }
 
 class SimplePopup : public geode::Popup {
