@@ -81,8 +81,11 @@ An eligible adult/project administrator should review hosting/provider terms and
 
 ## AI-generated decoration and effect behavior
 
-The `/v1/layout` endpoint returns a validated editor layout containing native decoration objects and one to three alpha-fade triggers. The client assigns generated decoration objects to a newly reserved group and configures each alpha trigger to target only that group.
+The `/v1/layout` endpoint returns a validated editor layout containing native decoration objects, one to three alpha-fade triggers, and up to two group-targeted pulse triggers. The client assigns generated decoration objects to a newly reserved group and configures both trigger types to target only that group.
 
-The Worker reserves a response slot for a fallback alpha trigger when the model omits one. It never replaces a generated decoration object to make room for that trigger. Layouts are bounded to 120 objects and use unique grid cells within the supported 24-by-12 layout.
+- Alpha trigger (object ID `1007`): configures a fade duration and target opacity for the generated decoration group.
+- Pulse trigger (object ID `1006`): configures a color pulse for the generated decoration group, including RGB color, fade-in, hold, fade-out, and exclusive-pulse behavior.
 
-The `effects` array contains manual effect blueprints. These are suggestions for a creator to configure in the Geometry Dash editor; they are not automatically placed triggers. At present, alpha fade is the only effect trigger automatically configured by the mod. Do not interpret suggestions for pulse, color, movement, camera, or particle effects as implemented automatic placement.
+The Worker reserves a response slot for a fallback alpha trigger when the model omits one. It never replaces a generated decoration object to make room for that trigger. Layouts are bounded to 120 objects and use unique grid cells within the supported 24-by-12 layout. Trigger counts and all timing, opacity, and color values are bounded by the Worker and validated again by the client.
+
+The `effects` array contains manual effect blueprints for additional effects that the mod does not automatically place. These are suggestions for a creator to configure in the Geometry Dash editor; they are not automatically placed triggers. Move, camera, particle, and other unsupported trigger families remain manual suggestions only.
