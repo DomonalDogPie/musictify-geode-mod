@@ -4,10 +4,14 @@ A Geometry Dash Geode mod that adds a music player with a floating button.
 
 **Mod ID:** `dominaldogpie.musictify`  
 **Developer:** DominalDogPie  
-**Version:** 1.1.1
+**Version:** 2.1.0
 
 ## What it does
 - Adds a circular **♪** button on the Geometry Dash main menu.
+- Adds Spotify, YouTube Music, Apple Music, and custom colour themes.
+- Supports a custom PNG/JPG background image.
+- Includes theme search, custom theme creation, and optional automatic music playback in the main menu.
+- Automatically blocks Musictify playback during gameplay and level testing.
 - Opens a music player popup with:
   - **Play / Stop** toggle (when stopped it shows green **Play**; when playing it shows **Stop**)
   - **Up / Down** buttons to switch between imported tracks
