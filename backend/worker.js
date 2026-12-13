@@ -2,18 +2,16 @@
  * Musictify AI backend — Cloudflare Worker
  *
  * Required Worker secrets:
- *   GEMINI_API_KEY  (set with: npx wrangler secret put GEMINI_API_KEY)
- *
+ *   GEMINI_API_KEY
  * Required Worker variables:
- *   GEMINI_MODEL    (choose a currently available Gemini model in your account)
+ *   GEMINI_MODEL
  *
- * Nyjels is intentionally fail-closed until a real, server-verifiable
- * Geometry Dash account identity flow is implemented. Do NOT replace this
- * with a username sent by the mod or a secret embedded in the .geode file.
+ * Nyjels stays fail-closed until a trusted, server-verifiable owner
+ * identity flow exists. A client-supplied username or phrase is not proof.
  */
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Content-Type": "text/plain; charset=utf-8",
   "Cache-Control": "no-store",
@@ -26,11 +24,11 @@ function reply(message, status = 200) {
 function systemPrompt(assistant) {
   if (assistant === "rotedlodpo") {
     return [
-      "You are Rotedlodpo AI, the free Geometry Dash building assistant inside the Musictify Geode mod.",
+      "You are Rotedlodpo AI, the Geometry Dash building assistant inside the Musictify Geode mod.",
       "Help with Geometry Dash level layouts, decoration concepts, color palettes, visual themes, and editor workflows.",
       "Give practical, clear, creative advice. Never claim you have placed objects in the game.",
       "Do not output executable code or instructions to modify the game process.",
-      "If asked to generate a layout, describe its structure in an organized, editor-friendly way.",
+      "When asked to design a layout, describe its structure in an organized, editor-friendly way.",
     ].join(" ");
   }
   return "";
@@ -38,10 +36,26 @@ function systemPrompt(assistant) {
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
-    if (request.method !== "POST") return reply("Use POST for AI requests.", 405);
+
+    // Support both the Worker root URL used by older mod builds and the
+    // documented /v1/chat route used by newer configurations.
+    if (url.pathname !== "/" && url.pathname !== "/v1/chat" && url.pathname !== "/health") {
+      return reply("Not found. Use POST /v1/chat for AI requests.", 404);
+    }
+
+    if (request.method === "GET" && url.pathname === "/health") {
+      const configured = Boolean(env.GEMINI_API_KEY && env.GEMINI_MODEL);
+      return reply(configured ? "Musictify AI backend is configured." : "Musictify AI backend is online but not configured.", configured ? 200 : 503);
+    }
+
+    if (request.method !== "POST") {
+      return reply("Use POST /v1/chat for AI requests, or GET /health to check setup.", 405);
+    }
 
     let body;
     try {
@@ -61,8 +75,8 @@ export default {
       return reply("This request is too long. Please keep it under 4,000 characters.", 413);
     }
 
-    // Security boundary: never grant Nyjels based on a client-supplied username.
-    // A verified account assertion and server-side verifier must be added first.
+    // Security boundary: never grant Nyjels based on a client-supplied name
+    // or activation phrase. Add a real server-side identity verifier first.
     if (assistant === "nyjels") {
       return reply(
         "Nyjels AI is not enabled yet: secure owner verification has not been implemented.",
@@ -71,7 +85,7 @@ export default {
     }
 
     if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
-      return reply("The backend is not configured yet. Ask the project administrator to finish setup.", 503);
+      return reply("The backend is online but not configured. A project administrator must configure its private AI secret and model.", 503);
     }
 
     const endpoint =
@@ -103,8 +117,7 @@ export default {
     }
 
     if (!upstream.ok) {
-      // Do not forward provider response bodies: they may contain account or configuration details.
-      return reply("The AI provider rejected the request. Check backend configuration and free-tier quota.", 502);
+      return reply("The AI provider rejected the request. Check the backend model setting and account quota.", 502);
     }
 
     let data;
@@ -114,12 +127,12 @@ export default {
       return reply("The AI provider returned an unreadable response.", 502);
     }
 
-    const text = data?.candidates?.[0]?.content?.parts
+    const answer = data?.candidates?.[0]?.content?.parts
       ?.map((part) => (typeof part.text === "string" ? part.text : ""))
       .join("")
       .trim();
 
-    if (!text) return reply("The AI did not return a text answer. Please try a different prompt.", 502);
-    return reply(text);
+    if (!answer) return reply("The AI did not return a text answer. Please try a different prompt.", 502);
+    return reply(answer);
   },
 };
