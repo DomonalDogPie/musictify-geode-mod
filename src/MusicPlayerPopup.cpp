@@ -129,6 +129,27 @@ static bool saveNamedTheme(std::string const& name) {
     return file::writeString(path.string(), root.dump()).isOk();
 }
 
+static bool deleteNamedTheme(size_t index) {
+    auto path = Mod::get()->getSaveDir() / "themes.json";
+    auto contents = file::readString(path.string());
+    if (!contents) return false;
+    auto parsed = matjson::parse(contents.unwrap());
+    if (!parsed.isOk()) return false;
+    auto root = parsed.unwrap();
+    if (!root.contains("themes") || !root["themes"].isArray()) return false;
+    auto arrayResult = root["themes"].asArray();
+    if (!arrayResult.isOk()) return false;
+    auto existing = arrayResult.unwrap();
+    if (index >= existing.size()) return false;
+
+    auto updated = matjson::Value::array();
+    for (size_t i = 0; i < existing.size(); ++i) {
+        if (i != index) updated.push(existing[i]);
+    }
+    root["themes"] = updated;
+    return file::writeString(path.string(), root.dump()).isOk();
+}
+
 static void applyNamedTheme(matjson::Value const& theme) {
     auto mod = Mod::get();
     mod->setSavedValue("theme-bg-r", themeInt(theme, "bg-r", 18));
@@ -211,14 +232,27 @@ protected:
             auto theme = themes[i];
             auto name = themeString(theme, "name", fmt::format("Theme {}", i + 1));
             auto sprite = ButtonSprite::create(name.c_str(), "bigFont.fnt", "GJ_button_04.png", 0.7f);
-            sprite->setScale(0.44f);
+            sprite->setScale(0.40f);
             auto item = CCMenuItemExt::createSpriteExtra(sprite, [theme](auto) {
                 applyNamedTheme(theme);
                 FLAlertLayer::create("Musictify", "Theme loaded. Reopen Musictify to apply it.", "OK")->show();
             });
-            item->setPosition({viewW / 2.f, totalH - rowH * (static_cast<float>(i) + 0.5f)});
+            item->setPosition({viewW * 0.39f, totalH - rowH * (static_cast<float>(i) + 0.5f)});
             item->setID(fmt::format("musictify-saved-theme-{}", i));
             menu->addChild(item);
+
+            auto deleteSprite = ButtonSprite::create("Delete", "bigFont.fnt", "GJ_button_06.png", 0.7f);
+            deleteSprite->setScale(0.34f);
+            auto deleteItem = CCMenuItemExt::createSpriteExtra(deleteSprite, [i, name](auto) {
+                if (!deleteNamedTheme(i)) {
+                    FLAlertLayer::create("Musictify", "Could not delete that saved theme.", "OK")->show();
+                    return;
+                }
+                FLAlertLayer::create("Musictify", fmt::format("Deleted theme: {}", name).c_str(), "OK")->show();
+            });
+            deleteItem->setPosition({viewW * 0.83f, totalH - rowH * (static_cast<float>(i) + 0.5f)});
+            deleteItem->setID(fmt::format("musictify-delete-theme-{}", i));
+            menu->addChild(deleteItem);
         }
         scroll->setScrollY(0.f);
         return true;
