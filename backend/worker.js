@@ -188,7 +188,7 @@ export default {
         const x = Number(object?.x), y = Number(object?.y);
         if (!["block", "alpha_trigger"].includes(type) || !Number.isInteger(x) || !Number.isInteger(y) ||
             x < 0 || x > 23 || y < 0 || y > 11) continue;
-        const key = type + ":" + x + ":" + y;
+        const key = x + ":" + y;
         if (seen.has(key)) continue;
         seen.add(key);
         if (type === "block") {
@@ -205,6 +205,23 @@ export default {
         }
       }
       if (!objects.length || blockCount === 0) return reply("The AI layout contained no usable decoration blocks.", 502);
+      // Always include at least one real fade trigger. If the model omits one,
+      // choose the first unused grid cell so the generated decoration group
+      // still receives an automatic, gentle effect.
+      if (alphaTriggerCount === 0) {
+        const occupied = new Set(objects.map(({ x, y }) => x + ":" + y));
+        let placedFallback = false;
+        for (let y = 0; y <= 11 && !placedFallback; y++) {
+          for (let x = 0; x <= 23; x++) {
+            const key = x + ":" + y;
+            if (occupied.has(key)) continue;
+            objects.push({ type: "alpha_trigger", x, y, durationTenths: 5, opacityPercent: 70 });
+            alphaTriggerCount++;
+            placedFallback = true;
+            break;
+          }
+        }
+      }
       // Legacy clients receive only blocks, never misinterpret triggers as blocks.
       const cells = objects.filter(({ type }) => type === "block").map(({ x, y }) => ({ x, y }));
       return new Response(JSON.stringify({
