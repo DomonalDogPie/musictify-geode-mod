@@ -1,6 +1,7 @@
 #include "MusicPlayerPopup.hpp"
 #include "MusicManager.hpp"
-#include "MusicSettingsPopup.hpp"\n#include <filesystem>
+#include "MusicSettingsPopup.hpp"
+#include <filesystem>
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
@@ -83,7 +84,20 @@ bool MusicPlayerPopup::init() {
     float contentW = right - left;
 
     // Dark Spotify/YT Music-like background
-    auto imagePath = Mod::get()->getSavedValue<std::string>("custom-background-path", "");\n    if (!imagePath.empty() && std::filesystem::exists(imagePath)) {\n        auto image = CCSprite::create(imagePath.c_str());\n        if (image) {\n            auto imageSize = image->getContentSize();\n            float scale = std::max((cs.width - pad * 2.f) / imageSize.width, (cs.height - pad * 2.f) / imageSize.height);\n            image->setScale(scale);\n            image->setPosition({cs.width / 2.f, cs.height / 2.f});\n            image->setOpacity(105);\n            m_mainLayer->addChild(image, -2);\n        }\n    }\n    auto panel = CCLayerColor::create(MusicSettingsPopup::backgroundColor(), cs.width - pad * 2.f, cs.height - pad * 2.f);\n    panel->setOpacity(imagePath.empty() ? 245 : 185);
+    auto imagePath = Mod::get()->getSavedValue<std::string>("custom-background-path", "");
+    if (!imagePath.empty() && std::filesystem::exists(imagePath)) {
+        auto image = CCSprite::create(imagePath.c_str());
+        if (image) {
+            auto imageSize = image->getContentSize();
+            float scale = std::max((cs.width - pad * 2.f) / imageSize.width, (cs.height - pad * 2.f) / imageSize.height);
+            image->setScale(scale);
+            image->setPosition({cs.width / 2.f, cs.height / 2.f});
+            image->setOpacity(105);
+            m_mainLayer->addChild(image, -2);
+        }
+    }
+    auto panel = CCLayerColor::create(MusicSettingsPopup::backgroundColor(), cs.width - pad * 2.f, cs.height - pad * 2.f);
+    panel->setOpacity(imagePath.empty() ? 245 : 185);
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
