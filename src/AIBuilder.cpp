@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <initializer_list>
 
 namespace musictify::ai {
 namespace {
@@ -36,7 +37,7 @@ DecorationPlan OfflineBuilder::generate(std::string const& prompt) {
         plan.style = "Starter";
         plan.palette = "Blue, cyan, and white";
         plan.layout = "A compact platform with two raised side details";
-        plan.summary = "Offline plan ready. In the editor, choose Apply Layout to place a small block pattern.";
+        plan.summary = "Offline plan ready. In the editor, choose Place Layout to add a small block pattern.";
         plan.suggestions = {
             "Choose one main theme and keep it consistent.",
             "Use a bright accent color against a darker background.",
