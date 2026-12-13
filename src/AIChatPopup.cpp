@@ -446,13 +446,24 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             std::vector<int> objectIDs;
             std::vector<int> triggerDurations;
             std::vector<int> triggerOpacities;
+            std::vector<int> pulseFadeIns;
+            std::vector<int> pulseHolds;
+            std::vector<int> pulseFadeOuts;
+            std::vector<ccColor3B> pulseColors;
+            std::vector<bool> pulseExclusives;
             positions.reserve(cells.size());
             objectIDs.reserve(cells.size());
             triggerDurations.reserve(cells.size());
             triggerOpacities.reserve(cells.size());
+            pulseFadeIns.reserve(cells.size());
+            pulseHolds.reserve(cells.size());
+            pulseFadeOuts.reserve(cells.size());
+            pulseColors.reserve(cells.size());
+            pulseExclusives.reserve(cells.size());
             std::set<std::pair<int, int>> uniqueCells;
             int blockCount = 0;
             int alphaTriggerCount = 0;
+            int pulseTriggerCount = 0;
             int skippedEffectCount = 0;
             bool autoEffectsEnabled = Mod::get()->getSettingValue<bool>("ai-auto-effects");
             for (auto const& cell : cells) {
@@ -463,6 +474,13 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 int objectID = 1;
                 int durationTenths = 5;
                 int opacityPercent = 65;
+                int pulseFadeInTenths = 5;
+                int pulseHoldTenths = 10;
+                int pulseFadeOutTenths = 5;
+                int pulseRed = 120;
+                int pulseGreen = 190;
+                int pulseBlue = 255;
+                bool pulseExclusive = false;
                 if (hasTypedObjects) {
                     if (!cell.contains("type") || !cell["type"].isString()) {
                         setResponseText("The AI layout contained an object without a valid type. Nothing was placed.");
@@ -549,8 +567,40 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                         // Keep AI decoration generation usable without automatic
                         // effects for creators who prefer to configure triggers manually.
                         if (!autoEffectsEnabled) objectID = 0;
+                    } else if (type == "pulse_trigger") {
+                        objectID = 1006;
+                        ++pulseTriggerCount;
+                        if (pulseTriggerCount > 2) {
+                            setResponseText("The AI layout requested too many pulse triggers. Nothing was placed.");
+                            return;
+                        }
+                        auto readPulseValue = [&cell](char const* key, int fallback, int minimum, int maximum) -> int {
+                            if (!cell.contains(key)) return fallback;
+                            auto value = cell[key].asInt();
+                            if (!value.isOk() || value.unwrap() < minimum || value.unwrap() > maximum) return -1;
+                            return value.unwrap();
+                        };
+                        pulseFadeInTenths = readPulseValue("pulseFadeInTenths", 5, 0, 50);
+                        pulseHoldTenths = readPulseValue("pulseHoldTenths", 10, 0, 50);
+                        pulseFadeOutTenths = readPulseValue("pulseFadeOutTenths", 5, 0, 50);
+                        pulseRed = readPulseValue("pulseRed", 120, 0, 255);
+                        pulseGreen = readPulseValue("pulseGreen", 190, 0, 255);
+                        pulseBlue = readPulseValue("pulseBlue", 255, 0, 255);
+                        if (pulseFadeInTenths < 0 || pulseHoldTenths < 0 || pulseFadeOutTenths < 0 ||
+                            pulseRed < 0 || pulseGreen < 0 || pulseBlue < 0) {
+                            setResponseText("The AI returned invalid pulse settings. Nothing was placed.");
+                            return;
+                        }
+                        if (cell.contains("pulseExclusive")) {
+                            if (!cell["pulseExclusive"].isBool()) {
+                                setResponseText("The AI returned an invalid pulse priority setting. Nothing was placed.");
+                                return;
+                            }
+                            pulseExclusive = cell["pulseExclusive"].asBool().unwrapOr(false);
+                        }
+                        if (!autoEffectsEnabled) objectID = 0;
                     } else {
-                        setResponseText("Unsupported object type. Supported types include blocks, bricks, metal blocks, spikes, pads, orbs, decorative spikes/gears/clouds, pulsing shapes, and alpha triggers. Nothing was placed.");
+                        setResponseText("Unsupported object type. Supported types include blocks, bricks, metal blocks, spikes, pads, orbs, decorative spikes/gears/clouds, pulsing shapes, alpha triggers, and pulse triggers. Nothing was placed.");
                         return;
                     }
                 } else {
@@ -579,6 +629,15 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 objectIDs.push_back(objectID);
                 triggerDurations.push_back(durationTenths);
                 triggerOpacities.push_back(opacityPercent);
+                pulseFadeIns.push_back(pulseFadeInTenths);
+                pulseHolds.push_back(pulseHoldTenths);
+                pulseFadeOuts.push_back(pulseFadeOutTenths);
+                pulseColors.push_back(ccColor3B{
+                    static_cast<GLubyte>(pulseRed),
+                    static_cast<GLubyte>(pulseGreen),
+                    static_cast<GLubyte>(pulseBlue)
+                });
+                pulseExclusives.push_back(pulseExclusive);
             }
             if (positions.empty() || blockCount == 0) {
                 setResponseText("The AI layout must contain at least one decoration block.");
@@ -628,21 +687,22 @@ void AIChatPopup::onApplyLayout(CCObject*) {
 
             int placed = 0;
             int placedTriggers = 0;
+            int placedPulseTriggers = 0;
             int failedObjects = 0;
             int failedTriggers = 0;
             for (size_t i = 0; i < positions.size(); ++i) {
                 auto const& offset = positions[i];
                 auto object = m_editorLayer->createObject(objectIDs[i], {baseX + offset.x, baseY + offset.y}, false);
                 if (!object) {
-                    if (objectIDs[i] == 1007) ++failedTriggers;
+                    if (objectIDs[i] == 1007 || objectIDs[i] == 1006) ++failedTriggers;
                     else ++failedObjects;
                     continue;
                 }
                 // Every decoration joins one dedicated group. The alpha trigger
                 // targets that group, so its fade affects the generated layout only.
-                if (objectIDs[i] != 1007) {
-                    // Group every generated non-trigger object so an optional
-                    // alpha trigger affects the complete generated layout only.
+                if (objectIDs[i] != 1007 && objectIDs[i] != 1006) {
+                    // Group every generated non-trigger object so both automatic
+                    // alpha and pulse triggers affect only this generated layout.
                     object->addToGroup(decorationGroupID);
                     ++placed;
                 } else if (objectIDs[i] == 1007) {
@@ -657,6 +717,24 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                     trigger->m_isTouchTriggered = false;
                     trigger->m_isSpawnTriggered = false;
                     ++placedTriggers;
+                } else if (objectIDs[i] == 1006) {
+                    auto trigger = typeinfo_cast<EffectGameObject*>(object);
+                    if (!trigger) {
+                        ++failedTriggers;
+                        continue;
+                    }
+                    trigger->m_targetGroupID = decorationGroupID;
+                    trigger->m_triggerTargetColor = pulseColors[i];
+                    trigger->m_pulseMode = 0; // Color pulse.
+                    trigger->m_pulseTargetType = 1; // Target a group, not a color channel.
+                    trigger->m_fadeInDuration = static_cast<float>(pulseFadeIns[i]) / 10.f;
+                    trigger->m_holdDuration = static_cast<float>(pulseHolds[i]) / 10.f;
+                    trigger->m_fadeOutDuration = static_cast<float>(pulseFadeOuts[i]) / 10.f;
+                    trigger->m_pulseExclusive = pulseExclusives[i];
+                    trigger->m_isTouchTriggered = false;
+                    trigger->m_isSpawnTriggered = false;
+                    ++placedTriggers;
+                    ++placedPulseTriggers;
                 }
             }
             m_editorLayer->updateOptions();
@@ -672,8 +750,8 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 return value.isOk() ? value.unwrap() : std::string(fallback);
             };
             auto message = fmt::format(
-                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nPlaced {} editor objects and {} automatic alpha fade triggers ({} object placement failures, {} trigger placement failures). Generated objects share newly reserved group {}, and the fade triggers target only that group. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
-                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, placedTriggers, failedObjects, failedTriggers, decorationGroupID
+                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nPlaced {} editor objects and {} automatic effect triggers ({} alpha, {} pulse; {} object placement failures, {} trigger placement failures). Generated objects share newly reserved group {}, and both trigger types target only that group. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
+                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, placedTriggers, placedTriggers - placedPulseTriggers, placedPulseTriggers, failedObjects, failedTriggers, decorationGroupID
             );
             message += "\n\nAI EFFECT BLUEPRINT";
             if (root.contains("effects") && root["effects"].isArray()) {
