@@ -13,7 +13,7 @@ class $modify(MyMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
-        // Keep a menu button for discoverability, and also add floating button.
+        MusicManager::get().setGameplayBlocked(false);\n        MusicManager::get().load();\n        MusicManager::get().maybeAutoPlay();\n\n        // Keep a menu button for discoverability, and also add floating button.
         auto winSize = CCDirector::get()->getWinSize();
 
         auto label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt"); // ♪
