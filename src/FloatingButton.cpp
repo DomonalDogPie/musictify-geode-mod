@@ -184,7 +184,12 @@ void FloatingMusicButton::tick(float) {
 void FloatingMusicButton::ensureInParent(CCNode* parent, int z) {
     if (!parent) return;
     auto id = "musictify-floating-btn"_spr;
-    if (parent->getChildByID(id)) return;
+    if (auto existing = parent->getChildByID(id)) {
+        // Reassert visibility and draw order when entering the editor.
+        existing->setVisible(true);
+        existing->setZOrder(z);
+        return;
+    }
 
     auto btn = FloatingMusicButton::create();
     if (!btn) return;
