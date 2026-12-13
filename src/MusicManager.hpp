@@ -45,6 +45,7 @@ private:
     std::vector<TrackInfo> m_tracks;
     int m_index = 0;
     bool m_playing = false;
+    bool m_loaded = false;
     std::string m_status;
     FMOD::Channel* m_channel = nullptr;
     FMOD::Sound* m_sound = nullptr;
