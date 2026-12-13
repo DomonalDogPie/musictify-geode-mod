@@ -344,6 +344,14 @@ protected:
             previewSwatch->setColor({static_cast<GLubyte>(r), static_cast<GLubyte>(g), static_cast<GLubyte>(b)});
             previewCaption->setColor({static_cast<GLubyte>(ar), static_cast<GLubyte>(ag), static_cast<GLubyte>(ab)});
         };
+        updatePreview(
+            Mod::get()->getSavedValue<int>("theme-bg-r", 18),
+            Mod::get()->getSavedValue<int>("theme-bg-g", 18),
+            Mod::get()->getSavedValue<int>("theme-bg-b", 18),
+            Mod::get()->getSavedValue<int>("theme-accent-r", 30),
+            Mod::get()->getSavedValue<int>("theme-accent-g", 215),
+            Mod::get()->getSavedValue<int>("theme-accent-b", 96)
+        );
 
         auto addPreset = [&](char const* label, float x, int r, int g, int b, int ar, int ag, int ab, char const* button) {
             auto spr = ButtonSprite::create(label, "bigFont.fnt", button, 0.7f);
