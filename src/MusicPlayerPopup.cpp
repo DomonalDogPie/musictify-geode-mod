@@ -13,6 +13,7 @@
 #include <cctype>
 #include <fstream>
 #include <cstdio>
+#include <memory>
 
 using namespace geode::prelude;
 
