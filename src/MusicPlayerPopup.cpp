@@ -903,7 +903,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         m_listMenu->addChild(xBtn);
     }
 
-    m_scroll->moveToTop();
+    m_scroll->setScrollY(0.f);
 }
 
 void MusicPlayerPopup::onAppearance(CCObject*) {
