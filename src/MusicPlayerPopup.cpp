@@ -265,7 +265,10 @@ static bool saveNamedTheme(std::string const& name) {
         auto contents = file::readString(path.string());
         if (contents) {
             auto parsed = matjson::parse(contents.unwrap());
-            if (parsed.isOk() && parsed.unwrap().isObject()) root = parsed.unwrap();
+            if (parsed.isOk()) {
+                auto parsedRoot = parsed.unwrap();
+                if (parsedRoot.isObject()) root = parsedRoot;
+            }
         }
     }
 
@@ -320,15 +323,31 @@ protected:
             return true;
         }
         auto parsed = matjson::parse(contents.unwrap());
-        if (!parsed.isOk() || !parsed.unwrap().contains("themes") || !parsed.unwrap()["themes"].isArray()) {
+        if (!parsed.isOk()) {
             auto empty = CCLabelBMFont::create("The saved theme library is empty or invalid.", "chatFont.fnt");
             empty->setScale(0.40f);
             empty->setPosition({cs.width / 2.f, cs.height / 2.f});
             m_mainLayer->addChild(empty);
             return true;
         }
-        auto arrayResult = parsed.unwrap()["themes"].asArray();
-        if (!arrayResult.isOk() || arrayResult.unwrap().empty()) {
+        auto root = parsed.unwrap();
+        if (!root.contains("themes") || !root["themes"].isArray()) {
+            auto empty = CCLabelBMFont::create("The saved theme library is empty or invalid.", "chatFont.fnt");
+            empty->setScale(0.40f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        auto arrayResult = root["themes"].asArray();
+        if (!arrayResult.isOk()) {
+            auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
+            empty->setScale(0.42f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        auto themes = arrayResult.unwrap();
+        if (themes.empty()) {
             auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
             empty->setScale(0.42f);
             empty->setPosition({cs.width / 2.f, cs.height / 2.f});
@@ -346,7 +365,6 @@ protected:
         m_mainLayer->addChild(scroll);
         auto menu = CCMenu::create();
         menu->setPosition({0.f, 0.f});
-        auto themes = arrayResult.unwrap();
         float rowH = 34.f;
         float totalH = std::max(viewH, rowH * static_cast<float>(themes.size()));
         menu->setContentSize({viewW, totalH});
