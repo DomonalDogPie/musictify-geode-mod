@@ -358,6 +358,10 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         setResponseText("Describe the layout you want before placing it.");
         return;
     }
+    if (prompt.size() > 4000) {
+        setResponseText("That layout request is too long. Please keep prompts under 4,000 characters.");
+        return;
+    }
 
     auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
     if (!backendURL.empty()) {
