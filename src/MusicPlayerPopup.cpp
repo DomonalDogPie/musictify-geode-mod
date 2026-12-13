@@ -68,6 +68,7 @@ static CCSize popupSizeForScreen() {
 bool MusicPlayerPopup::init() {
     auto ps = popupSizeForScreen();
     if (!Popup::init(ps.width, ps.height)) return false;
+    if (!m_mainLayer) return false;
     this->setTitle("Musictify");
     if (m_title) m_title->setVisible(false);
 
@@ -121,6 +122,7 @@ bool MusicPlayerPopup::init() {
     m_mainLayer->addChild(searchBg);
 
     m_searchInput = geode::TextInput::create(searchW - 16.f, "Search playlist...", "chatFont.fnt");
+    if (!m_searchInput) return false;
     m_searchInput->setPosition({left + 6.f + searchW / 2.f, searchY});
     m_searchInput->setScale(0.78f);
     m_searchInput->setCallback([this](std::string const& text) {
@@ -257,10 +259,12 @@ bool MusicPlayerPopup::init() {
     float scrollW = contentW - 8.f;
     float scrollH = std::max(60.f, listH - 8.f);
     m_scroll = geode::ScrollLayer::create({scrollW, scrollH});
+    if (!m_scroll || !m_scroll->m_contentLayer) return false;
     m_scroll->setPosition({left + 4.f, listBottom + 4.f});
     m_mainLayer->addChild(m_scroll);
 
     m_listMenu = CCMenu::create();
+    if (!m_listMenu) return false;
     m_listMenu->setPosition({0, 0});
     m_listMenu->setContentSize({scrollW, scrollH});
     m_scroll->m_contentLayer->addChild(m_listMenu);
