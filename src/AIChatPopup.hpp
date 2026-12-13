@@ -28,6 +28,7 @@ protected:
     CCMenuItemSpriteExtra* m_assistantButton = nullptr;
     CCMenuItemSpriteExtra* m_applyButton = nullptr;
     bool m_layoutRequestInProgress = false;
+    bool m_chatRequestInProgress = false;
     LevelEditorLayer* m_editorLayer = nullptr;
     geode::async::TaskHolder<geode::utils::web::WebResponse> m_aiRequest;
     bool m_nyjelsSelected = false;
