@@ -23,6 +23,42 @@ static void showMusictifyNotice(std::string const& message, NotificationIcon ico
     Notification::create(message, icon, NOTIFICATION_DEFAULT_TIME)->show();
 }
 
+static ccColor4B musicThemeColor(std::string const& slot) {
+    auto theme = Mod::get()->getSettingValue<std::string>("music-theme");
+    if (theme == "purple") {
+        if (slot == "panel") return {24, 18, 38, 248};
+        if (slot == "accent") return {174, 112, 255, 255};
+        if (slot == "search") return {47, 36, 66, 255};
+        if (slot == "now") return {48, 35, 67, 255};
+        if (slot == "list") return {29, 22, 44, 255};
+        if (slot == "row-a") return {49, 38, 69, 255};
+        if (slot == "row-b") return {39, 30, 57, 255};
+    } else if (theme == "sunset") {
+        if (slot == "panel") return {37, 22, 25, 248};
+        if (slot == "accent") return {255, 137, 91, 255};
+        if (slot == "search") return {67, 39, 39, 255};
+        if (slot == "now") return {68, 39, 39, 255};
+        if (slot == "list") return {43, 26, 30, 255};
+        if (slot == "row-a") return {72, 43, 43, 255};
+        if (slot == "row-b") return {57, 34, 36, 255};
+    } else if (theme == "forest") {
+        if (slot == "panel") return {17, 31, 27, 248};
+        if (slot == "accent") return {91, 203, 145, 255};
+        if (slot == "search") return {31, 54, 45, 255};
+        if (slot == "now") return {32, 57, 46, 255};
+        if (slot == "list") return {20, 39, 32, 255};
+        if (slot == "row-a") return {35, 61, 49, 255};
+        if (slot == "row-b") return {27, 49, 40, 255};
+    }
+    if (slot == "panel") return {15, 20, 29, 248};
+    if (slot == "accent") return {48, 190, 218, 255};
+    if (slot == "search") return {29, 39, 52, 255};
+    if (slot == "now") return {28, 39, 52, 255};
+    if (slot == "list") return {18, 26, 37, 255};
+    if (slot == "row-a") return {31, 43, 57, 255};
+    return {25, 36, 49, 255};
+}
+
 static std::string fileSizeString(std::uintmax_t bytes) {
     if (bytes < 1024) return fmt::format("{} B", bytes);
     double kb = bytes / 1024.0;
@@ -88,12 +124,16 @@ bool MusicPlayerPopup::init() {
     float contentW = right - left;
 
     // Musictify's dark, cool-toned music workspace.
-    auto panel = CCLayerColor::create({15, 20, 29, 248}, cs.width - pad * 2.f, cs.height - pad * 2.f);
+    auto panel = CCLayerColor::create(musicThemeColor("panel"), cs.width - pad * 2.f, cs.height - pad * 2.f);
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
+    if (Mod::get()->getSettingValue<bool>("ui-animations")) {
+        panel->setOpacity(0);
+        panel->runAction(CCFadeIn::create(0.18f));
+    }
 
-    auto accent = CCLayerColor::create({48, 190, 218, 255}, 4.f, cs.height - pad * 2.f);
+    auto accent = CCLayerColor::create(musicThemeColor("accent"), 4.f, cs.height - pad * 2.f);
     accent->setPosition({pad, pad});
     m_mainLayer->addChild(accent, 0);
 
@@ -123,7 +163,7 @@ bool MusicPlayerPopup::init() {
     // Search row
     float searchY = cs.height - 70.f;
     float searchW = std::max(120.f, contentW * 0.48f);
-    auto searchBg = CCLayerColor::create({29, 39, 52, 255}, searchW, 24.f);
+    auto searchBg = CCLayerColor::create(musicThemeColor("search"), searchW, 24.f);
     searchBg->setPosition({left + 6.f, searchY - 11.f});
     m_mainLayer->addChild(searchBg);
 
@@ -188,7 +228,7 @@ bool MusicPlayerPopup::init() {
     float listH = std::max(80.f, listTop - listBottom);
 
     // Now playing area
-    auto nowBg = CCLayerColor::create({28, 39, 52, 255}, contentW, bottomH - 6.f);
+    auto nowBg = CCLayerColor::create(musicThemeColor("now"), contentW, bottomH - 6.f);
     nowBg->setPosition({left, pad + 6.f});
     m_mainLayer->addChild(nowBg);
 
@@ -249,7 +289,7 @@ bool MusicPlayerPopup::init() {
     mkCtrl("Next", menu_selector(MusicPlayerPopup::onNext), nextX, cs.width < 360.f ? 0.32f : 0.36f, "GJ_button_04.png");
 
     // Playlist area
-    auto listBg = CCLayerColor::create({18, 26, 37, 255}, contentW, listH);
+    auto listBg = CCLayerColor::create(musicThemeColor("list"), contentW, listH);
     listBg->setPosition({left, listBottom});
     m_mainLayer->addChild(listBg);
 
@@ -364,7 +404,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         float y = totalH - rowH * (r + 0.5f);
 
         // row background
-        auto rowBg = CCLayerColor::create(r % 2 == 0 ? ccColor4B{31, 43, 57, 255} : ccColor4B{25, 36, 49, 255}, width, rowH - 1.f);
+        auto rowBg = CCLayerColor::create(r % 2 == 0 ? musicThemeColor("row-a") : musicThemeColor("row-b"), width, rowH - 1.f);
         rowBg->setPosition({0.f, y - rowH / 2.f + 0.5f});
         m_listMenu->addChild(rowBg);
 
