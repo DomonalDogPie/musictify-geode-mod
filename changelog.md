@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.0.6
+- Added an optional asynchronous HTTPS chat connection for Rotedlodpo AI.
+- Added a Geode setting for the AI backend URL; blank keeps the offline preview active.
+- Added a Cloudflare Worker backend that proxies Gemini using a server-side secret.
+- Added request validation and fail-closed handling for Nyjels until secure owner verification exists.
+- Online AI currently returns chat text only; it does not yet generate or place editor objects.
+- Build and device testing are still required.
+
 ## v2.0.5
 - Removed the fixed 40-object ceiling from editor layout placement.
 - The editor placement routine now attempts every object present in a generated plan.
@@ -9,7 +17,7 @@
 - Added theme-based grid patterns for the offline AI Builder.
 - Added an AI Builder button directly to the Geometry Dash level editor.
 - Added a Place Layout action that creates standard block objects in the editor.
-- Added a nearby-object spacing check and a small object-count limit.
+- Added a nearby-object spacing check.
 - Uses the editor object-creation path with undo tracking and refreshes editor options.
 - Clarified that this is a rule-based prototype, not real online AI.
 
