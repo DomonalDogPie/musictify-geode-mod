@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Add an AI Automatic Effects setting so creators can disable generated alpha triggers while keeping AI decoration placement enabled.
 - Add automatic AI placement of native alpha fade triggers targeting a newly reserved, level-unique decoration group; validate fade duration and opacity, and keep legacy clients block-only.
 - Add automatic AI placement of native alpha fade triggers targeting the generated decoration group, with bounded duration and opacity settings.
 - Extend the Worker layout schema with validated block and alpha-trigger objects while keeping legacy clients block-only.
