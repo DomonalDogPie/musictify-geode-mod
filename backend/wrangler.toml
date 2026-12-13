@@ -4,4 +4,5 @@ main = "worker.js"
 compatibility_date = "2026-12-13"
 
 [vars]
-GEMINI_MODEL = "gemini-3.8-flash"\nGEMINI_NYJELS_MODEL = "gemini-4-neon"
+GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_NYJELS_MODEL = "gemini-4-neon"
