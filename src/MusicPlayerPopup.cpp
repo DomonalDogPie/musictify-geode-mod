@@ -1,5 +1,6 @@
 #include "MusicPlayerPopup.hpp"
 #include "MusicManager.hpp"
+#include "AIChatPopup.hpp"
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
@@ -153,6 +154,13 @@ bool MusicPlayerPopup::init() {
     }
     mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 360.f ? 0.34f : 0.40f);
     mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
+
+    // AI builder shortcut in the header.
+    auto aiSprite = ButtonSprite::create("AI", "bigFont.fnt", "GJ_button_02.png", 0.7f);
+    aiSprite->setScale(0.38f);
+    auto aiButton = CCMenuItemSpriteExtra::create(aiSprite, this, menu_selector(MusicPlayerPopup::onOpenAI));
+    aiButton->setPosition({right - 57.f, cs.height - 24.f});
+    actionsMenu->addChild(aiButton);
 
     // Guidelines "!" icon
     auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
@@ -583,6 +591,11 @@ void MusicPlayerPopup::onDownload(CCObject*) {
     popup->m_mainLayer->addChild(note);
 
     popup->show();
+}
+
+void MusicPlayerPopup::onOpenAI(CCObject*) {
+    auto popup = AIChatPopup::create();
+    if (popup) popup->show();
 }
 
 void MusicPlayerPopup::onGuidelines(CCObject*) {
