@@ -364,10 +364,19 @@ protected:
         savedThemesBtn->setPosition({cs.width / 2.f, 66.f});
         imageMenu->addChild(savedThemesBtn);
 
+        auto saveHint = CCLabelBMFont::create("Tip: save again with the same name to update a theme.", "chatFont.fnt");
+        saveHint->setScale(0.27f);
+        saveHint->setColor({145, 145, 145});
+        saveHint->setPosition({cs.width / 2.f, 88.f});
+        m_mainLayer->addChild(saveHint);
+
         auto saveThemeSpr = ButtonSprite::create("Save Theme", "bigFont.fnt", "GJ_button_05.png", 0.7f);
         saveThemeSpr->setScale(0.31f);
         auto saveThemeBtn = CCMenuItemExt::createSpriteExtra(saveThemeSpr, [themeNameInput, input](auto) {
             auto name = themeNameInput->getString();
+            auto first = name.find_first_not_of(" \t\r\n");
+            if (first == std::string::npos) name.clear();
+            else name = name.substr(first, name.find_last_not_of(" \t\r\n") - first + 1);
             auto hex = input->getString();
             unsigned int rgb = 0;
             if (name.empty()) {
@@ -384,7 +393,7 @@ protected:
                 FLAlertLayer::create("Musictify", "Could not save the theme library file.", "OK")->show();
                 return;
             }
-            FLAlertLayer::create("Musictify", fmt::format("Saved theme: {}", name).c_str(), "OK")->show();
+            FLAlertLayer::create("Musictify", fmt::format("Saved or updated theme: {}", name).c_str(), "OK")->show();
         });
         saveThemeBtn->setPosition({cs.width / 2.f + 84.f, 66.f});
         imageMenu->addChild(saveThemeBtn);
