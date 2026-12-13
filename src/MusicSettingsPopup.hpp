@@ -8,7 +8,7 @@ protected:
     void setTheme(std::string const& theme);
     void onToggleAutoPlay(cocos2d::CCObject*);
     void onApplyCustom(cocos2d::CCObject*);
-    void onSearchTheme(cocos2d::CCObject*);
+    void onSearchTheme(cocos2d::CCObject*);\n    void onChooseBackground(cocos2d::CCObject*);
     cocos2d::CCLabelBMFont* m_autoLabel = nullptr;
     geode::TextInput* m_nameInput = nullptr;
     geode::TextInput* m_colorInput = nullptr;
