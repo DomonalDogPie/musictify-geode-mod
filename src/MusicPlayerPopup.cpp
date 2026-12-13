@@ -114,7 +114,17 @@ static bool saveNamedTheme(std::string const& name) {
     theme["accent-g"] = Mod::get()->getSavedValue<int>("theme-accent-g", 215);
     theme["accent-b"] = Mod::get()->getSavedValue<int>("theme-accent-b", 96);
     theme["image"] = Mod::get()->getSavedValue<std::string>("theme-image-path", "");
-    themes.push(theme);
+
+    // Saving with an existing name updates that theme instead of creating duplicates.
+    bool replaced = false;
+    for (auto& savedTheme : themes) {
+        if (themeString(savedTheme, "name") == name) {
+            savedTheme = theme;
+            replaced = true;
+            break;
+        }
+    }
+    if (!replaced) themes.push(theme);
     root["themes"] = themes;
     return file::writeString(path.string(), root.dump()).isOk();
 }
