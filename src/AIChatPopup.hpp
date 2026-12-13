@@ -17,6 +17,7 @@ protected:
 
     geode::TextInput* m_promptInput = nullptr;
     cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
+    cocos2d::CCMenuItem* m_generateButton = nullptr;
     LevelEditorLayer* m_editorLayer = nullptr;
     geode::async::TaskHolder<geode::utils::web::WebResponse> m_aiRequest;
 
