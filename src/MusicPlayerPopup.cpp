@@ -47,6 +47,26 @@ static std::string toLowerStr(std::string s) {
     return s;
 }
 
+static void animateButtonEntrance(CCNode* node, float delay = 0.f) {
+    if (!node) return;
+    node->setScale(0.86f);
+    node->runAction(CCSequence::create(
+        CCDelayTime::create(delay),
+        CCScaleTo::create(0.22f, 1.f),
+        nullptr
+    ));
+}
+
+static void animateFadeEntrance(CCNode* node, float delay = 0.f) {
+    if (!node) return;
+    node->setOpacity(0);
+    node->runAction(CCSequence::create(
+        CCDelayTime::create(delay),
+        CCFadeIn::create(0.20f),
+        nullptr
+    ));
+}
+
 MusicPlayerPopup* MusicPlayerPopup::create() {
     auto ret = new MusicPlayerPopup();
     if (ret && ret->init()) {
@@ -126,7 +146,14 @@ bool MusicPlayerPopup::init() {
     title->setScale(0.68f);
     title->setPosition({left + 8.f, cs.height - 24.f});
     title->setColor(accentColor);
+    title->setScale(0.52f);
+    title->setOpacity(0);
     m_mainLayer->addChild(title);
+    title->runAction(CCSpawn::create(
+        CCFadeIn::create(0.30f),
+        CCScaleTo::create(0.30f, 0.68f),
+        nullptr
+    ));
 
     auto by = CCLabelBMFont::create("by DominalDogPie | Made by AI", "chatFont.fnt");
     by->setAnchorPoint({0.f, 0.5f});
@@ -135,6 +162,7 @@ bool MusicPlayerPopup::init() {
     by->setColor({185, 185, 185});
     by->limitLabelWidth(contentW - 70.f, 0.38f, 0.1f);
     m_mainLayer->addChild(by);
+    animateFadeEntrance(by, 0.08f);
 
     auto gdver = CCLabelBMFont::create("GD 2.2091", "chatFont.fnt");
     gdver->setAnchorPoint({1.f, 0.5f});
@@ -169,6 +197,7 @@ bool MusicPlayerPopup::init() {
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
         btn->setPosition({x, y});
         actionsMenu->addChild(btn);
+        animateButtonEntrance(btn, 0.10f);
         return btn;
     };
 
@@ -190,6 +219,7 @@ bool MusicPlayerPopup::init() {
     auto settingsBtn = CCMenuItemSpriteExtra::create(settingsSpr, this, menu_selector(MusicPlayerPopup::onSettings));
     settingsBtn->setPosition({right - 48.f, cs.height - 24.f});
     actionsMenu->addChild(settingsBtn);
+    animateButtonEntrance(settingsBtn, 0.14f);
 
     // Guidelines "!" icon
     auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
@@ -198,6 +228,7 @@ bool MusicPlayerPopup::init() {
         auto infoBtn = CCMenuItemSpriteExtra::create(infoSpr, this, menu_selector(MusicPlayerPopup::onGuidelines));
         infoBtn->setPosition({right - 18.f, cs.height - 24.f});
         actionsMenu->addChild(infoBtn);
+        animateButtonEntrance(infoBtn, 0.18f);
         auto ex = CCLabelBMFont::create("!", "bigFont.fnt");
         ex->setScale(0.35f);
         ex->setPosition({infoSpr->getContentSize().width / 2.f, infoSpr->getContentSize().height / 2.f + 1.f});
@@ -249,6 +280,7 @@ bool MusicPlayerPopup::init() {
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
         btn->setPosition({x, pad + 32.f});
         controls->addChild(btn);
+        animateButtonEntrance(btn, 0.16f);
         return btn;
     };
 
@@ -268,6 +300,7 @@ bool MusicPlayerPopup::init() {
     m_playStopBtn = CCMenuItemSpriteExtra::create(playSpr, this, menu_selector(MusicPlayerPopup::onPlayStop));
     m_playStopBtn->setPosition({playX, pad + 32.f});
     controls->addChild(m_playStopBtn);
+    animateButtonEntrance(m_playStopBtn, 0.20f);
 
     mkCtrl("Next", menu_selector(MusicPlayerPopup::onNext), nextX, cs.width < 360.f ? 0.32f : 0.36f, "GJ_button_04.png");
 
@@ -394,6 +427,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         auto rowBg = CCLayerColor::create(r % 2 == 0 ? ccColor4B{26, 26, 26, 255} : ccColor4B{20, 20, 20, 255}, width, rowH - 1.f);
         rowBg->setPosition({0.f, y - rowH / 2.f + 0.5f});
         m_listMenu->addChild(rowBg);
+        animateFadeEntrance(rowBg, std::min(0.12f, static_cast<float>(r) * 0.006f));
 
         bool isCurrent = (mgr.currentIndex() == idx);
 
@@ -404,6 +438,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         num->setPosition({12.f, y});
         num->setColor(isCurrent ? ccColor3B{30, 215, 96} : ccColor3B{120, 120, 120});
         m_listMenu->addChild(num);
+        animateFadeEntrance(num, std::min(0.12f, static_cast<float>(r) * 0.006f));
 
         constexpr float nameLeft = 42.f;
         float rightReserved = 62.f; // space for ? and X
@@ -416,6 +451,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         nameLabel->limitLabelWidth(nameMaxW, 0.28f, 0.1f);
         if (isCurrent) nameLabel->setColor({30, 215, 96});
         m_listMenu->addChild(nameLabel);
+        animateFadeEntrance(nameLabel, std::min(0.12f, static_cast<float>(r) * 0.006f));
 
         // Keep the play hit target to the right of the number column.
         auto hit = CCMenuItemSpriteExtra::create(
