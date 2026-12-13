@@ -121,7 +121,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
     auto plan = musictify::ai::OfflineBuilder::generate(
         m_promptInput ? m_promptInput->getString() : std::string{}
     );
-    if (plan.cells.empty() || plan.cells.size() > 40 || !m_editorLayer->m_objects) {
+    if (plan.cells.empty() || !m_editorLayer->m_objects) {
         m_resultLabel->setString("This plan has no valid objects to place.");
         return;
     }
@@ -160,6 +160,8 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         return;
     }
 
+    // There is no arbitrary 40-object ceiling here. The editor receives every
+    // object in the generated plan; practical limits are the plan size and device memory.
     // Object ID 1 is the standard full block. Passing noUndo=false asks the
     // editor to track the operation in its undo history.
     int placed = 0;
