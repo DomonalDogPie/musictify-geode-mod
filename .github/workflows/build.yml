@@ -6,6 +6,7 @@ on:
     branches:
       - "main"
       - "master"
+      - "dev/v3.0.0"
 
 jobs:
   build:
