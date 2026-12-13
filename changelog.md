@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.2.3
+- Added a Reset background option to clear a selected custom image and return to the theme background.
+
+
 ## v2.2.2
 - Reorganized the player search and action rows to prevent overlapping buttons on narrow mobile screens.
 - Repositioned playback controls with consistent spacing inside the now-playing panel.
