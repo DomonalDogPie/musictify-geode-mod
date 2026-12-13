@@ -124,7 +124,7 @@ bool AIChatPopup::init() {
     m_mainLayer->addChild(responseBg);
 
     m_resultLabel = CCLabelBMFont::create(
-        "Enter a building request and tap Generate.\\nIf no backend URL is configured, the offline preview is used.",
+        "Hi! I’m ready to help with your Geometry Dash ideas. Ask a question or describe a level concept.",
         "chatFont.fnt"
     );
     m_resultLabel->setAnchorPoint({0.f, 1.f});
@@ -262,7 +262,7 @@ void AIChatPopup::onGenerate(CCObject*) {
                 for (auto const& entry : m_history) {
                     auto speaker = entry.first == "user" ? "YOU" :
                         (assistantName == "nyjels" ? "NYJELS AI" : "ROTEDLODPO AI");
-                    transcript += fmt::format("{}:\\n{}\\n\\n", speaker, entry.second);
+                    transcript += fmt::format("{}:\n{}\n\n", speaker, entry.second);
                 }
                 result = transcript;
                 showAINotice("AI response received", NotificationIcon::Success);
