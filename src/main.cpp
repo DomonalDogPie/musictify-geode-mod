@@ -68,14 +68,15 @@ class $modify(MyPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
-        // Add floating button to UI layer so it stays on screen (not affected by camera).
-        if (m_uiLayer) {
-            FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
-        } else {
-            FloatingMusicButton::ensureInParent(this, 1000);
-        }
-
+        // Musictify must not play during a level or a level test.
+        MusicManager::get().stop();
         return true;
+    }
+
+    void onEnter() {
+        PlayLayer::onEnter();
+        // Also stop tracks if gameplay is re-entered after a pause.
+        MusicManager::get().stop();
     }
 };
 
