@@ -116,9 +116,21 @@ export default {
       return reply("Use POST /v1/chat for AI requests, or GET /health to check setup.", 405);
     }
 
+    const contentLength = Number(request.headers.get("Content-Length") || 0);
+    if (Number.isFinite(contentLength) && contentLength > 24000) {
+      return reply("The request body is too large. Keep prompts and conversation history shorter.", 413);
+    }
+
     let body;
     try {
-      body = await request.json();
+      const rawBody = await request.text();
+      if (rawBody.length > 24000) {
+        return reply("The request body is too large. Keep prompts and conversation history shorter.", 413);
+      }
+      body = JSON.parse(rawBody);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return reply("The request body must be a JSON object.", 400);
+      }
     } catch {
       return reply("The request body must be valid JSON.", 400);
     }
