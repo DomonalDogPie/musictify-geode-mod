@@ -2,6 +2,8 @@
 #include <Geode/ui/TextInput.hpp>
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
+#include <fmt/format.h>
 
 using namespace geode::prelude;
 
@@ -46,7 +48,7 @@ MusicSettingsPopup* MusicSettingsPopup::create() {
     CC_SAFE_DELETE(ret);
     return nullptr;
 }
-void MusicSettingsPopup::show() {
+void MusicSettingsPopup::open() {
     auto popup = create();
     if (popup) popup->show();
 }
@@ -77,7 +79,7 @@ bool MusicSettingsPopup::init() {
         spr->setScale(0.43f);
         auto btn = CCMenuItemExt::createSpriteExtra(spr, [key](auto) {
             Mod::get()->setSavedValue("theme", std::string(key));
-            MusicSettingsPopup::show();
+            MusicSettingsPopup::open();
         });
         btn->setPosition({x, cs.height - 76.f});
         menu->addChild(btn);
