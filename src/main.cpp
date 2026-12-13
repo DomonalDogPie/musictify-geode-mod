@@ -6,6 +6,9 @@
 #include "FloatingButton.hpp"
 #include "MusicManager.hpp"
 
+#include <vector>
+#include <cmath>
+
 using namespace geode::prelude;
 
 class $modify(MyMenuLayer, MenuLayer) {
@@ -47,7 +50,6 @@ class $modify(MyMenuLayer, MenuLayer) {
             this->addChild(myMenu);
         }
 
-        // The draggable shortcut is intentionally limited to menus and the editor.
         FloatingMusicButton::ensureInParent(this, 100);
         return true;
     }
@@ -62,24 +64,48 @@ class $modify(MyLevelEditorLayer, LevelEditorLayer) {
     bool init(GJGameLevel* level, bool p1) {
         if (!LevelEditorLayer::init(level, p1)) return false;
 
-        if (m_uiLayer) {
-            FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
+        // Attach editor controls directly to LevelEditorLayer. Some GD versions
+        // create or resize m_uiLayer later, which made child buttons disappear.
+        FloatingMusicButton::ensureInParent(this, 9998);
 
+        if (!this->getChildByID("musictify-ai-editor-menu"_spr)) {
             auto win = CCDirector::get()->getWinSize();
             auto menu = CCMenu::create();
-            menu->setID("musictify-ai-builder-menu"_spr);
+            menu->setID("musictify-ai-editor-menu"_spr);
             menu->setPosition({0.f, 0.f});
 
-            auto sprite = ButtonSprite::create("AI Builder", "bigFont.fnt", "GJ_button_02.png", 0.7f);
-            sprite->setScale(0.42f);
-            auto button = CCMenuItemSpriteExtra::create(
-                sprite, this, menu_selector(MyLevelEditorLayer::onOpenAIBuilder)
+            constexpr float radius = 24.f;
+            constexpr int segments = 48;
+            std::vector<CCPoint> verts;
+            verts.reserve(segments);
+            for (int i = 0; i < segments; ++i) {
+                float a = (float)i / (float)segments * 6.28318530718f;
+                verts.emplace_back(cosf(a) * radius + radius, sinf(a) * radius + radius);
+            }
+
+            auto icon = CCNode::create();
+            icon->setContentSize({radius * 2.f, radius * 2.f});
+            auto circle = CCDrawNode::create();
+            circle->drawPolygon(
+                verts.data(),
+                static_cast<unsigned int>(verts.size()),
+                ccc4FFromccc4B({145, 75, 220, 245}),
+                2.f,
+                ccc4FFromccc4B({225, 195, 255, 255})
             );
-            button->setPosition({win.width - 52.f, win.height - 78.f});
+            icon->addChild(circle);
+            auto aiLabel = CCLabelBMFont::create("AI", "bigFont.fnt");
+            aiLabel->setScale(0.55f);
+            aiLabel->setPosition({radius, radius});
+            icon->addChild(aiLabel);
+
+            auto button = CCMenuItemSpriteExtra::create(
+                icon, this, menu_selector(MyLevelEditorLayer::onOpenAIBuilder)
+            );
+            button->setID("musictify-ai-editor-button"_spr);
+            button->setPosition({win.width - 42.f, win.height - 105.f});
             menu->addChild(button);
-            m_uiLayer->addChild(menu, 2000);
-        } else {
-            FloatingMusicButton::ensureInParent(this, 1000);
+            this->addChild(menu, 10000);
         }
         return true;
     }
