@@ -424,6 +424,41 @@ protected:
         auto imageMenu = CCMenu::create();
         imageMenu->setPosition({0, 0});
         m_mainLayer->addChild(imageMenu);
+
+        // Image preview thumbnail. It uses the same local image path as the player
+        // background, so the user can check the selected picture before saving.
+        auto imagePreviewFrame = CCLayerColor::create({12, 12, 12, 255}, 52.f, 38.f);
+        imagePreviewFrame->setPosition({cs.width / 2.f - 94.f, 20.f});
+        imagePreviewFrame->setID("musictify-theme-image-preview-frame");
+        m_mainLayer->addChild(imagePreviewFrame, 2);
+
+        auto savedImagePath = Mod::get()->getSavedValue<std::string>("theme-image-path", "");
+        std::error_code savedImageError;
+        bool savedImageExists = !savedImagePath.empty() &&
+            std::filesystem::exists(savedImagePath, savedImageError) && !savedImageError;
+        if (savedImageExists) {
+            auto thumbnail = CCSprite::create(savedImagePath.c_str());
+            if (thumbnail) {
+                auto size = thumbnail->getContentSize();
+                if (size.width > 0.f && size.height > 0.f) {
+                    thumbnail->setScale(std::min(48.f / size.width, 34.f / size.height));
+                    thumbnail->setPosition({26.f, 19.f});
+                    thumbnail->setID("musictify-theme-image-preview");
+                    imagePreviewFrame->addChild(thumbnail);
+                }
+            }
+        }
+
+        auto imagePreviewLabel = CCLabelBMFont::create(
+            savedImageExists ? "Selected image" : "No image",
+            "chatFont.fnt"
+        );
+        imagePreviewLabel->setScale(0.27f);
+        imagePreviewLabel->setColor({185, 185, 185});
+        imagePreviewLabel->setPosition({cs.width / 2.f - 28.f, 10.f});
+        imagePreviewLabel->setID("musictify-theme-image-preview-label");
+        m_mainLayer->addChild(imagePreviewLabel, 3);
+
         auto imageSpr = ButtonSprite::create("Choose Image", "bigFont.fnt", "GJ_button_05.png", 0.7f);
         imageSpr->setScale(0.38f);
         auto imageBtn = CCMenuItemExt::createSpriteExtra(imageSpr, [this](auto) {
@@ -455,10 +490,28 @@ protected:
                     return;
                 }
                 Mod::get()->setSavedValue("theme-image-path", destination.string());
-                FLAlertLayer::create("Musictify", "Background image saved. Reopen Musictify to view it.", "OK")->show();
+
+                // Refresh the thumbnail immediately after a successful selection.
+                if (auto frame = self->m_mainLayer->getChildByID("musictify-theme-image-preview-frame")) {
+                    frame->removeChildByID("musictify-theme-image-preview", true);
+                    auto thumbnail = CCSprite::create(destination.string().c_str());
+                    if (thumbnail) {
+                        auto size = thumbnail->getContentSize();
+                        if (size.width > 0.f && size.height > 0.f) {
+                            thumbnail->setScale(std::min(48.f / size.width, 34.f / size.height));
+                            thumbnail->setPosition({26.f, 19.f});
+                            thumbnail->setID("musictify-theme-image-preview");
+                            frame->addChild(thumbnail);
+                        }
+                    }
+                }
+                if (auto label = typeinfo_cast<CCLabelBMFont*>(self->m_mainLayer->getChildByID("musictify-theme-image-preview-label"))) {
+                    label->setString("Selected image");
+                }
+                FLAlertLayer::create("Musictify", "Background image selected. Check the preview, then save your theme.", "OK")->show();
             });
         });
-        imageBtn->setPosition({cs.width / 2.f, 38.f});
+        imageBtn->setPosition({cs.width / 2.f + 58.f, 38.f});
         imageMenu->addChild(imageBtn);
 
         // A clearly visible theme-search action, separate from the music search.
