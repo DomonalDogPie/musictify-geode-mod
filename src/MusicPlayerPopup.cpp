@@ -50,6 +50,31 @@ static ccColor4B musicThemeColor(std::string const& slot) {
         if (slot == "row-a") return {35, 61, 49, 255};
         if (slot == "row-b") return {27, 49, 40, 255};
     }
+    if (theme == "midnight") {
+        if (slot == "panel") return {12, 15, 28, 250};
+        if (slot == "accent") return {112, 145, 255, 255};
+        if (slot == "search") return {25, 31, 52, 255};
+        if (slot == "now") return {25, 32, 54, 255};
+        if (slot == "list") return {16, 22, 39, 255};
+        if (slot == "row-a") return {29, 37, 61, 255};
+        if (slot == "row-b") return {22, 29, 49, 255};
+    } else if (theme == "rose") {
+        if (slot == "panel") return {36, 20, 31, 248};
+        if (slot == "accent") return {255, 125, 174, 255};
+        if (slot == "search") return {61, 34, 50, 255};
+        if (slot == "now") return {63, 35, 52, 255};
+        if (slot == "list") return {42, 24, 36, 255};
+        if (slot == "row-a") return {69, 39, 57, 255};
+        if (slot == "row-b") return {53, 30, 45, 255};
+    } else if (theme == "mono") {
+        if (slot == "panel") return {20, 20, 22, 250};
+        if (slot == "accent") return {205, 210, 220, 255};
+        if (slot == "search") return {43, 43, 47, 255};
+        if (slot == "now") return {42, 42, 46, 255};
+        if (slot == "list") return {27, 27, 30, 255};
+        if (slot == "row-a") return {49, 49, 54, 255};
+        if (slot == "row-b") return {38, 38, 42, 255};
+    }
     if (slot == "panel") return {15, 20, 29, 248};
     if (slot == "accent") return {48, 190, 218, 255};
     if (slot == "search") return {29, 39, 52, 255};
@@ -653,7 +678,7 @@ void MusicPlayerPopup::onDownload(CCObject*) {
 }
 
 void MusicPlayerPopup::onTheme(CCObject*) {
-    static std::vector<std::string> const themes = {"ocean", "purple", "sunset", "forest"};
+    static std::vector<std::string> const themes = {"ocean", "purple", "sunset", "forest", "midnight", "rose", "mono"};
     auto current = Mod::get()->getSettingValue<std::string>("music-theme");
     auto it = std::find(themes.begin(), themes.end(), current);
     auto next = (it == themes.end() || ++it == themes.end()) ? themes.front() : *it;
