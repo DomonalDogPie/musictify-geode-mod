@@ -40,12 +40,12 @@ History is limited to the most recent 12 entries and 12,000 combined characters.
 ## Assistants
 
 - Rotedlodpo is the Geometry Dash level-building copilot. It uses a design-review workflow and model thinking budget to produce more coherent gameplay, decoration, effect, and synchronization plans.
-- Nyjels is the broader planning and development assistant. It uses a higher reasoning budget, deeper technical checks, and root-cause debugging guidance, and is guarded by the configured bearer token.
+- Nyjels is the broader planning and development assistant. It uses the separate `GEMINI_NYJELS_MODEL` setting and, with `gemini-4-neon`, the documented `XHIGH` thinking level for maximum reasoning effort. It also uses deeper technical checks and root-cause debugging guidance, and is guarded by the configured bearer token.
 
 The bearer-token check is a shared-secret gate, not a full identity provider. Anyone who obtains the token can use it. Do not distribute it, commit it, or assume a client-side setting makes it impossible to extract. A trusted account identity flow remains future work.
 
 ## Deployment
 
-After changing `backend/worker.js`, deploy the updated Worker using the Cloudflare dashboard or the adult-managed Wrangler workflow. Confirm the deployment by checking `/health`, then test a Rotedlodpo follow-up question to confirm session history works. The health endpoint alone cannot prove which source revision is deployed. After deploying these changes, test multi-turn chat and a layout follow-up with both assistants. The Worker applies Gemini 2.5 thinking budgets or Gemini 3 HIGH/MEDIUM thinking levels based on the configured model family. The Wrangler default is Gemini 3.8 Flash; update the deployed Cloudflare GEMINI_MODEL variable to the same model and redeploy the Worker.
+After changing `backend/worker.js`, deploy the updated Worker using the Cloudflare dashboard or the adult-managed Wrangler workflow. Confirm the deployment by checking `/health`, then test a Rotedlodpo follow-up question to confirm session history works. The health endpoint alone cannot prove which source revision is deployed. After deploying these changes, test multi-turn chat and a layout follow-up with both assistants. The Worker selects a model per assistant. The Wrangler defaults are Gemini 3.8 Flash for Rotedlodpo and Gemini 4 Neon with XHIGH thinking for Nyjels. Gemini 4 model access may depend on project eligibility, region, quota, and billing. If the API key cannot access Gemini 4 Neon, Nyjels requests will fail until an eligible model is configured. Update the deployed Cloudflare `GEMINI_NYJELS_MODEL` variable and redeploy the Worker.
 
 An eligible adult/project administrator should review hosting/provider terms and manage provider accounts and billing. Free-tier quotas and model availability can change.
