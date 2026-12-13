@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.2.1
+- Fixed the Android build error caused by calling `setOpacity` on a base `CCNode`.
+- Replaced the playlist scroll view with Alpha's UI Pack `AdvancedScrollLayer` for inertial scrolling and improved touch handling.
+- Added namespaced node IDs to the main player and playlist elements.
+- Updated the minimum Geode version to 6.1.0 and declared Alpha's UI Pack as a required dependency.
+
+
 ## v2.2.0
 - Added an animated Musictify loading screen with a branded title, equalizer bars and progress animation.
 - Added smooth entrance animations for the player header, buttons and playlist rows.
