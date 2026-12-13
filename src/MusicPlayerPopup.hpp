@@ -12,6 +12,8 @@ protected:
     void refreshList(std::string const& filter = "");
     void refreshControls();
     void refreshNowPlaying();
+    void applyTheme();
+    void onTheme(cocos2d::CCObject*);
 
     void onPlayStop(cocos2d::CCObject*);
     void onPrev(cocos2d::CCObject*);
@@ -24,6 +26,10 @@ protected:
     void onSearch(cocos2d::CCObject*);
     void onDownload(cocos2d::CCObject*);
 
+    cocos2d::CCLayerColor* m_panel = nullptr;
+    cocos2d::CCLayerColor* m_accent = nullptr;
+    cocos2d::CCLayerColor* m_nowBg = nullptr;
+    cocos2d::CCLayerColor* m_listBg = nullptr;
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
     cocos2d::CCLabelBMFont* m_nowLabel = nullptr;
     cocos2d::CCLabelBMFont* m_subLabel = nullptr;
