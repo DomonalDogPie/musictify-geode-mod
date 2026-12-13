@@ -46,6 +46,21 @@ static std::string toLowerStr(std::string s) {
     return s;
 }
 
+static void animateEntrance(CCNode* node, float delay = 0.f) {
+    if (!node) return;
+    node->setScale(0.88f);
+    node->setOpacity(0);
+    node->runAction(CCSequence::create(
+        CCDelayTime::create(delay),
+        CCSpawn::create(
+            CCScaleTo::create(0.20f, 1.f),
+            CCFadeTo::create(0.20f, 255),
+            nullptr
+        ),
+        nullptr
+    ));
+}
+
 
 static void saveThemeColors(int r, int g, int b, int ar, int ag, int ab) {
     auto mod = Mod::get();
@@ -391,12 +406,15 @@ bool MusicPlayerPopup::init() {
     actionsMenu->setPosition({0, 0});
     m_mainLayer->addChild(actionsMenu);
 
+    float entranceDelay = 0.f;
     auto mkSmallBtn = [&](char const* label, SEL_MenuHandler sel, float x, float y, char const* bg = "GJ_button_04.png", float scale = 0.40f) {
         auto spr = ButtonSprite::create(label, "bigFont.fnt", bg, 0.7f);
         spr->setScale(scale);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
         btn->setPosition({x, y});
         actionsMenu->addChild(btn);
+        animateEntrance(btn, entranceDelay);
+        entranceDelay += 0.045f;
         return btn;
     };
 
