@@ -266,6 +266,8 @@ void AIChatPopup::onGenerate(CCObject*) {
         [this, prompt, assistantName](web::WebResponse response) {
             if (m_generateButton) m_generateButton->setEnabled(true);
             if (!m_resultLabel) return;
+            m_resultLabel->stopAllActions();
+            m_resultLabel->setOpacity(255);
 
             auto result = response.string().unwrapOr("The server returned an unreadable response.");
             if (!response.ok()) {
