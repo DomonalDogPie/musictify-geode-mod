@@ -2,6 +2,7 @@
 #include "AIBuilder.hpp"
 
 #include <Geode/binding/LevelEditorLayer.hpp>
+#include <Geode/ui/Notification.hpp>
 #include <Geode/binding/GameObject.hpp>
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/web.hpp>
@@ -10,6 +11,10 @@
 #include <cmath>
 
 using namespace geode::prelude;
+
+static void showAINotice(std::string const& message, NotificationIcon icon) {
+    Notification::create(message, icon, NOTIFICATION_DEFAULT_TIME)->show();
+}
 
 namespace {
 std::string jsonEscape(std::string const& value) {
@@ -159,6 +164,7 @@ void AIChatPopup::onGenerate(CCObject*) {
         result += fmt::format("\n{}\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
         m_resultLabel->setString(result.c_str());
         m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
+        showAINotice("Offline building preview generated", NotificationIcon::Success);
         return;
     }
 
@@ -188,7 +194,10 @@ void AIChatPopup::onGenerate(CCObject*) {
 
             auto result = response.string().unwrapOr("The server returned an unreadable response.");
             if (!response.ok()) {
-                result = fmt::format("AI connection error (HTTP {}).\n{}", response.code(), result);
+                result = fmt::format("AI connection error (HTTP {}).\\n{}", response.code(), result);
+                showAINotice("AI request failed", NotificationIcon::Error);
+            } else {
+                showAINotice("AI response received", NotificationIcon::Success);
             }
             if (result.size() > 2800) result.resize(2800);
             m_resultLabel->setString(result.c_str());
