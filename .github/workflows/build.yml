@@ -7,6 +7,7 @@ on:
       - "main"
       - "master"
       - "development/ai-v3.0.0"
+      - "development/redesign-v4.0.0"
 
 jobs:
   build:
