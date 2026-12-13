@@ -164,6 +164,7 @@ bool AIChatPopup::init() {
 
 void AIChatPopup::onSwitchAssistant(CCObject*) {
     m_nyjelsSelected = !m_nyjelsSelected;
+    m_history.clear(); // Keep each assistant's conversation separate.
     auto label = m_nyjelsSelected ? "Nyjels AI  v" : "Rotedlodpo AI  v";
     auto sprite = ButtonSprite::create(label, "bigFont.fnt", "GJ_button_05.png", 0.7f);
     sprite->setScale(0.38f);
@@ -221,13 +222,21 @@ void AIChatPopup::onGenerate(CCObject*) {
         return;
     }
 
-    m_resultLabel->setString("Connecting to Rotedlodpo AI...");
+    m_resultLabel->setString("Thinking... I’m putting together a helpful answer.");
     if (m_generateButton) m_generateButton->setEnabled(false);
-    auto requestBody = fmt::format(
-        "{{\"assistant\":\"{}\",\"prompt\":\"{}\"}}",
-        m_nyjelsSelected ? "nyjels" : "rotedlodpo",
-        jsonEscape(prompt)
+    auto assistantName = m_nyjelsSelected ? std::string("nyjels") : std::string("rotedlodpo");
+    std::string requestBody = fmt::format(
+        "{{\"assistant\":\"{}\",\"prompt\":\"{}\",\"history\":[",
+        assistantName, jsonEscape(prompt)
     );
+    for (size_t i = 0; i < m_history.size(); ++i) {
+        if (i) requestBody += ",";
+        requestBody += fmt::format(
+            "{{\"role\":\"{}\",\"text\":\"{}\"}}",
+            m_history[i].first, jsonEscape(m_history[i].second)
+        );
+    }
+    requestBody += "]}";
     auto request = web::WebRequest();
     request.header("Content-Type", "application/json");
     request.header("Accept", "text/plain");
@@ -237,7 +246,7 @@ void AIChatPopup::onGenerate(CCObject*) {
 
     m_aiRequest.spawn(
         request.post(backendURL),
-        [this](web::WebResponse response) {
+        [this, prompt, assistantName](web::WebResponse response) {
             if (m_generateButton) m_generateButton->setEnabled(true);
             if (!m_resultLabel) return;
 
@@ -246,6 +255,16 @@ void AIChatPopup::onGenerate(CCObject*) {
                 result = fmt::format("AI connection error (HTTP {}).\\n{}", response.code(), result);
                 showAINotice("AI request failed", NotificationIcon::Error);
             } else {
+                m_history.emplace_back("user", prompt);
+                m_history.emplace_back("model", result);
+                while (m_history.size() > 12) m_history.erase(m_history.begin());
+                std::string transcript;
+                for (auto const& entry : m_history) {
+                    auto speaker = entry.first == "user" ? "YOU" :
+                        (assistantName == "nyjels" ? "NYJELS AI" : "ROTEDLODPO AI");
+                    transcript += fmt::format("{}:\\n{}\\n\\n", speaker, entry.second);
+                }
+                result = transcript;
                 showAINotice("AI response received", NotificationIcon::Success);
             }
             if (result.size() > 2800) result.resize(2800);
