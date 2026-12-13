@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
-#include <fmt/format.h>
+#include <fmt/format.h>\n#include <Geode/utils/file.hpp>\n#include <Geode/utils/async.hpp>\n#include <filesystem>
 
 using namespace geode::prelude;
 
@@ -115,7 +115,7 @@ bool MusicSettingsPopup::init() {
     menu->addChild(createBtn);
 
     m_autoLabel = label("", 8.f, 0.30f);
-    auto autoSpr = ButtonSprite::create(autoPlayEnabled() ? "Automatic music play: ON" : "Automatic music play: OFF", "bigFont.fnt", "GJ_button_04.png", 0.7f);
+    auto bgSpr = ButtonSprite::create("Choose Background Image", "bigFont.fnt", "GJ_button_05.png", 0.7f);\n    bgSpr->setScale(0.35f);\n    auto bgBtn = CCMenuItemExt::createSpriteExtra(bgSpr, [this](auto) { onChooseBackground(nullptr); });\n    bgBtn->setPosition({cs.width/2.f, 68.f});\n    menu->addChild(bgBtn);\n\n    auto autoSpr = ButtonSprite::create(autoPlayEnabled() ? "Automatic music play: ON" : "Automatic music play: OFF", "bigFont.fnt", "GJ_button_04.png", 0.7f);
     autoSpr->setScale(0.35f);
     auto autoBtn = CCMenuItemExt::createSpriteExtra(autoSpr, [this](auto) { onToggleAutoPlay(nullptr); });
     autoBtn->setPosition({cs.width/2.f, 8.f});
@@ -153,4 +153,34 @@ void MusicSettingsPopup::onSearchTheme(CCObject*) {
         result = all.find(q) != std::string::npos ? "Matching themes are available above or in Custom." : "No matching built-in theme. Create a custom colour theme below.";
     }
     FLAlertLayer::create("Theme Search", result.c_str(), "OK")->show();
+}
+
+void MusicSettingsPopup::onChooseBackground(CCObject*) {
+    file::FilePickOptions options;
+    options.filters.push_back({
+        .description = "Image Files",
+        .files = { "*.png", "*.jpg", "*.jpeg" }
+    });
+    Ref<MusicSettingsPopup> self = this;
+    async::spawn(file::pick(file::PickMode::OpenFile, options), [self](file::PickResult result) {
+        if (!self || !result.isOk()) return;
+        auto picked = result.unwrap();
+        if (!picked.has_value()) return;
+        auto source = std::filesystem::path(picked.value().string());
+        auto ext = source.extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (ext != ".png" && ext != ".jpg" && ext != ".jpeg") {
+            FLAlertLayer::create("Musictify", "Please choose a PNG or JPG image.", "OK")->show();
+            return;
+        }
+        auto dest = std::filesystem::path(Mod::get()->getSaveDir().string()) / ("custom-background" + ext);
+        std::error_code ec;
+        std::filesystem::copy_file(source, dest, std::filesystem::copy_options::overwrite_existing, ec);
+        if (ec) {
+            FLAlertLayer::create("Musictify", "Could not copy the selected background image.", "OK")->show();
+            return;
+        }
+        Mod::get()->setSavedValue("custom-background-path", dest.string());
+        FLAlertLayer::create("Musictify", "Custom background saved. Reopen Musictify to see it.", "OK")->show();
+    });
 }
