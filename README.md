@@ -1,21 +1,30 @@
 # Musictify (Geode Mod)
 
-A Geometry Dash Geode mod that adds an in-game music player and a draggable floating button.
+A Geometry Dash Geode mod that adds an in-game music player, a draggable floating button, and an offline level-layout builder.
 
 **Mod ID:** `dominaldogpie.musictify`  
 **Developer:** DominalDogPie  
-**Current source version:** `v2.0.3`
+**Current source version:** `v2.0.4`
 
 ## Features
 
 - Circular **♪** button on the Geometry Dash main menu.
 - Floating music-player access on supported game and editor layers.
 - Import and play local audio files, manage a playlist, and switch tracks.
-- **Offline AI Builder preview:** enter a theme such as space, nature, lava, or neon to receive a style, color palette, layout idea, and decoration suggestions.
+- **Offline AI Builder:** choose a theme such as space, nature, lava, or neon to generate a small block layout pattern.
+- **Editor placement:** open the AI Builder from the editor's **AI Builder** button, then tap **Place Layout** to add the generated basic blocks to the level.
 
 ## AI Builder status
 
-The current builder is a small offline, rule-based prototype. It does not connect to an online AI service, does not use an API key, and does not automatically create or place Geometry Dash objects. Its output is a set of suggestions for the player to use while building.
+The current builder is a small offline, rule-based prototype. It does not connect to an online AI service or use an API key. It creates fixed theme-based patterns, not responses from a real language model.
+
+In editor mode, the Place Layout action:
+- Adds a small pattern made from standard block objects.
+- Limits each pattern to a small number of objects.
+- Checks for nearby existing objects and shifts the pattern right to find a clearer patch.
+- Uses the editor's object creation path with undo tracking, then refreshes editor options.
+
+The generated blocks are basic and uncolored. Review the placement and use the editor's Undo command if you do not want the result. This feature still needs compilation and real-device testing before it can be called verified.
 
 The planned assistants are:
 - **Rotedlodpo AI:** intended for general decoration and layout-building help.
@@ -27,13 +36,14 @@ Neither online AI access nor secure owner verification is implemented yet. A fut
 
 This is a Geode source project. Building requires a compatible Geode SDK and the matching Geometry Dash platform toolchain.
 
-The repository includes a GitHub Actions workflow for Android32 and Android64 builds. Pushes to `main`, `master`, and `development/ai-v3.0.0` are configured to trigger it. You can also start it manually from the repository's **Actions** tab using **Build Geode Mod**.
+The GitHub Actions workflow is configured for Android32 and Android64 and watches `main`, `master`, and `development/ai-v3.0.0`. It can also be started manually from the repository's **Actions** tab using **Build Geode Mod**.
 
 When a workflow run succeeds, download the generated `Musictify-geode` artifact from that run. A source-code update is not the same thing as a compiled or device-tested release.
 
 ## Current limitations
 
-- The offline AI Builder produces suggestions only; it does not place objects in the level editor.
+- The offline builder uses predefined patterns, not genuine AI.
+- Generated layouts use standard uncolored blocks; decoration, colors, and polish remain manual.
 - No real AI provider is connected.
 - Nyjels AI owner-only authorization is not implemented.
 - Builds and runtime behavior still need to be verified on real devices before claiming platform support.
