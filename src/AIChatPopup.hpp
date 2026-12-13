@@ -3,6 +3,8 @@
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
 #include <Geode/Geode.hpp>
+#include <Geode/utils/async.hpp>
+#include <Geode/utils/web.hpp>
 
 class LevelEditorLayer;
 
@@ -15,7 +17,7 @@ protected:
     geode::TextInput* m_promptInput = nullptr;
     cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
     LevelEditorLayer* m_editorLayer = nullptr;
-    bool m_hasGeneratedPlan = false;
+    geode::async::TaskHolder<geode::utils::web::WebResponse> m_aiRequest;
 
 public:
     static AIChatPopup* create(LevelEditorLayer* editorLayer = nullptr);
