@@ -159,6 +159,15 @@ protected:
         imageBtn->setPosition({cs.width / 2.f, 38.f});
         imageMenu->addChild(imageBtn);
 
+        // A clearly visible theme-search action, separate from the music search.
+        auto themeSearchSpr = ButtonSprite::create("Search Themes", "bigFont.fnt", "GJ_button_01.png", 0.7f);
+        themeSearchSpr->setScale(0.38f);
+        auto themeSearchBtn = CCMenuItemExt::createSpriteExtra(themeSearchSpr, [](auto) {
+            web::openLinkInBrowser("https://www.google.com/search?q=Geometry+Dash+Geode+UI+themes");
+        });
+        themeSearchBtn->setPosition({cs.width / 2.f, 66.f});
+        imageMenu->addChild(themeSearchBtn);
+
         auto note = CCLabelBMFont::create("Colors and image are saved for the next opening.", "chatFont.fnt");
         note->setScale(0.30f);
         note->setColor({145, 145, 145});
