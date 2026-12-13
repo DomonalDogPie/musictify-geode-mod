@@ -43,6 +43,12 @@
       "type": "string",
       "default": "ocean"
     },
+    "animated-backgrounds": {
+      "name": "Animated AI Backgrounds",
+      "description": "Enable subtle ambient motion in Musictify AI panels.",
+      "type": "bool",
+      "default": true
+    },
     "ui-animations": {
       "name": "UI Animations",
       "description": "Enable subtle popup fade-in and button feedback animations.",
