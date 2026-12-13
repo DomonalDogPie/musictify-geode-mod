@@ -91,15 +91,24 @@ bool AIChatPopup::init() {
     resultTitle->setPosition({20.f, size.height - 111.f});
     m_mainLayer->addChild(resultTitle);
 
+    // Give generated text its own inset panel, separate from the prompt and buttons.
+    auto responseBg = CCLayerColor::create(
+        {27, 32, 43, 255},
+        size.width - 34.f,
+        std::max(48.f, size.height - 170.f)
+    );
+    responseBg->setPosition({17.f, 50.f});
+    m_mainLayer->addChild(responseBg);
+
     m_resultLabel = CCLabelBMFont::create(
-        "Enter a building request and tap Generate.\nIf no backend URL is configured, the offline preview is used.",
+        "Enter a building request and tap Generate.\\nIf no backend URL is configured, the offline preview is used.",
         "chatFont.fnt"
     );
     m_resultLabel->setAnchorPoint({0.f, 1.f});
     m_resultLabel->setScale(0.40f);
     m_resultLabel->setColor({225, 230, 240});
-    m_resultLabel->setPosition({20.f, size.height - 128.f});
-    m_resultLabel->limitLabelWidth(size.width - 42.f, 0.40f, 0.1f);
+    m_resultLabel->setPosition({25.f, size.height - 128.f});
+    m_resultLabel->limitLabelWidth(size.width - 50.f, 0.40f, 0.1f);
     m_mainLayer->addChild(m_resultLabel);
 
     auto menu = CCMenu::create();
