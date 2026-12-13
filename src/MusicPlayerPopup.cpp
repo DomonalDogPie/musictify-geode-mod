@@ -169,6 +169,8 @@ bool MusicPlayerPopup::init() {
         infoSpr->addChild(ex);
     }
 
+    mkSmallBtn("Settings", menu_selector(MusicPlayerPopup::onSettings), right - 54.f, cs.height - 24.f, "GJ_button_04.png", 0.34f);
+
     // Layout zones
     float bottomH = 62.f;
     float listTop = searchY - 18.f;
@@ -479,6 +481,10 @@ void MusicPlayerPopup::onFiles(CCObject*) {
 
 void MusicPlayerPopup::onSearch(CCObject*) {
     onDownload(nullptr);
+}
+
+void MusicPlayerPopup::onSettings(CCObject*) {
+    MusicSettingsPopup::open();
 }
 
 class SimplePopup : public geode::Popup {
