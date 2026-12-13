@@ -72,6 +72,157 @@ static void saveThemeColors(int r, int g, int b, int ar, int ag, int ab) {
     mod->setSavedValue("theme-accent-b", ab);
 }
 
+static int themeInt(matjson::Value const& value, char const* key, int fallback) {
+    if (!value.contains(key)) return fallback;
+    auto parsed = value[key].asInt();
+    return parsed.isOk() ? parsed.unwrap() : fallback;
+}
+
+static std::string themeString(matjson::Value const& value, char const* key, std::string fallback = "") {
+    if (!value.contains(key)) return fallback;
+    auto parsed = value[key].asString();
+    return parsed.isOk() ? parsed.unwrap() : fallback;
+}
+
+static bool saveNamedTheme(std::string const& name) {
+    auto path = Mod::get()->getSaveDir() / "themes.json";
+    matjson::Value root = matjson::makeObject({});
+    std::error_code ec;
+    if (std::filesystem::exists(std::filesystem::path(path.string()), ec) && !ec) {
+        auto contents = file::readString(path.string());
+        if (contents) {
+            auto parsed = matjson::parse(contents.unwrap());
+            if (parsed.isOk()) {
+                auto parsedRoot = parsed.unwrap();
+                if (parsedRoot.isObject()) root = parsedRoot;
+            }
+        }
+    }
+
+    matjson::Value themes = matjson::Value::array();
+    if (root.contains("themes") && root["themes"].isArray()) {
+        auto existing = root["themes"].asArray();
+        if (existing.isOk()) themes = existing.unwrap();
+    }
+
+    auto theme = matjson::makeObject({});
+    theme["name"] = name;
+    theme["bg-r"] = Mod::get()->getSavedValue<int>("theme-bg-r", 18);
+    theme["bg-g"] = Mod::get()->getSavedValue<int>("theme-bg-g", 18);
+    theme["bg-b"] = Mod::get()->getSavedValue<int>("theme-bg-b", 18);
+    theme["accent-r"] = Mod::get()->getSavedValue<int>("theme-accent-r", 30);
+    theme["accent-g"] = Mod::get()->getSavedValue<int>("theme-accent-g", 215);
+    theme["accent-b"] = Mod::get()->getSavedValue<int>("theme-accent-b", 96);
+    theme["image"] = Mod::get()->getSavedValue<std::string>("theme-image-path", "");
+    themes.push(theme);
+    root["themes"] = themes;
+    return file::writeString(path.string(), root.dump()).isOk();
+}
+
+static void applyNamedTheme(matjson::Value const& theme) {
+    auto mod = Mod::get();
+    mod->setSavedValue("theme-bg-r", themeInt(theme, "bg-r", 18));
+    mod->setSavedValue("theme-bg-g", themeInt(theme, "bg-g", 18));
+    mod->setSavedValue("theme-bg-b", themeInt(theme, "bg-b", 18));
+    mod->setSavedValue("theme-accent-r", themeInt(theme, "accent-r", 30));
+    mod->setSavedValue("theme-accent-g", themeInt(theme, "accent-g", 215));
+    mod->setSavedValue("theme-accent-b", themeInt(theme, "accent-b", 96));
+    mod->setSavedValue("theme-image-path", themeString(theme, "image"));
+    mod->setSavedValue("theme-custom-name", themeString(theme, "name", "Custom theme"));
+}
+
+class MusictifySavedThemesPopup : public geode::Popup {
+protected:
+    bool init() {
+        auto win = CCDirector::get()->getWinSize();
+        float w = std::max(230.f, std::min(330.f, win.width - 20.f));
+        float h = std::max(190.f, std::min(300.f, win.height - 20.f));
+        if (!Popup::init(w, h)) return false;
+        setTitle("Saved Themes");
+        auto cs = m_mainLayer->getContentSize();
+        auto path = Mod::get()->getSaveDir() / "themes.json";
+        auto contents = file::readString(path.string());
+        if (!contents) {
+            auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
+            empty->setScale(0.42f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        auto parsed = matjson::parse(contents.unwrap());
+        if (!parsed.isOk()) {
+            auto empty = CCLabelBMFont::create("The saved theme library is empty or invalid.", "chatFont.fnt");
+            empty->setScale(0.40f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        auto root = parsed.unwrap();
+        if (!root.contains("themes") || !root["themes"].isArray()) {
+            auto empty = CCLabelBMFont::create("The saved theme library is empty or invalid.", "chatFont.fnt");
+            empty->setScale(0.40f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        auto arrayResult = root["themes"].asArray();
+        if (!arrayResult.isOk()) {
+            auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
+            empty->setScale(0.42f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        auto themes = arrayResult.unwrap();
+        if (themes.empty()) {
+            auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
+            empty->setScale(0.42f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        float viewW = cs.width - 20.f;
+        float viewH = cs.height - 28.f;
+        auto scroll = alpha::ui::AdvancedScrollLayer::create({viewW, viewH});
+        scroll->setDraggingEnabled(true);
+        scroll->setVerticalScrollWheel(true);
+        scroll->setOvershoot(12.f);
+        scroll->setFriction(0.90f);
+        scroll->setPosition({10.f, 10.f});
+        m_mainLayer->addChild(scroll);
+        auto menu = CCMenu::create();
+        menu->setPosition({0.f, 0.f});
+        float rowH = 34.f;
+        float totalH = std::max(viewH, rowH * static_cast<float>(themes.size()));
+        menu->setContentSize({viewW, totalH});
+        scroll->setInnerContentSize({viewW, totalH});
+        scroll->getContentLayer()->addChild(menu);
+        for (size_t i = 0; i < themes.size(); ++i) {
+            auto theme = themes[i];
+            auto name = themeString(theme, "name", fmt::format("Theme {}", i + 1));
+            auto sprite = ButtonSprite::create(name.c_str(), "bigFont.fnt", "GJ_button_04.png", 0.7f);
+            sprite->setScale(0.44f);
+            auto item = CCMenuItemExt::createSpriteExtra(sprite, [theme](auto) {
+                applyNamedTheme(theme);
+                FLAlertLayer::create("Musictify", "Theme loaded. Reopen Musictify to apply it.", "OK")->show();
+            });
+            item->setPosition({viewW / 2.f, totalH - rowH * (static_cast<float>(i) + 0.5f)});
+            item->setID(fmt::format("musictify-saved-theme-{}", i));
+            menu->addChild(item);
+        }
+        scroll->setScrollY(0.f);
+        return true;
+    }
+public:
+    static MusictifySavedThemesPopup* create() {
+        auto ret = new MusictifySavedThemesPopup();
+        if (ret && ret->init()) { ret->autorelease(); return ret; }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+};
+
+
 class MusictifyThemePopup : public geode::Popup {
 protected:
     bool init() {
@@ -244,156 +395,6 @@ public:
     }
 };
 
-
-static int themeInt(matjson::Value const& value, char const* key, int fallback) {
-    if (!value.contains(key)) return fallback;
-    auto parsed = value[key].asInt();
-    return parsed.isOk() ? parsed.unwrap() : fallback;
-}
-
-static std::string themeString(matjson::Value const& value, char const* key, std::string fallback = "") {
-    if (!value.contains(key)) return fallback;
-    auto parsed = value[key].asString();
-    return parsed.isOk() ? parsed.unwrap() : fallback;
-}
-
-static bool saveNamedTheme(std::string const& name) {
-    auto path = Mod::get()->getSaveDir() / "themes.json";
-    matjson::Value root = matjson::makeObject({});
-    std::error_code ec;
-    if (std::filesystem::exists(std::filesystem::path(path.string()), ec) && !ec) {
-        auto contents = file::readString(path.string());
-        if (contents) {
-            auto parsed = matjson::parse(contents.unwrap());
-            if (parsed.isOk()) {
-                auto parsedRoot = parsed.unwrap();
-                if (parsedRoot.isObject()) root = parsedRoot;
-            }
-        }
-    }
-
-    matjson::Value themes = matjson::Value::array();
-    if (root.contains("themes") && root["themes"].isArray()) {
-        auto existing = root["themes"].asArray();
-        if (existing.isOk()) themes = existing.unwrap();
-    }
-
-    auto theme = matjson::makeObject({});
-    theme["name"] = name;
-    theme["bg-r"] = Mod::get()->getSavedValue<int>("theme-bg-r", 18);
-    theme["bg-g"] = Mod::get()->getSavedValue<int>("theme-bg-g", 18);
-    theme["bg-b"] = Mod::get()->getSavedValue<int>("theme-bg-b", 18);
-    theme["accent-r"] = Mod::get()->getSavedValue<int>("theme-accent-r", 30);
-    theme["accent-g"] = Mod::get()->getSavedValue<int>("theme-accent-g", 215);
-    theme["accent-b"] = Mod::get()->getSavedValue<int>("theme-accent-b", 96);
-    theme["image"] = Mod::get()->getSavedValue<std::string>("theme-image-path", "");
-    themes.push(theme);
-    root["themes"] = themes;
-    return file::writeString(path.string(), root.dump()).isOk();
-}
-
-static void applyNamedTheme(matjson::Value const& theme) {
-    auto mod = Mod::get();
-    mod->setSavedValue("theme-bg-r", themeInt(theme, "bg-r", 18));
-    mod->setSavedValue("theme-bg-g", themeInt(theme, "bg-g", 18));
-    mod->setSavedValue("theme-bg-b", themeInt(theme, "bg-b", 18));
-    mod->setSavedValue("theme-accent-r", themeInt(theme, "accent-r", 30));
-    mod->setSavedValue("theme-accent-g", themeInt(theme, "accent-g", 215));
-    mod->setSavedValue("theme-accent-b", themeInt(theme, "accent-b", 96));
-    mod->setSavedValue("theme-image-path", themeString(theme, "image"));
-    mod->setSavedValue("theme-custom-name", themeString(theme, "name", "Custom theme"));
-}
-
-class MusictifySavedThemesPopup : public geode::Popup {
-protected:
-    bool init() {
-        auto win = CCDirector::get()->getWinSize();
-        float w = std::max(230.f, std::min(330.f, win.width - 20.f));
-        float h = std::max(190.f, std::min(300.f, win.height - 20.f));
-        if (!Popup::init(w, h)) return false;
-        setTitle("Saved Themes");
-        auto cs = m_mainLayer->getContentSize();
-        auto path = Mod::get()->getSaveDir() / "themes.json";
-        auto contents = file::readString(path.string());
-        if (!contents) {
-            auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
-            empty->setScale(0.42f);
-            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
-            m_mainLayer->addChild(empty);
-            return true;
-        }
-        auto parsed = matjson::parse(contents.unwrap());
-        if (!parsed.isOk()) {
-            auto empty = CCLabelBMFont::create("The saved theme library is empty or invalid.", "chatFont.fnt");
-            empty->setScale(0.40f);
-            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
-            m_mainLayer->addChild(empty);
-            return true;
-        }
-        auto root = parsed.unwrap();
-        if (!root.contains("themes") || !root["themes"].isArray()) {
-            auto empty = CCLabelBMFont::create("The saved theme library is empty or invalid.", "chatFont.fnt");
-            empty->setScale(0.40f);
-            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
-            m_mainLayer->addChild(empty);
-            return true;
-        }
-        auto arrayResult = root["themes"].asArray();
-        if (!arrayResult.isOk()) {
-            auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
-            empty->setScale(0.42f);
-            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
-            m_mainLayer->addChild(empty);
-            return true;
-        }
-        auto themes = arrayResult.unwrap();
-        if (themes.empty()) {
-            auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
-            empty->setScale(0.42f);
-            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
-            m_mainLayer->addChild(empty);
-            return true;
-        }
-        float viewW = cs.width - 20.f;
-        float viewH = cs.height - 28.f;
-        auto scroll = alpha::ui::AdvancedScrollLayer::create({viewW, viewH});
-        scroll->setDraggingEnabled(true);
-        scroll->setVerticalScrollWheel(true);
-        scroll->setOvershoot(12.f);
-        scroll->setFriction(0.90f);
-        scroll->setPosition({10.f, 10.f});
-        m_mainLayer->addChild(scroll);
-        auto menu = CCMenu::create();
-        menu->setPosition({0.f, 0.f});
-        float rowH = 34.f;
-        float totalH = std::max(viewH, rowH * static_cast<float>(themes.size()));
-        menu->setContentSize({viewW, totalH});
-        scroll->setInnerContentSize({viewW, totalH});
-        scroll->getContentLayer()->addChild(menu);
-        for (size_t i = 0; i < themes.size(); ++i) {
-            auto theme = themes[i];
-            auto name = themeString(theme, "name", fmt::format("Theme {}", i + 1));
-            auto sprite = ButtonSprite::create(name.c_str(), "bigFont.fnt", "GJ_button_04.png", 0.7f);
-            sprite->setScale(0.44f);
-            auto item = CCMenuItemExt::createSpriteExtra(sprite, [theme](auto) {
-                applyNamedTheme(theme);
-                FLAlertLayer::create("Musictify", "Theme loaded. Reopen Musictify to apply it.", "OK")->show();
-            });
-            item->setPosition({viewW / 2.f, totalH - rowH * (static_cast<float>(i) + 0.5f)});
-            item->setID(fmt::format("musictify-saved-theme-{}", i));
-            menu->addChild(item);
-        }
-        scroll->setScrollY(0.f);
-        return true;
-    }
-public:
-    static MusictifySavedThemesPopup* create() {
-        auto ret = new MusictifySavedThemesPopup();
-        if (ret && ret->init()) { ret->autorelease(); return ret; }
-        CC_SAFE_DELETE(ret);
-        return nullptr;
-    }
-};
 
 class MusictifySettingsPopup : public geode::Popup {
 protected:
