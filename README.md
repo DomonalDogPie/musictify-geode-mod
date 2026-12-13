@@ -1,57 +1,49 @@
 # Musictify (Geode Mod)
 
-A Geometry Dash Geode mod that adds an in-game music player, a draggable floating button, and an offline level-layout builder.
+A Geometry Dash Geode mod with an in-game music player, draggable floating button, offline layout preview, and an optional server-backed Rotedlodpo AI chat.
 
 **Mod ID:** `dominaldogpie.musictify`  
 **Developer:** DominalDogPie  
-**Current source version:** `v2.0.5`
+**Current source version:** `v2.0.6`  
+**Development branch:** `development/ai-v3.0.0`
 
 ## Features
 
 - Circular **♪** button on the Geometry Dash main menu.
 - Floating music-player access on supported game and editor layers.
 - Import and play local audio files, manage a playlist, and switch tracks.
-- **Offline AI Builder:** choose a theme such as space, nature, lava, or neon to generate a small block layout pattern.
-- **Editor placement:** open the AI Builder from the editor's **AI Builder** button, then tap **Place Layout** to add the generated basic blocks to the level.
+- Offline theme-based builder preview.
+- Editor placement of the offline builder's basic block patterns.
+- Optional asynchronous HTTPS connection from Rotedlodpo AI to a project-controlled backend.
 
-## AI Builder status
+## AI status
 
-The current builder is a small offline, rule-based prototype. It does not connect to an online AI service or use an API key. It creates fixed theme-based patterns, not responses from a real language model. Removing the placement ceiling does not make the patterns themselves unlimited: the current patterns are still small.
+### Rotedlodpo AI
+The v2.0.6 client can send a prompt to the configured HTTPS backend and display its text response. If **AI Backend URL** is blank, the existing offline rule-based preview is used instead.
 
-In editor mode, the Place Layout action:
-- Adds a small pattern made from standard block objects.
-- Has no fixed 40-object placement ceiling; every object in the generated plan is attempted.
-- Checks for nearby existing objects and shifts the pattern right to find a clearer patch.
-- Uses the editor's object creation path with undo tracking, then refreshes editor options.
+The backend code is in `backend/`. It is a Cloudflare Worker proxy for Gemini and keeps the provider key server-side. The Worker has not been deployed and no provider key has been configured, so live AI will not work until an adult project administrator completes the setup described in `backend/README.md`.
 
-The generated blocks are basic and uncolored. Review the placement and use the editor's Undo command if you do not want the result. This feature still needs compilation and real-device testing before it can be called verified.
+The first live connection is chat-only. AI-generated text is not yet converted into Geometry Dash objects. The Place Layout button still uses the offline pattern generator.
 
-The planned assistants are:
-- **Rotedlodpo AI:** intended for general decoration and layout-building help.
-- **Nyjels AI:** intended to be restricted to the project owner's verified account.
+### Nyjels AI
+Nyjels is not enabled. The Worker rejects Nyjels requests until a genuine server-verifiable account identity flow is implemented. A username sent by the client is not proof of ownership. Never embed an owner token or provider API key in the mod.
 
-Neither online AI access nor secure owner verification is implemented yet. A future online service must verify authorization on a trusted server; a username check performed only inside the mod would not be secure. Never put a private API key in the mod source or a distributed `.geode` file.
+## Security and usage
 
-## Build
+- Never commit API keys or other secrets.
+- Use HTTPS only.
+- Free-tier provider quotas can change and are not unlimited.
+- Do not promise unlimited requests or object creation; game memory, provider quotas, and device limits still apply.
+- Since the project owner is under 18, an eligible parent/guardian must review and handle any provider/hosting accounts and terms.
 
-This is a Geode source project. Building requires a compatible Geode SDK and the matching Geometry Dash platform toolchain.
+## Build and test
 
-The GitHub Actions workflow is configured for Android32 and Android64 and watches `main`, `master`, and `development/ai-v3.0.0`. It can also be started manually from the repository's **Actions** tab using **Build Geode Mod**.
-
-When a workflow run succeeds, download the generated `Musictify-geode` artifact from that run. A source-code update is not the same thing as a compiled or device-tested release.
+The Geode SDK and matching platform toolchain are required. The GitHub Actions workflow builds Android32 and Android64. A source commit is not a compiled or device-tested release. Check the Actions tab for the v2.0.6 commit before installing an artifact.
 
 ## Current limitations
 
-- The offline builder uses predefined patterns, not genuine AI.
-- Generated layouts use standard uncolored blocks; decoration, colors, and polish remain manual.
-- No real AI provider is connected.
-- Nyjels AI owner-only authorization is not implemented.
-- Builds and runtime behavior still need to be verified on real devices before claiming platform support.
-
-## Project structure
-
-- `mod.json` – mod metadata and supported game-version declarations
-- `CMakeLists.txt` – CMake and Geode SDK build configuration
-- `.github/workflows/build.yml` – Android CI build workflow
-- `src/` – C++ source code
-- `about.md` / `changelog.md` – Geode mod information and release notes
+- Online AI is not live until the Worker is deployed and configured.
+- Online chat does not yet create or place AI-generated objects.
+- Nyjels owner verification is not implemented.
+- Offline layout patterns remain small and use basic uncolored blocks.
+- Compilation and in-game testing are still required.
