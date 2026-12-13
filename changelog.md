@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.2.4
+- Spotify, Apple Music and YouTube Music presets now each change the player backdrop colour as well as the accent and panel styling.
+- Custom image backgrounds remain supported and can be cleared to restore the selected preset backdrop.
+
+
 ## v2.2.3
 - Added a Reset background option to clear a selected custom image and return to the theme background.
 
