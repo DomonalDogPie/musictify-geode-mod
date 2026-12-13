@@ -60,7 +60,7 @@ MusicPlayerPopup* MusicPlayerPopup::create() {
 static CCSize popupSizeForScreen() {
     auto win = CCDirector::get()->getWinSize();
     float w = std::clamp(win.width - 24.f, 300.f, 440.f);
-    float h = std::clamp(win.height - 24.f, 260.f, 320.f);
+    float h = std::clamp(win.height - 24.f, 280.f, 350.f);
     // on very wide screens keep it reasonable
     if (win.width > 560.f) w = std::min(w, 460.f);
     return {w, h};
@@ -81,13 +81,13 @@ bool MusicPlayerPopup::init() {
     float right = cs.width - pad - 8.f;
     float contentW = right - left;
 
-    // Dark Spotify/YT Music-like background
-    auto panel = CCLayerColor::create({18, 18, 18, 245}, cs.width - pad * 2.f, cs.height - pad * 2.f);
+    // Musictify's dark, cool-toned music workspace.
+    auto panel = CCLayerColor::create({15, 20, 29, 248}, cs.width - pad * 2.f, cs.height - pad * 2.f);
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
 
-    auto accent = CCLayerColor::create({30, 215, 96, 255}, 5.f, cs.height - pad * 2.f);
+    auto accent = CCLayerColor::create({48, 190, 218, 255}, 4.f, cs.height - pad * 2.f);
     accent->setPosition({pad, pad});
     m_mainLayer->addChild(accent, 0);
 
@@ -96,10 +96,10 @@ bool MusicPlayerPopup::init() {
     title->setAnchorPoint({0.f, 0.5f});
     title->setScale(0.68f);
     title->setPosition({left + 8.f, cs.height - 24.f});
-    title->setColor({30, 215, 96});
+    title->setColor({235, 245, 250});
     m_mainLayer->addChild(title);
 
-    auto by = CCLabelBMFont::create("by DominalDogPie | Made by AI", "chatFont.fnt");
+    auto by = CCLabelBMFont::create("YOUR MUSIC • YOUR GEOMETRY DASH", "chatFont.fnt");
     by->setAnchorPoint({0.f, 0.5f});
     by->setScale(0.38f);
     by->setPosition({left + 8.f, cs.height - 40.f});
@@ -115,9 +115,9 @@ bool MusicPlayerPopup::init() {
     m_mainLayer->addChild(gdver);
 
     // Search row
-    float searchY = cs.height - 64.f;
+    float searchY = cs.height - 70.f;
     float searchW = std::max(120.f, contentW * 0.48f);
-    auto searchBg = CCLayerColor::create({40, 40, 40, 255}, searchW, 22.f);
+    auto searchBg = CCLayerColor::create({29, 39, 52, 255}, searchW, 24.f);
     searchBg->setPosition({left + 6.f, searchY - 11.f});
     m_mainLayer->addChild(searchBg);
 
@@ -176,13 +176,13 @@ bool MusicPlayerPopup::init() {
     }
 
     // Layout zones
-    float bottomH = 62.f;
+    float bottomH = 66.f;
     float listTop = searchY - 18.f;
     float listBottom = pad + bottomH + 8.f;
     float listH = std::max(80.f, listTop - listBottom);
 
     // Now playing area
-    auto nowBg = CCLayerColor::create({28, 28, 28, 255}, contentW, bottomH - 6.f);
+    auto nowBg = CCLayerColor::create({28, 39, 52, 255}, contentW, bottomH - 6.f);
     nowBg->setPosition({left, pad + 6.f});
     m_mainLayer->addChild(nowBg);
 
@@ -197,7 +197,7 @@ bool MusicPlayerPopup::init() {
     m_subLabel->setAnchorPoint({0.f, 0.5f});
     m_subLabel->setScale(0.34f);
     m_subLabel->setPosition({left + 10.f, pad + 27.f});
-    m_subLabel->setColor({160, 160, 160});
+    m_subLabel->setColor({160, 177, 190});
     m_subLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
     m_mainLayer->addChild(m_subLabel);
 
@@ -205,7 +205,7 @@ bool MusicPlayerPopup::init() {
     m_statusLabel->setAnchorPoint({0.f, 0.5f});
     m_statusLabel->setScale(0.32f);
     m_statusLabel->setPosition({left + 10.f, pad + 14.f});
-    m_statusLabel->setColor({30, 215, 96});
+    m_statusLabel->setColor({70, 205, 225});
     m_statusLabel->limitLabelWidth(contentW - 150.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_statusLabel);
 
@@ -243,18 +243,18 @@ bool MusicPlayerPopup::init() {
     mkCtrl("Next", menu_selector(MusicPlayerPopup::onNext), nextX, cs.width < 360.f ? 0.32f : 0.36f, "GJ_button_04.png");
 
     // Playlist area
-    auto listBg = CCLayerColor::create({12, 12, 12, 255}, contentW, listH);
+    auto listBg = CCLayerColor::create({18, 26, 37, 255}, contentW, listH);
     listBg->setPosition({left, listBottom});
     m_mainLayer->addChild(listBg);
 
-    auto listTitle = CCLabelBMFont::create("YOUR PLAYLIST", "chatFont.fnt");
+    auto listTitle = CCLabelBMFont::create("YOUR LIBRARY", "chatFont.fnt");
     listTitle->setAnchorPoint({0.f, 0.5f});
     listTitle->setScale(0.38f);
     listTitle->setPosition({left + 8.f, listBottom + listH + 8.f});
     listTitle->setColor({150, 150, 150});
     m_mainLayer->addChild(listTitle);
 
-    auto listHint = CCLabelBMFont::create("Tap play | ? info | X remove", "chatFont.fnt");
+    auto listHint = CCLabelBMFont::create("PLAY  •  INFO  •  REMOVE", "chatFont.fnt");
     listHint->setAnchorPoint({1.f, 0.5f});
     listHint->setScale(0.28f);
     listHint->setPosition({right - 6.f, listBottom + listH + 8.f});
@@ -292,11 +292,11 @@ void MusicPlayerPopup::refreshNowPlaying() {
         m_nowLabel->setString(fmt::format("{}", cur->name).c_str());
         m_nowLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
         m_subLabel->setString(mgr.isPlaying() ? "Now playing" : "Paused / selected");
-        m_subLabel->setColor(mgr.isPlaying() ? ccColor3B{30, 215, 96} : ccColor3B{160, 160, 160});
+        m_subLabel->setColor(mgr.isPlaying() ? ccColor3B{70, 205, 225} : ccColor3B{160, 160, 160});
     } else {
         m_nowLabel->setString("No track selected");
         m_subLabel->setString("Import with Files or Search/DL");
-        m_subLabel->setColor({160, 160, 160});
+        m_subLabel->setColor({160, 177, 190});
     }
     m_subLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
 
@@ -331,7 +331,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         rows.push_back({i, tracks[i]});
     }
 
-    float rowH = 24.f;
+    float rowH = 28.f;
     float width = m_scroll->getContentSize().width;
     float viewH = m_scroll->getContentSize().height;
     float totalH = std::max(viewH, rowH * std::max<size_t>(rows.size(), 1));
@@ -358,7 +358,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         float y = totalH - rowH * (r + 0.5f);
 
         // row background
-        auto rowBg = CCLayerColor::create(r % 2 == 0 ? ccColor4B{26, 26, 26, 255} : ccColor4B{20, 20, 20, 255}, width, rowH - 1.f);
+        auto rowBg = CCLayerColor::create(r % 2 == 0 ? ccColor4B{31, 43, 57, 255} : ccColor4B{25, 36, 49, 255}, width, rowH - 1.f);
         rowBg->setPosition({0.f, y - rowH / 2.f + 0.5f});
         m_listMenu->addChild(rowBg);
 
@@ -368,7 +368,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         num->setAnchorPoint({0.f, 0.5f});
         num->setScale(0.32f);
         num->setPosition({4.f, y});
-        num->setColor(isCurrent ? ccColor3B{30, 215, 96} : ccColor3B{120, 120, 120});
+        num->setColor(isCurrent ? ccColor3B{70, 205, 225} : ccColor3B{120, 120, 120});
         m_listMenu->addChild(num);
 
         float rightReserved = 62.f; // space for ? and X
