@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cctype>
 #include <set>
+#include <unordered_set>
 
 using namespace geode::prelude;
 
@@ -535,6 +536,22 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 return;
             }
 
+            // Reserve a group ID that is unused anywhere in the current level.
+            // This prevents generated fade effects from affecting pre-existing objects.
+            std::unordered_set<int> usedGroupIDs;
+            for (unsigned int i = 0; i < m_editorLayer->m_objects->count(); ++i) {
+                auto existing = typeinfo_cast<GameObject*>(m_editorLayer->m_objects->objectAtIndex(i));
+                if (!existing) continue;
+                for (int groupIndex = 0; groupIndex < existing->m_groupCount; ++groupIndex) {
+                    usedGroupIDs.insert(existing->getGroupID(groupIndex));
+                }
+            }
+            int decorationGroupID = m_editorLayer->getNextFreeGroupID(usedGroupIDs);
+            if (decorationGroupID <= 0) {
+                setResponseText("The editor could not reserve a safe group ID for the generated effects. Nothing was placed.");
+                return;
+            }
+
             int placed = 0;
             int placedTriggers = 0;
             int failedTriggers = 0;
@@ -548,7 +565,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 // Every decoration joins one dedicated group. The alpha trigger
                 // targets that group, so its fade affects the generated layout only.
                 if (objectIDs[i] == 1) {
-                    object->addToGroup(1);
+                    object->addToGroup(decorationGroupID);
                     ++placed;
                 } else if (objectIDs[i] == 1007) {
                     auto trigger = typeinfo_cast<EffectGameObject*>(object);
@@ -556,7 +573,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                         ++failedTriggers;
                         continue;
                     }
-                    trigger->m_targetGroupID = 1;
+                    trigger->m_targetGroupID = decorationGroupID;
                     trigger->m_duration = static_cast<float>(triggerDurations[i]) / 10.f;
                     trigger->m_opacity = static_cast<float>(triggerOpacities[i]) / 100.f;
                     trigger->m_isTouchTriggered = false;
@@ -577,8 +594,8 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 return value.isOk() ? value.unwrap() : std::string(fallback);
             };
             auto message = fmt::format(
-                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nPlaced {} decoration blocks and {} automatic alpha fade triggers ({} trigger placement failures). Decorations share group 1, and the fade triggers target only that group. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
-                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, placedTriggers, failedTriggers
+                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nPlaced {} decoration blocks and {} automatic alpha fade triggers ({} trigger placement failures). Decorations share newly reserved group {}, and the fade triggers target only that group. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
+                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, placedTriggers, failedTriggers, decorationGroupID
             );
             message += "\n\nAI EFFECT BLUEPRINT";
             if (root.contains("effects") && root["effects"].isArray()) {
