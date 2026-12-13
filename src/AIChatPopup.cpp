@@ -65,6 +65,10 @@ bool AIChatPopup::init() {
     auto bg = CCLayerColor::create({17, 19, 27, 250}, size.width - 12.f, size.height - 12.f);
     bg->setPosition({6.f, 6.f});
     m_mainLayer->addChild(bg, -1);
+    if (Mod::get()->getSettingValue<bool>("ui-animations")) {
+        bg->setOpacity(0);
+        bg->runAction(CCFadeIn::create(0.18f));
+    }
 
     auto title = CCLabelBMFont::create("MUSICTIFY AI", "goldFont.fnt");
     title->setScale(0.58f);
