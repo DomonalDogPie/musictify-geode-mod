@@ -697,7 +697,8 @@ void MusicPlayerPopup::onGuidelines(CCObject*) {
     rulesPanel->setPosition({inset, inset});
     popup->m_mainLayer->addChild(rulesPanel, -2);
 
-    auto rulesAccentColor = playerAccentColor();\n    auto rulesAccent = CCLayerColor::create({rulesAccentColor.r, rulesAccentColor.g, rulesAccentColor.b, 255},
+    auto rulesAccentColor = playerAccentColor();
+    auto rulesAccent = CCLayerColor::create({rulesAccentColor.r, rulesAccentColor.g, rulesAccentColor.b, 255},
         7.f, cs.height - inset * 2.f);
     rulesAccent->setPosition({inset, inset});
     popup->m_mainLayer->addChild(rulesAccent, -1);
