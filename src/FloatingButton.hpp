@@ -17,6 +17,7 @@ protected:
     bool hitTest(cocos2d::CCTouch* touch);
     void updateVisual(bool pressed);
     void tick(float dt);
+    void openPopup(float dt);
 
     cocos2d::CCDrawNode* m_circle = nullptr;
     cocos2d::CCLabelBMFont* m_label = nullptr;
