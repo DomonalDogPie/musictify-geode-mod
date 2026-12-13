@@ -628,12 +628,14 @@ void AIChatPopup::onApplyLayout(CCObject*) {
 
             int placed = 0;
             int placedTriggers = 0;
+            int failedObjects = 0;
             int failedTriggers = 0;
             for (size_t i = 0; i < positions.size(); ++i) {
                 auto const& offset = positions[i];
                 auto object = m_editorLayer->createObject(objectIDs[i], {baseX + offset.x, baseY + offset.y}, false);
                 if (!object) {
                     if (objectIDs[i] == 1007) ++failedTriggers;
+                    else ++failedObjects;
                     continue;
                 }
                 // Every decoration joins one dedicated group. The alpha trigger
@@ -670,8 +672,8 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 return value.isOk() ? value.unwrap() : std::string(fallback);
             };
             auto message = fmt::format(
-                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nPlaced {} editor objects and {} automatic alpha fade triggers ({} trigger placement failures). Generated objects share newly reserved group {}, and the fade triggers target only that group. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
-                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, placedTriggers, failedTriggers, decorationGroupID
+                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nPlaced {} editor objects and {} automatic alpha fade triggers ({} object placement failures, {} trigger placement failures). Generated objects share newly reserved group {}, and the fade triggers target only that group. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
+                getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, placedTriggers, failedObjects, failedTriggers, decorationGroupID
             );
             message += "\n\nAI EFFECT BLUEPRINT";
             if (root.contains("effects") && root["effects"].isArray()) {
@@ -694,7 +696,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 message += fmt::format("\nAutomatic effects are disabled; {} generated fade trigger(s) were skipped. You can add effects manually in the editor.", skippedEffectCount);
             }
             if (static_cast<size_t>(placed) != positions.size()) {
-                message += "\nSome blocks could not be created; review the partial layout.";
+                message += "\nSome objects could not be created; review the partial layout.";
             }
             setResponseText(message);
             showAINotice(fmt::format("AI placed {} blocks and {} fade triggers", placed, placedTriggers), NotificationIcon::Success);
