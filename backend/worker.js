@@ -62,11 +62,11 @@ function thinkingConfig(env, assistant) {
   const model = String(env.GEMINI_MODEL || "").toLowerCase();
   if (model.includes("gemini-2.5")) {
     const configured = Number(env.GEMINI_THINKING_BUDGET);
-    const fallback = assistant === "nyjels" ? 16384 : 8192;
-    const budget = Number.isInteger(configured) ? Math.max(1024, Math.min(24576, configured)) : fallback;
+    const fallback = assistant === "nyjels" ? 12288 : 8192;
+    const budget = Number.isInteger(configured) ? Math.max(1024, Math.min(16384, configured)) : fallback;
     return { thinkingBudget: budget };
   }
-  if (model.includes("gemini-3")) return { thinkingLevel: assistant === "nyjels" ? "high" : "medium" };
+  if (model.includes("gemini-3")) return { thinkingLevel: assistant === "nyjels" ? "HIGH" : "MEDIUM" };
   return null;
 }
 
@@ -146,7 +146,7 @@ export default {
             contents: [...recentHistory(body), { role: "user", parts: [{ text: prompt }] }],
             generationConfig: {
               temperature: 0.35,
-              maxOutputTokens: assistant === "nyjels" ? 5000 : 3500,
+              maxOutputTokens: assistant === "nyjels" ? 18000 : 12000,
               ...(thinkingConfig(env, assistant) ? { thinkingConfig: thinkingConfig(env, assistant) } : {}),
               responseMimeType: "application/json",
               responseSchema: {
@@ -289,7 +289,7 @@ export default {
           contents,
           generationConfig: {
             temperature: assistant === "nyjels" ? 0.45 : 0.55,
-            maxOutputTokens: assistant === "nyjels" ? 6000 : 4000,
+            maxOutputTokens: assistant === "nyjels" ? 24000 : 16000,
             ...(thinkingConfig(env, assistant) ? { thinkingConfig: thinkingConfig(env, assistant) } : {})
           }
         })
