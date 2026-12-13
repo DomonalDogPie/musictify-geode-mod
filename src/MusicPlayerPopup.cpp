@@ -162,6 +162,34 @@ static void applyNamedTheme(matjson::Value const& theme) {
     mod->setSavedValue("theme-custom-name", themeString(theme, "name", "Custom theme"));
 }
 
+static bool validThemeLibrary(matjson::Value const& root) {
+    if (!root.isObject() || !root.contains("themes") || !root["themes"].isArray()) return false;
+    auto array = root["themes"].asArray();
+    if (!array.isOk()) return false;
+    for (auto const& theme : array.unwrap()) {
+        if (!theme.isObject() || themeString(theme, "name").empty()) return false;
+        for (auto key : {"bg-r", "bg-g", "bg-b", "accent-r", "accent-g", "accent-b"}) {
+            if (theme.contains(key)) {
+                auto value = theme[key].asInt();
+                if (!value.isOk() || value.unwrap() < 0 || value.unwrap() > 255) return false;
+            }
+        }
+    }
+    return true;
+}
+
+static bool exportThemeLibrary(std::string& exportedPath) {
+    auto source = Mod::get()->getSaveDir() / "themes.json";
+    auto contents = file::readString(source.string());
+    if (!contents) return false;
+    auto parsed = matjson::parse(contents.unwrap());
+    if (!parsed.isOk() || !validThemeLibrary(parsed.unwrap())) return false;
+    auto destination = Mod::get()->getSaveDir() / "themes-export.json";
+    if (!file::writeString(destination.string(), parsed.unwrap().dump()).isOk()) return false;
+    exportedPath = destination.string();
+    return true;
+}
+
 class MusictifySavedThemesPopup : public geode::Popup {
 protected:
     bool init() {
@@ -397,6 +425,59 @@ protected:
         });
         savedThemesBtn->setPosition({cs.width / 2.f, 66.f});
         imageMenu->addChild(savedThemesBtn);
+
+        // Import/export controls use a portable JSON theme-library format.
+        auto importSpr = ButtonSprite::create("Import JSON", "bigFont.fnt", "GJ_button_04.png", 0.7f);
+        importSpr->setScale(0.32f);
+        auto importBtn = CCMenuItemExt::createSpriteExtra(importSpr, [this](auto) {
+            file::FilePickOptions options;
+            options.filters.push_back({
+                .description = "Musictify Theme Library",
+                .files = { "*.json" }
+            });
+            Ref<MusictifyThemePopup> self = this;
+            async::spawn(file::pick(file::PickMode::OpenFile, options), [self](file::PickResult result) {
+                if (!self || !result.isOk()) return;
+                auto picked = result.unwrap();
+                if (!picked.has_value()) return;
+                auto contents = file::readString(picked.value().string());
+                if (!contents) {
+                    FLAlertLayer::create("Musictify", "Could not read that JSON file.", "OK")->show();
+                    return;
+                }
+                auto parsed = matjson::parse(contents.unwrap());
+                if (!parsed.isOk() || !validThemeLibrary(parsed.unwrap())) {
+                    FLAlertLayer::create("Musictify", "Invalid theme library. Choose a Musictify themes JSON export.", "OK")->show();
+                    return;
+                }
+                auto destination = Mod::get()->getSaveDir() / "themes.json";
+                auto existing = file::readString(destination.string());
+                if (existing) {
+                    auto backup = Mod::get()->getSaveDir() / "themes-backup.json";
+                    file::writeString(backup.string(), existing.unwrap());
+                }
+                if (!file::writeString(destination.string(), parsed.unwrap().dump()).isOk()) {
+                    FLAlertLayer::create("Musictify", "Could not import the theme library.", "OK")->show();
+                    return;
+                }
+                FLAlertLayer::create("Musictify", "Theme library imported. Open Saved Themes to load one.", "OK")->show();
+            });
+        });
+        importBtn->setPosition({cs.width / 2.f - 54.f, 112.f});
+        imageMenu->addChild(importBtn);
+
+        auto exportSpr = ButtonSprite::create("Export JSON", "bigFont.fnt", "GJ_button_05.png", 0.7f);
+        exportSpr->setScale(0.32f);
+        auto exportBtn = CCMenuItemExt::createSpriteExtra(exportSpr, [](auto) {
+            std::string path;
+            if (!exportThemeLibrary(path)) {
+                FLAlertLayer::create("Musictify", "No valid saved theme library to export. Save a theme first.", "OK")->show();
+                return;
+            }
+            FLAlertLayer::create("Musictify", fmt::format("Theme library exported to:\\n{}", path).c_str(), "OK")->show();
+        });
+        exportBtn->setPosition({cs.width / 2.f + 54.f, 112.f});
+        imageMenu->addChild(exportBtn);
 
         auto saveHint = CCLabelBMFont::create("Tip: save again with the same name to update a theme.", "chatFont.fnt");
         saveHint->setScale(0.27f);
