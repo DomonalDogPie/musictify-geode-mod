@@ -153,6 +153,29 @@ bool MusicPlayerPopup::init() {
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
+
+    // Optional ambient accents keep the music workspace visually alive
+    // without covering controls or affecting playback/editor performance.
+    if (Mod::get()->getSettingValue<bool>("animated-backgrounds")) {
+        auto addAmbientGlow = [this](CCPoint position, float radius, float delay, ccColor4B color) {
+            auto glow = CCDrawNode::create();
+            glow->drawDot({0.f, 0.f}, radius, ccc4FFromccc4B(color));
+            glow->setPosition(position);
+            glow->setOpacity(0);
+            m_mainLayer->addChild(glow, 0);
+            glow->runAction(CCRepeatForever::create(CCSequence::create(
+                CCDelayTime::create(delay),
+                CCFadeTo::create(1.2f, 95),
+                CCFadeTo::create(1.6f, 18),
+                CCMoveBy::create(2.8f, {9.f, 6.f}),
+                CCMoveBy::create(2.8f, {-9.f, -6.f}),
+                nullptr
+            )));
+        };
+        addAmbientGlow({cs.width * 0.14f, cs.height * 0.78f}, 7.f, 0.f, {65, 175, 210, 75});
+        addAmbientGlow({cs.width * 0.84f, cs.height * 0.56f}, 5.f, 0.55f, {115, 130, 230, 65});
+        addAmbientGlow({cs.width * 0.56f, cs.height * 0.18f}, 6.f, 1.1f, {70, 195, 165, 60});
+    }
     if (Mod::get()->getSettingValue<bool>("ui-animations")) {
         panel->setOpacity(0);
         panel->runAction(CCFadeIn::create(0.18f));
