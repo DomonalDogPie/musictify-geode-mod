@@ -76,21 +76,35 @@ bool AIChatPopup::init() {
     title->setPosition({size.width / 2.f, size.height - 25.f});
     m_mainLayer->addChild(title);
 
-    auto subtitleText = m_editorLayer
-        ? "Rotedlodpo AI  |  Editor building assistant"
-        : "Rotedlodpo AI  |  Building assistant";
-    auto subtitle = CCLabelBMFont::create(subtitleText, "chatFont.fnt");
-    subtitle->setScale(0.36f);
+    // The assistant name is a real selector. Nyjels remains visibly locked
+    // until the backend has a trusted owner-authentication flow.
+    auto assistantMenu = CCMenu::create();
+    assistantMenu->setPosition({0.f, 0.f});
+    m_mainLayer->addChild(assistantMenu);
+
+    auto assistantSprite = ButtonSprite::create("Rotedlodpo AI  v", "bigFont.fnt", "GJ_button_05.png", 0.7f);
+    assistantSprite->setScale(0.38f);
+    m_assistantButton = CCMenuItemSpriteExtra::create(
+        assistantSprite, this, menu_selector(AIChatPopup::onSwitchAssistant)
+    );
+    m_assistantButton->setPosition({size.width / 2.f, size.height - 49.f});
+    assistantMenu->addChild(m_assistantButton);
+
+    auto subtitle = CCLabelBMFont::create(
+        m_editorLayer ? "Geometry Dash editor assistant" : "Geometry Dash building assistant",
+        "chatFont.fnt"
+    );
+    subtitle->setScale(0.34f);
     subtitle->setColor({165, 175, 190});
-    subtitle->setPosition({size.width / 2.f, size.height - 43.f});
+    subtitle->setPosition({size.width / 2.f, size.height - 66.f});
     m_mainLayer->addChild(subtitle);
 
     auto promptBg = CCLayerColor::create({38, 42, 54, 255}, size.width - 34.f, 30.f);
-    promptBg->setPosition({17.f, size.height - 88.f});
+    promptBg->setPosition({17.f, size.height - 105.f});
     m_mainLayer->addChild(promptBg);
 
     m_promptInput = geode::TextInput::create(size.width - 54.f, "Describe a theme or layout...", "chatFont.fnt");
-    m_promptInput->setPosition({size.width / 2.f, size.height - 73.f});
+    m_promptInput->setPosition({size.width / 2.f, size.height - 90.f});
     m_promptInput->setScale(0.78f);
     m_mainLayer->addChild(m_promptInput);
 
@@ -98,14 +112,13 @@ bool AIChatPopup::init() {
     resultTitle->setAnchorPoint({0.f, 0.5f});
     resultTitle->setScale(0.40f);
     resultTitle->setColor({90, 200, 145});
-    resultTitle->setPosition({20.f, size.height - 111.f});
+    resultTitle->setPosition({20.f, size.height - 128.f});
     m_mainLayer->addChild(resultTitle);
 
-    // Give generated text its own inset panel, separate from the prompt and buttons.
     auto responseBg = CCLayerColor::create(
         {27, 32, 43, 255},
         size.width - 34.f,
-        std::max(48.f, size.height - 170.f)
+        std::max(42.f, size.height - 185.f)
     );
     responseBg->setPosition({17.f, 50.f});
     m_mainLayer->addChild(responseBg);
@@ -117,7 +130,7 @@ bool AIChatPopup::init() {
     m_resultLabel->setAnchorPoint({0.f, 1.f});
     m_resultLabel->setScale(0.40f);
     m_resultLabel->setColor({225, 230, 240});
-    m_resultLabel->setPosition({25.f, size.height - 128.f});
+    m_resultLabel->setPosition({25.f, size.height - 145.f});
     m_resultLabel->limitLabelWidth(size.width - 50.f, 0.40f, 0.1f);
     m_mainLayer->addChild(m_resultLabel);
 
@@ -125,7 +138,6 @@ bool AIChatPopup::init() {
     menu->setPosition({0.f, 0.f});
     m_mainLayer->addChild(menu);
 
-    // Keep the settings control in the header so it is easy to find on mobile.
     auto settingsSprite = ButtonSprite::create("Settings", "bigFont.fnt", "GJ_button_05.png", 0.65f);
     settingsSprite->setScale(0.34f);
     auto settingsButton = CCMenuItemSpriteExtra::create(settingsSprite, this, menu_selector(AIChatPopup::onSettings));
@@ -150,8 +162,39 @@ bool AIChatPopup::init() {
     return true;
 }
 
+void AIChatPopup::onSwitchAssistant(CCObject*) {
+    m_nyjelsSelected = !m_nyjelsSelected;
+    auto label = m_nyjelsSelected ? "Nyjels AI  v" : "Rotedlodpo AI  v";
+    auto sprite = ButtonSprite::create(label, "bigFont.fnt", "GJ_button_05.png", 0.7f);
+    sprite->setScale(0.38f);
+    if (m_assistantButton) m_assistantButton->setNormalImage(sprite);
+
+    if (m_nyjelsSelected) {
+        m_resultLabel->setString(
+            "NYJELS AI IS LOCKED\\n\\nSecure owner verification is not available yet. "
+            "A password stored in the mod would not be secure, so this assistant stays disabled "
+            "until trusted server-side sign-in is implemented."
+        );
+        m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 50.f, 0.40f, 0.1f);
+        showAINotice("Nyjels AI is not enabled yet", NotificationIcon::Warning);
+    } else if (m_resultLabel) {
+        m_resultLabel->setString("Rotedlodpo AI selected. Enter a building request and tap Generate.");
+        m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 50.f, 0.40f, 0.1f);
+    }
+}
+
 void AIChatPopup::onGenerate(CCObject*) {
     if (!m_promptInput || !m_resultLabel) return;
+
+    if (m_nyjelsSelected) {
+        m_resultLabel->setString(
+            "Nyjels AI cannot be used yet. Secure owner verification must be implemented "
+            "on the server before this assistant can be enabled."
+        );
+        m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
+        showAINotice("Nyjels AI is locked", NotificationIcon::Warning);
+        return;
+    }
 
     auto prompt = m_promptInput->getString();
 
@@ -163,10 +206,10 @@ void AIChatPopup::onGenerate(CCObject*) {
     auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
     if (backendURL.empty()) {
         auto plan = musictify::ai::OfflineBuilder::generate(prompt);
-        std::string result = "OFFLINE PREVIEW (not connected to real AI)\n";
-        result += fmt::format("Style: {}\nPalette: {}\nLayout: {}\n\n", plan.style, plan.palette, plan.layout);
-        for (auto const& suggestion : plan.suggestions) result += "- " + suggestion + "\n";
-        result += fmt::format("\n{}\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
+        std::string result = "OFFLINE PREVIEW (not connected to real AI)\\n";
+        result += fmt::format("Style: {}\\nPalette: {}\\nLayout: {}\\n\\n", plan.style, plan.palette, plan.layout);
+        for (auto const& suggestion : plan.suggestions) result += "- " + suggestion + "\\n";
+        result += fmt::format("\\n{}\\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
         m_resultLabel->setString(result.c_str());
         m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
         showAINotice("Offline building preview generated", NotificationIcon::Success);
@@ -181,7 +224,7 @@ void AIChatPopup::onGenerate(CCObject*) {
     m_resultLabel->setString("Connecting to Rotedlodpo AI...");
     if (m_generateButton) m_generateButton->setEnabled(false);
     auto requestBody = fmt::format(
-        "{{\"assistant\":\"rotedlodpo\",\"prompt\":\"{}\"}}",
+        "{{\\"assistant\\":\\"rotedlodpo\\",\\"prompt\\":\\"{}\\"}}",
         jsonEscape(prompt)
     );
 
@@ -199,7 +242,7 @@ void AIChatPopup::onGenerate(CCObject*) {
 
             auto result = response.string().unwrapOr("The server returned an unreadable response.");
             if (!response.ok()) {
-                result = fmt::format("AI connection error (HTTP {}).\n{}", response.code(), result);
+                result = fmt::format("AI connection error (HTTP {}).\\n{}", response.code(), result);
                 showAINotice("AI request failed", NotificationIcon::Error);
             } else {
                 showAINotice("AI response received", NotificationIcon::Success);
@@ -215,11 +258,11 @@ void AIChatPopup::onSettings(CCObject*) {
     auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
     std::string message;
     if (backendURL.empty()) {
-        message = "AI backend: Not configured\n\nThe builder will use its offline preview. An HTTPS backend URL can be set in Geode's Musictify mod settings.";
+        message = "AI backend: Not configured\\n\\nThe builder will use its offline preview. An HTTPS backend URL can be set in Geode's Musictify mod settings.";
     } else if (backendURL.rfind("https://", 0) == 0) {
-        message = "AI backend: URL configured\n\nThe connection is checked when you press Generate. Your API key should stay private on the backend and must never be placed in the mod.";
+        message = "AI backend: URL configured\\n\\nThe connection is checked when you press Generate. Your API key should stay private on the backend and must never be placed in the mod.";
     } else {
-        message = "AI backend: Invalid URL\n\nFor safety, the backend address must begin with https://.";
+        message = "AI backend: Invalid URL\\n\\nFor safety, the backend address must begin with https://.";
     }
     FLAlertLayer::create("Musictify AI Settings", message.c_str(), "OK")->show();
 }
