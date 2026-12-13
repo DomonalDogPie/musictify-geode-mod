@@ -370,7 +370,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
 
         setResponseText("Designing an editor layout... The AI is preparing real block positions.");
         auto body = fmt::format(
-            "{{\\"assistant\\":\\"{}\\",\\"prompt\\":\\"{}\\"}}",
+            "{{\"assistant\":\"{}\",\"prompt\":\"{}\"}}",
             m_nyjelsSelected ? "nyjels" : "rotedlodpo", jsonEscape(prompt)
         );
         auto request = web::WebRequest();
