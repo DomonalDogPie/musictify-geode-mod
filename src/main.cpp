@@ -1,8 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
-#include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
-#include <Geode/modify/PauseLayer.hpp>
 #include "MusicPlayerPopup.hpp"
 #include "AIChatPopup.hpp"
 #include "FloatingButton.hpp"
@@ -15,7 +13,7 @@ class $modify(MyMenuLayer, MenuLayer) {
         if (!MenuLayer::init()) return false;
 
         auto winSize = CCDirector::get()->getWinSize();
-        auto label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt");
+        auto label = CCLabelBMFont::create("\\xE2\\x99\\xaa", "bigFont.fnt");
         label->setScale(0.6f);
 
         auto bg = CCNode::create();
@@ -48,6 +46,8 @@ class $modify(MyMenuLayer, MenuLayer) {
             myMenu->addChild(btn);
             this->addChild(myMenu);
         }
+
+        // The draggable shortcut is intentionally limited to menus and the editor.
         FloatingMusicButton::ensureInParent(this, 100);
         return true;
     }
@@ -55,22 +55,6 @@ class $modify(MyMenuLayer, MenuLayer) {
     void onMusictify(CCObject*) {
         auto popup = MusicPlayerPopup::create();
         if (popup) popup->show();
-    }
-};
-
-class $modify(MyPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, dontCreateObjects)) return false;
-        if (m_uiLayer) FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
-        else FloatingMusicButton::ensureInParent(this, 1000);
-        return true;
-    }
-};
-
-class $modify(MyPauseLayer, PauseLayer) {
-    void customSetup() {
-        PauseLayer::customSetup();
-        FloatingMusicButton::ensureInParent(this, 1000);
     }
 };
 
