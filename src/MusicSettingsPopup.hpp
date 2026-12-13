@@ -15,7 +15,7 @@ protected:
     geode::TextInput* m_searchInput = nullptr;
 public:
     static MusicSettingsPopup* create();
-    static void show();
+    static void open();
     static cocos2d::ccColor4B backgroundColor();
     static cocos2d::ccColor4B accentColor();
     static cocos2d::ccColor4B panelColor();
