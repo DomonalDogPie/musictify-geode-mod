@@ -198,7 +198,7 @@ void AIChatPopup::onSwitchAssistant(CCObject*) {
         );
         showAINotice("Nyjels AI selected — owner token required", NotificationIcon::Info);
     } else if (m_resultLabel) {
-        m_resultLabel->setString("Rotedlodpo AI selected. Enter a building request and tap Generate.");
+        setResponseText("Rotedlodpo AI selected. Enter a building request and tap Generate.");
     }
 }
 
@@ -207,7 +207,7 @@ void AIChatPopup::onGenerate(CCObject*) {
 
     auto ownerToken = Mod::get()->getSettingValue<std::string>("nyjels-owner-token");
     if (m_nyjelsSelected && ownerToken.empty()) {
-        m_resultLabel->setString(
+        setResponseText(
             "Nyjels AI needs your private owner token. Add it in Geode > Musictify settings. "
             "The matching token must also be configured as the NYJELS_OWNER_TOKEN Worker secret."
         );
@@ -218,7 +218,7 @@ void AIChatPopup::onGenerate(CCObject*) {
     auto prompt = m_promptInput->getString();
 
     if (prompt.empty()) {
-        m_resultLabel->setString("Please describe what you want to build first.");
+        setResponseText("Please describe what you want to build first.");
         return;
     }
 
@@ -229,17 +229,22 @@ void AIChatPopup::onGenerate(CCObject*) {
         result += fmt::format("Style: {}\\nPalette: {}\\nLayout: {}\\n\\n", plan.style, plan.palette, plan.layout);
         for (auto const& suggestion : plan.suggestions) result += "- " + suggestion + "\\n";
         result += fmt::format("\\n{}\\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
-        m_resultLabel->setString(result.c_str());
+        setResponseText(result.c_str());
         showAINotice("Offline building preview generated", NotificationIcon::Success);
         return;
     }
 
     if (backendURL.rfind("https://", 0) != 0) {
-        m_resultLabel->setString("For safety, the AI backend URL must begin with https://");
+        setResponseText("For safety, the AI backend URL must begin with https://");
         return;
     }
 
-    m_resultLabel->setString("Thinking... I’m putting together a helpful answer.");
+    setResponseText("Thinking... I’m putting together a helpful answer.");
+    m_resultLabel->stopAllActions();
+    m_resultLabel->setOpacity(255);
+    m_resultLabel->runAction(CCRepeatForever::create(CCSequence::create(
+        CCFadeTo::create(0.45f, 145), CCFadeTo::create(0.45f, 255), nullptr
+    )));
     if (m_generateButton) m_generateButton->setEnabled(false);
     auto assistantName = m_nyjelsSelected ? std::string("nyjels") : std::string("rotedlodpo");
     std::string requestBody = fmt::format(
@@ -287,7 +292,7 @@ void AIChatPopup::onGenerate(CCObject*) {
                 showAINotice("AI response received", NotificationIcon::Success);
             }
             if (result.size() > 2800) result.resize(2800);
-            m_resultLabel->setString(result.c_str());
+            setResponseText(result.c_str());
         }
     );
 }
@@ -312,7 +317,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         m_promptInput ? m_promptInput->getString() : std::string{}
     );
     if (plan.cells.empty() || !m_editorLayer->m_objects) {
-        m_resultLabel->setString("This offline plan has no valid objects to place.");
+        setResponseText("This offline plan has no valid objects to place.");
         return;
     }
 
@@ -340,7 +345,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
     }
 
     if (!foundSpace) {
-        m_resultLabel->setString("I couldn't find a clear area near the start. Move to an open section and try again.");
+        setResponseText("I couldn't find a clear area near the start. Move to an open section and try again.");
         return;
     }
 
@@ -358,5 +363,5 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         "Placed {} basic offline blocks for the {} layout. Use Undo to remove them; customize colors and details in the editor.",
         placed, plan.style
     );
-    m_resultLabel->setString(message.c_str());
+    setResponseText(message.c_str());
 }
