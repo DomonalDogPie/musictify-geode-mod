@@ -4,6 +4,7 @@
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include "MusicPlayerPopup.hpp"
+#include "AIChatPopup.hpp"
 #include "FloatingButton.hpp"
 #include "MusicManager.hpp"
 
@@ -13,10 +14,8 @@ class $modify(MyMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
-        // Keep a menu button for discoverability, and also add floating button.
         auto winSize = CCDirector::get()->getWinSize();
-
-        auto label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt"); // ♪
+        auto label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt");
         label->setScale(0.6f);
 
         auto bg = CCNode::create();
@@ -33,13 +32,11 @@ class $modify(MyMenuLayer, MenuLayer) {
         bg->setContentSize({radius * 2.f, radius * 2.f});
         circleDraw->setPosition({radius, radius});
         bg->addChild(circleDraw);
-
         label->setPosition({radius, radius + 1.f});
         bg->addChild(label);
 
         auto btn = CCMenuItemSpriteExtra::create(bg, this, menu_selector(MyMenuLayer::onMusictify));
         btn->setID("musictify-button"_spr);
-
         auto menu = this->getChildByID("bottom-menu");
         if (menu) {
             menu->addChild(btn);
@@ -51,10 +48,7 @@ class $modify(MyMenuLayer, MenuLayer) {
             myMenu->addChild(btn);
             this->addChild(myMenu);
         }
-
-        // Also ensure floating button exists on main menu (remembers position).
         FloatingMusicButton::ensureInParent(this, 100);
-
         return true;
     }
 
@@ -67,14 +61,8 @@ class $modify(MyMenuLayer, MenuLayer) {
 class $modify(MyPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
-
-        // Add floating button to UI layer so it stays on screen (not affected by camera).
-        if (m_uiLayer) {
-            FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
-        } else {
-            FloatingMusicButton::ensureInParent(this, 1000);
-        }
-
+        if (m_uiLayer) FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
+        else FloatingMusicButton::ensureInParent(this, 1000);
         return true;
     }
 };
@@ -82,7 +70,6 @@ class $modify(MyPlayLayer, PlayLayer) {
 class $modify(MyPauseLayer, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
-        // Add the floating button on pause screen too so user can control music while paused.
         FloatingMusicButton::ensureInParent(this, 1000);
     }
 };
@@ -91,12 +78,30 @@ class $modify(MyLevelEditorLayer, LevelEditorLayer) {
     bool init(GJGameLevel* level, bool p1) {
         if (!LevelEditorLayer::init(level, p1)) return false;
 
-        // Add floating button to editor UI.
         if (m_uiLayer) {
             FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
+
+            auto win = CCDirector::get()->getWinSize();
+            auto menu = CCMenu::create();
+            menu->setID("musictify-ai-builder-menu"_spr);
+            menu->setPosition({0.f, 0.f});
+
+            auto sprite = ButtonSprite::create("AI Builder", "bigFont.fnt", "GJ_button_02.png", 0.7f);
+            sprite->setScale(0.42f);
+            auto button = CCMenuItemSpriteExtra::create(
+                sprite, this, menu_selector(MyLevelEditorLayer::onOpenAIBuilder)
+            );
+            button->setPosition({win.width - 52.f, win.height - 78.f});
+            menu->addChild(button);
+            m_uiLayer->addChild(menu, 2000);
         } else {
             FloatingMusicButton::ensureInParent(this, 1000);
         }
         return true;
+    }
+
+    void onOpenAIBuilder(CCObject*) {
+        auto popup = AIChatPopup::create(this);
+        if (popup) popup->show();
     }
 };
