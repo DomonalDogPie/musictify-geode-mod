@@ -7,6 +7,7 @@
 struct TrackInfo {
     std::string path;
     std::string name;
+    int plays = 0;
 };
 
 class MusicManager {
