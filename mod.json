@@ -10,12 +10,12 @@
   "name": "Musictify",
   "version": "v2.0.8",
   "developer": "DominalDogPie",
-  "description": "Geometry Dash music player with an optional conversational AI assistant and offline level builder.",
+  "description": "Geometry Dash music player with Gemini-powered AI chat and AI-generated editor layouts.",
   "links": {},
   "settings": {
     "ai-backend-url": {
       "name": "AI Backend URL",
-      "description": "HTTPS URL of your Musictify AI Worker. Leave blank to use the offline preview.",
+      "description": "HTTPS URL of your Musictify Cloudflare AI Worker. Required for AI chat and AI-generated layouts.",
       "type": "string",
       "default": "https://musictify-geode-mod.nyjelone.workers.dev"
     },
@@ -33,7 +33,7 @@
     },
     "ai-notifications": {
       "name": "AI Notifications",
-      "description": "Show or hide notifications when the AI builder generates a preview or receives a response.",
+      "description": "Show or hide notifications when AI chat responds or generates an editor layout.",
       "type": "bool",
       "default": true
     },
