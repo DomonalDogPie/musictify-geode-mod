@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.2.0
+- Added an animated Musictify loading screen with a branded title, equalizer bars and progress animation.
+- Added smooth entrance animations for the player header, buttons and playlist rows.
+- Kept animations lightweight and suitable for mobile screens.
+
+
 ## v2.1.0
 - Added Spotify-style, YouTube Music-style and Apple Music-style theme presets.
 - Added custom accent-colour presets and a custom image-background picker.
