@@ -39,7 +39,7 @@
     },
     "music-theme": {
       "name": "Music Player Theme",
-      "description": "Choose a built-in color theme: ocean, purple, sunset, forest, midnight, rose, or monochrome.",
+      "description": "Choose a built-in color theme: ocean, purple, sunset, forest, midnight, rose, neon, ice, gold, or monochrome.",
       "type": "string",
       "default": "ocean"
     },
