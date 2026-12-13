@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.2.2
+- Reorganized the player search and action rows to prevent overlapping buttons on narrow mobile screens.
+- Repositioned playback controls with consistent spacing inside the now-playing panel.
+- Added stable IDs to primary buttons and enlarged playlist info/remove controls for easier tapping.
+
+
 ## v2.2.1
 - Fixed the Android build error caused by calling `setOpacity` on a base `CCNode`.
 - Replaced the playlist scroll view with Alpha's UI Pack `AdvancedScrollLayer` for inertial scrolling and improved touch handling.
