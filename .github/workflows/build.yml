@@ -10,6 +10,7 @@ on:
     branches:
       - "main"
       - "master"
+      - "feature/musictify-redesign-implementation"
 
 jobs:
   build:
