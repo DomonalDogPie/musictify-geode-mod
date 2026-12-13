@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.0.4
+- Added theme-based grid patterns for the offline AI Builder.
+- Added an AI Builder button directly to the Geometry Dash level editor.
+- Added a Place Layout action that creates standard block objects in the editor.
+- Added a nearby-object spacing check and a small object-count limit.
+- Uses the editor object-creation path with undo tracking and refreshes editor options.
+- Clarified that this is a rule-based prototype, not real online AI.
+
 ## v2.0.3
 - Added an in-game offline AI Builder preview popup.
 - Added theme-based decoration and layout suggestions for space, nature, lava, and neon styles.
