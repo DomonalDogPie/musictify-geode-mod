@@ -2,6 +2,7 @@
 
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
+#include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/Geode.hpp>
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/web.hpp>
@@ -18,9 +19,11 @@ protected:
     void onApplyLayout(cocos2d::CCObject* sender);
     void onSettings(cocos2d::CCObject* sender);
     void onSwitchAssistant(cocos2d::CCObject* sender);
+    void setResponseText(std::string const& text);
 
     geode::TextInput* m_promptInput = nullptr;
     cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
+    geode::ScrollLayer* m_responseScroll = nullptr;
     CCMenuItemSpriteExtra* m_generateButton = nullptr;
     CCMenuItemSpriteExtra* m_assistantButton = nullptr;
     LevelEditorLayer* m_editorLayer = nullptr;
