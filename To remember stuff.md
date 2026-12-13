@@ -2,7 +2,7 @@
 
 > Documentation-only project notes. This Markdown file is not source code and is not referenced by CMake, the mod manifest, or the Cloudflare Worker. It does not run and is not loaded by the mod.
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ## Project
 
@@ -39,6 +39,9 @@ Last updated: 2026-12-13
 | Expanded editor object placement | `fde1f34154d7275663fcd8004696fc1dd1bdbe5f` | Expanded the AI layout object catalog. |
 | Accurate placement result reporting | `2a5a960724e480ad63a6089d77e0ae9fb67218f5` | Reports failed object placements more accurately. |
 | Server layout catalog and validation | `792a8542953b58fd6d89fb66788aa638357d0168` | Updated layout prompt, response schema, allowlist, and validation. |
+| Automatic pulse trigger placement | `e0541e01c6d46a7e4a6e590ed0a83d645edd77fd`, `36e3a54406476f89c15fa93d9878f467e05df6a5` | Added validated group-targeted Pulse Trigger placement (object ID 1006) alongside alpha fades. |
+| Worker syntax validation in CI | `bbd145c985d3f8a2d68e6091ee931f398ee19d18` | Added `node --check backend/worker.js` before the Geode builds. |
+| Automatic effect documentation | `6765dbfa8668aab25c3e32e39117a7bc5ec9ec64` | Documents alpha and pulse as automatically placed; other trigger families remain manual suggestions. |
 
 Builds reported successful for the completed Geode build commits above include Actions runs:
 - `49114362635`
@@ -98,17 +101,37 @@ This Worker prompt update asks for:
 - One to three alpha-fade trigger objects at progression points.
 - Gentle fade timing and opacity planning.
 
-Important limitation: alpha fades are the only effect currently described as automatically placed. Glow, color transitions, parallax, particles, and camera emphasis are suggestions only until real supported editor implementation is verified. Do not claim those effects are implemented.
+Task 2 now includes the first verified automatic color-pulse effect in addition to alpha fades.
 
-The Worker change at commit `160c7d9...` was not yet deployed by the user, and no new build result was confirmed for that Worker-only change.
+Verified pulse implementation:
+- Pulse Trigger object ID: 1006.
+- Geode 2.2091 `EffectGameObject` bindings expose `m_triggerTargetColor`, `m_targetGroupID`, `m_pulseMode`, `m_pulseTargetType`, `m_fadeInDuration`, `m_holdDuration`, `m_fadeOutDuration`, and `m_pulseExclusive`.
+- Client configures color mode (0), group targeting (1), RGB color, bounded fade/hold timings, and exclusive behavior.
+- Worker schema and allowlist accept at most two pulse triggers, with RGB bounded to 0..255 and each timing bounded to 0..5 seconds.
+- Alpha fade remains limited to three triggers; the Worker still reserves a fallback alpha slot without replacing a decoration.
+- The client assigns all generated decoration objects to one reserved group and directs both trigger types at that group.
+- The user-facing placement report now separates alpha and pulse counts.
+- Other effects such as move, camera, particle, and additional trigger families remain manual suggestions; do not claim automatic placement.
+
+Latest Task 2 commits:
+- Client: `e0541e01c6d46a7e4a6e590ed0a83d645edd77fd`.
+- Worker: `36e3a54406476f89c15fa93d9878f467e05df6a5`.
+- CI syntax validation: `bbd145c985d3f8a2d68e6091ee931f398ee19d18`.
+- Documentation: `6765dbfa8668aab25c3e32e39117a7bc5ec9ec64`.
+- Worker was not deployed by the user; do not claim the live service has the new pulse feature.
+
+Latest CI runs observed:
+- `49172835826` — client C++ changes, pending at last check.
+- `49172857118` — Worker changes, pending at last check.
+- `49172891749` — includes `node --check backend/worker.js`; the syntax-validation step passed on Android64 and was still running on Android32 at last check. Geode build steps were still running.
+- A successful CI build is not an in-game runtime test.
 
 Remaining Task 2 work:
-1. Inspect and verify Geode SDK/editor APIs and supported trigger objects before adding more automatic effects.
-2. Implement additional effects only when their IDs and behavior are verified.
-3. Improve effect timing and combinations.
-4. Keep client feedback accurate about what was actually placed.
-5. Document supported effects after implementation.
-6. Defer in-game verification to final testing.
+1. Confirm both Android32 and Android64 builds pass after the pulse implementation.
+2. Inspect CI logs for any compile issues and fix them before proceeding.
+3. Review pulse behavior/configuration for compatibility and update documentation if needed.
+4. Defer in-game verification to final testing.
+5. Do not move to Task 3 until Task 2 implementation is complete to the extent possible and the user agrees to proceed.
 
 ## Remaining major tasks
 
