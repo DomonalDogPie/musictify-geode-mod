@@ -348,7 +348,8 @@ bool MusicPlayerPopup::init() {
     auto accentG = Mod::get()->getSavedValue<int>("theme-accent-g", 215);
     auto accentB = Mod::get()->getSavedValue<int>("theme-accent-b", 96);
     auto imagePath = Mod::get()->getSavedValue<std::string>("theme-image-path", "");
-    bool hasImage = !imagePath.empty() && std::filesystem::exists(imagePath);
+    std::error_code imagePathError;
+    bool hasImage = !imagePath.empty() && std::filesystem::exists(imagePath, imagePathError) && !imagePathError;
     if (hasImage) {
         auto image = CCSprite::create(imagePath.c_str());
         if (image) {
@@ -1004,13 +1005,20 @@ void MusicPlayerPopup::doDownloadFromUrl(std::string const& url, std::string con
     std::error_code ec;
     auto destDirFs = std::filesystem::path(destDir.string());
     std::filesystem::create_directories(destDirFs, ec);
+    if (ec) {
+        MusicManager::get().setStatus("Could not create the downloads folder.");
+        refreshControls();
+        return;
+    }
     auto dest = destDirFs / filename;
-    if (std::filesystem::exists(dest)) {
+    ec.clear();
+    if (std::filesystem::exists(dest, ec) && !ec) {
         auto stem = dest.stem().string();
         auto ext = dest.extension().string();
         for (int i = 1; i < 1000; ++i) {
             auto cand = destDirFs / (stem + "_" + std::to_string(i) + ext);
-            if (!std::filesystem::exists(cand)) { dest = cand; break; }
+            std::error_code candidateError;
+            if (!std::filesystem::exists(cand, candidateError) && !candidateError) { dest = cand; break; }
         }
     }
 
