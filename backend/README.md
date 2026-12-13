@@ -21,7 +21,31 @@ Keep all secrets in the Worker secret store. Never put provider keys or owner to
 
 ## Routes
 
-- `GET /health` reports whether the Worker is online and the Gemini configuration is present.
+- `GET /health` reports whether the Worker is online and the Gemini configuration is present. It returns JSON with `online`, `providerConfigured`, `apiKeyConfigured`, `modelConfigured`, `nyjelsOwnerAuthConfigured`, `rotedlodpoModel`, and `nyjelsModel`. The endpoint never returns secret values.
+
+### Health check
+
+Open your deployed Worker URL with `/health` appended, for example:
+
+```text
+https://YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev/health
+```
+
+A correctly configured Worker returns HTTP 200 and JSON similar to:
+
+```json
+{
+  "online": true,
+  "providerConfigured": true,
+  "apiKeyConfigured": true,
+  "modelConfigured": true,
+  "nyjelsOwnerAuthConfigured": true,
+  "rotedlodpoModel": "your-configured-model",
+  "nyjelsModel": "your-configured-nyjels-model"
+}
+```
+
+The model strings above are examples, not values to copy. `nyjelsOwnerAuthConfigured` is only `true` when the optional `NYJELS_OWNER_TOKEN` secret exists. A false value does not stop Rotedlodpo chat, but Nyjels requests will be rejected. If `providerConfigured` is false or the endpoint returns HTTP 503, check that `GEMINI_API_KEY` is saved as a Worker secret and `GEMINI_MODEL` is set as a Worker variable, then redeploy. Do not paste API keys or owner tokens into chat or screenshots.
 - `POST /v1/chat` accepts an assistant, prompt, and optional bounded conversation history.
 - `POST /` remains available for older clients.
 - `OPTIONS` supports client CORS preflight.
