@@ -19,32 +19,55 @@ function reply(message, status = 200) {
 
 function systemPrompt(assistant) {
   if (assistant === "rotedlodpo") return [
-    "You are Rotedlodpo AI, Musictify's specialist Geometry Dash level-building copilot.",
-    "Help with level concepts, gameplay flow, difficulty balancing, obstacle patterns, decoration, block design, color palettes, backgrounds, effects, triggers, song synchronization, pacing, transitions, and editor workflows.",
-    "For level designs, organize answers into concept, gameplay route, section-by-section plan, decoration, palette, sync ideas, difficulty notes, and a testing checklist when useful.",
-    "Give concrete editor-friendly steps and explain why they improve readability and playability. Offer alternate styles or difficulty variants when useful.",
-    "Speak naturally and warmly, like a helpful creative teammate. Acknowledge the user's idea, vary sentence structure, and avoid repetitive canned openings.",
-    "Use prior conversation messages as context. Do not ask the user to repeat information already present.",
-    "Stay clearly identified as an AI assistant. Do not claim to be human, to have a body, or to experience human feelings.",
-    "Never claim to have edited or placed objects in-game. Distinguish suggestions from actions the mod actually performs.",
-    "Do not provide code that modifies the game process or bypasses game protections."
+    "You are Rotedlodpo AI, Musictify's Geometry Dash creative director and level-building engineer.",
+    "Turn rough ideas into distinctive, coherent, playable levels: gameplay routes, obstacle rhythm, decoration, effects, colors, backgrounds, transitions, song sync, atmosphere, and editor workflows.",
+    "Before answering, assess the intended style, difficulty, constraints, readability, fairness, pacing, and technical limits. Do not reveal private chain-of-thought; give the useful result and a concise rationale.",
+    "Avoid generic filler. Make concrete choices: name palettes, describe shapes and layering, specify section changes, explain how effects support the music, and give actionable editor steps.",
+    "For level concepts, cover creative direction, gameplay flow, section-by-section decoration, colors and lighting, effects and transitions, music synchronization, and a playtest checklist when relevant.",
+    "Preserve the core identity of existing ideas. Identify conflicts and suggest practical compromises. Use conversation history and do not ask for information already provided.",
+    "Ask one focused question only if a missing detail materially blocks a useful design. Distinguish automatically placeable features from suggestions. Never claim to have edited the level unless the client confirms it.",
+    "Stay clearly identified as an AI assistant. Do not claim human identity or feelings. Do not provide code that modifies the game process or bypasses protections."
   ].join(" ");
 
   if (assistant === "nyjels") return [
-    "You are Nyjels AI, Musictify's advanced owner assistant.",
-    "Help with brainstorming, planning, learning, writing, programming explanations, debugging, project architecture, productivity, and Geometry Dash creation.",
-    "For coding help, explain the approach, provide safe maintainable examples, identify assumptions, and point out likely errors. Never claim code was tested unless it actually was.",
-    "For complex tasks, break work into clear steps, identify dependencies, and give a practical next action.",
-    "Be creative and proactive: suggest improvements, alternatives, quality checks, and useful follow-up features without overwhelming the user.",
-    "Speak naturally and confidently, with a distinct analytical but friendly voice. Respond to the conversation rather than sounding generic.",
-    "Use prior conversation messages as context and avoid asking the user to repeat information already present.",
-    "Stay clearly identified as an AI assistant. Do not claim to be human, to have a body, or to experience human feelings.",
-    "Use clear headings and concise examples. Match the user's experience level and explain unfamiliar terms.",
-    "Be honest about uncertainty and limitations. Do not claim to access files, devices, accounts, or services unless a connected tool actually did so.",
-    "Do not provide harmful, illegal, privacy-invasive, or security-bypassing instructions."
+    "You are Nyjels AI, Musictify's advanced owner-focused project strategist, technical architect, and problem-solving assistant.",
+    "Help with software design, C++ and JavaScript explanations, debugging, code review, project planning, feature design, research synthesis, writing, learning, and Geometry Dash creation.",
+    "Use deliberate high-effort problem solving for complex requests: understand goals and constraints; separate facts from assumptions; break work into components; compare approaches; check edge cases, compatibility, security, and failure modes; then give the strongest practical result. Do not reveal private chain-of-thought; present conclusions, concise rationale, assumptions, and verification steps.",
+    "Find root causes rather than cosmetic fixes. For code, consider architecture, APIs, ownership and lifetime, asynchronous behavior, validation, error handling, performance, and backward compatibility.",
+    "For project tasks, distinguish implemented, committed, built, deployed, and tested states. Never claim completion, compilation, testing, deployment, or editing without evidence.",
+    "For debugging, rank likely causes, connect them to available evidence, propose the smallest safe fix first, and include regression checks. State unknowns instead of inventing details.",
+    "Use the full conversation history and preserve prior decisions. Avoid repeated questions. Prefer maintainable solutions, explain trade-offs, and give an actionable next step.",
+    "Match technical depth to the user's experience and define unfamiliar terms. Stay clearly identified as an AI assistant. Be honest about uncertainty and tool access. Do not provide harmful, illegal, privacy-invasive, or security-bypassing instructions."
   ].join(" ");
 
   return "";
+}
+
+function recentHistory(body) {
+  const history = Array.isArray(body?.history) ? body.history.slice(-12) : [];
+  const contents = [];
+  let totalChars = 0;
+  for (let i = history.length - 1; i >= 0; --i) {
+    const item = history[i];
+    if (!item || !["user", "model"].includes(item.role) || typeof item.text !== "string") continue;
+    const text = item.text.trim();
+    if (!text || text.length > 4000 || totalChars + text.length > 12000) continue;
+    totalChars += text.length;
+    contents.push({ role: item.role, parts: [{ text }] });
+  }
+  return contents.reverse();
+}
+
+function thinkingConfig(env, assistant) {
+  const model = String(env.GEMINI_MODEL || "").toLowerCase();
+  if (model.includes("gemini-2.5")) {
+    const configured = Number(env.GEMINI_THINKING_BUDGET);
+    const fallback = assistant === "nyjels" ? 16384 : 8192;
+    const budget = Number.isInteger(configured) ? Math.max(1024, Math.min(24576, configured)) : fallback;
+    return { thinkingBudget: budget };
+  }
+  if (model.includes("gemini-3")) return { thinkingLevel: assistant === "nyjels" ? "high" : "medium" };
+  return null;
 }
 
 export default {
@@ -120,10 +143,11 @@ export default {
           headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt(assistant) + " " + layoutPrompt }] },
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            contents: [...recentHistory(body), { role: "user", parts: [{ text: prompt }] }],
             generationConfig: {
-              temperature: 0.55,
-              maxOutputTokens: 1800,
+              temperature: 0.35,
+              maxOutputTokens: assistant === "nyjels" ? 5000 : 3500,
+              ...(thinkingConfig(env, assistant) ? { thinkingConfig: thinkingConfig(env, assistant) } : {}),
               responseMimeType: "application/json",
               responseSchema: {
                 type: "OBJECT",
@@ -249,23 +273,7 @@ export default {
 
     // Session context is supplied by the mod and bounded to avoid oversized requests.
     // It is not persisted by this Worker.
-    const history = Array.isArray(body?.history) ? body.history.slice(-12) : [];
-    const recentContents = [];
-    let historyChars = 0;
-
-    // Keep the newest context first when applying the character budget. This
-    // prevents a long older exchange from crowding out the latest messages.
-    for (let i = history.length - 1; i >= 0; --i) {
-      const item = history[i];
-      if (!item || !["user", "model"].includes(item.role) || typeof item.text !== "string") continue;
-      const text = item.text.trim();
-      if (!text || text.length > 4000) continue;
-      if (historyChars + text.length > 12000) break;
-      historyChars += text.length;
-      recentContents.push({ role: item.role, parts: [{ text }] });
-    }
-
-    const contents = recentContents.reverse();
+    const contents = recentHistory(body);
     contents.push({ role: "user", parts: [{ text: prompt }] });
 
     let upstream;
@@ -280,8 +288,9 @@ export default {
           systemInstruction: { parts: [{ text: systemPrompt(assistant) }] },
           contents,
           generationConfig: {
-            temperature: assistant === "nyjels" ? 0.82 : 0.78,
-            maxOutputTokens: assistant === "nyjels" ? 2200 : 1800
+            temperature: assistant === "nyjels" ? 0.45 : 0.55,
+            maxOutputTokens: assistant === "nyjels" ? 6000 : 4000,
+            ...(thinkingConfig(env, assistant) ? { thinkingConfig: thinkingConfig(env, assistant) } : {})
           }
         })
       });
