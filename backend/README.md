@@ -1,47 +1,51 @@
 # Musictify AI backend
 
-This folder contains the server-side AI proxy used by the Musictify Geode mod.
+This folder contains the Cloudflare Worker proxy used by the Musictify Geode mod.
 
-## Current connection status
+## Configuration
 
-- The mod client can send Rotedlodpo prompts to a configured HTTPS Worker URL.
-- The Worker forwards Rotedlodpo prompts to Gemini using a private server-side secret.
-- The Worker supports both `POST /` (older client compatibility) and `POST /v1/chat`.
-- `GET /health` reports whether the Worker is deployed and has its required settings.
-- Nyjels requests deliberately return HTTP 403 until a trusted, server-verifiable owner identity flow is implemented.
+Required Worker secret:
+- `GEMINI_API_KEY`
 
-## What still requires setup
+Required Worker variable:
+- `GEMINI_MODEL`
 
-- The Worker must be deployed by an eligible adult/project administrator.
-- The administrator must configure `GEMINI_API_KEY` as a Worker secret and `GEMINI_MODEL` as a Worker variable.
-- The Worker URL must be entered in Geode's **AI Backend URL** setting.
-- Nyjels owner verification is not implemented.
-- AI replies are text only; they are not automatically converted into validated Geometry Dash objects.
-- Provider quotas and availability apply. AI usage is not unlimited or guaranteed to be free.
+The optional Nyjels bearer-token gate uses:
+- `NYJELS_OWNER_TOKEN`
 
-## Adult-managed setup
+Keep all secrets in the Worker secret store. Never put provider keys or owner tokens in source code, `mod.json`, or a distributed `.geode` package.
 
-1. An eligible adult should review the AI provider's age, privacy, and free-tier terms and manage the hosting account.
-2. Deploy this Worker using Cloudflare's supported dashboard or Wrangler workflow.
-3. Add `GEMINI_API_KEY` as a **Worker secret**. Never place it in the mod, repository, or a distributed `.geode` file.
-4. Set `GEMINI_MODEL` to a model currently available to the adult-managed provider account.
-5. Deploy the Worker.
-6. Check `https://YOUR-WORKER-URL/health`. A configured Worker responds that it is configured.
-7. In Geometry Dash, open Geode's Musictify settings and paste the Worker URL (or its `/v1/chat` URL) into **AI Backend URL**.
+## Routes
 
-The C++ client sends JSON in this shape:
+- `GET /health` reports whether the Worker is online and the Gemini configuration is present.
+- `POST /v1/chat` accepts an assistant, prompt, and optional bounded conversation history.
+- `POST /` remains available for older clients.
+- `OPTIONS` supports client CORS preflight.
+
+A chat request has this shape:
 
 ```json
-{ "assistant": "rotedlodpo", "prompt": "Design a cosmic decoration theme" }
+{
+  "assistant": "rotedlodpo",
+  "prompt": "Can you make the next section feel more futuristic?",
+  "history": [
+    { "role": "user", "text": "I am making a space level." },
+    { "role": "model", "text": "A cosmic palette could work well." }
+  ]
+}
 ```
 
-The Worker returns a plain-text answer.
+History is limited to the most recent 12 entries and 12,000 combined characters. It is supplied by the client for the current chat session; this Worker does not persist it.
 
-## Security
+## Assistants
 
-- Never add API keys to `.cpp`, `.hpp`, `mod.json`, GitHub Actions build variables, or the distributed mod.
-- A username typed into the mod or an activation phrase is not proof of account ownership.
-- Do not enable Nyjels by comparing a client-supplied name with a username.
-- Before enabling Nyjels, implement and test a trusted login/assertion mechanism and verify it on the Worker. Until then, Nyjels stays locked.
-- Configure usage alerts and spending controls where available. Free-tier limits can change.
-edit
+- Rotedlodpo is the Geometry Dash level-building copilot.
+- Nyjels is the broader planning and development assistant and is guarded by the configured bearer token.
+
+The bearer-token check is a shared-secret gate, not a full identity provider. Anyone who obtains the token can use it. Do not distribute it, commit it, or assume a client-side setting makes it impossible to extract. A trusted account identity flow remains future work.
+
+## Deployment
+
+After changing `backend/worker.js`, deploy the updated Worker using the Cloudflare dashboard or the adult-managed Wrangler workflow. Confirm the deployment by checking `/health`, then test a Rotedlodpo follow-up question to confirm session history works. The health endpoint alone cannot prove which source revision is deployed.
+
+An eligible adult/project administrator should review hosting/provider terms and manage provider accounts and billing. Free-tier quotas and model availability can change.
