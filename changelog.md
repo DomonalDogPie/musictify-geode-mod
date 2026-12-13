@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Preserve the newest AI conversation messages when trimming history to the Worker’s 12,000-character context budget.
 - Expand the offline layout generator with underwater, castle, mechanical, and haunted themes.
 - Trim whitespace from AI prompts and reject prompts over 4,000 characters before making a network request.
 - Fix visible `\\n` text in offline preview suggestions and AI settings messages.
