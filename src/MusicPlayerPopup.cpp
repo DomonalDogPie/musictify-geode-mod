@@ -110,6 +110,7 @@ bool MusicPlayerPopup::init() {
     }
 
     // Dark, readable panel tinted for the selected theme.
+    panelColor.a = 190;
     auto panel = CCLayerColor::create(panelColor, cs.width - pad * 2.f, cs.height - pad * 2.f);
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
