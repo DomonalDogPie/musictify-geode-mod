@@ -19,6 +19,7 @@
 using namespace geode::prelude;
 
 static void showMusictifyNotice(std::string const& message, NotificationIcon icon = NotificationIcon::Info) {
+    if (!Mod::get()->getSettingValue<bool>("music-notifications")) return;
     Notification::create(message, icon, NOTIFICATION_DEFAULT_TIME)->show();
 }
 
