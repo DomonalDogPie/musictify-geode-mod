@@ -19,6 +19,12 @@
       "type": "string",
       "default": "https://musictify-geode-mod.nyjelone.workers.dev"
     },
+    "nyjels-owner-token": {
+      "name": "Nyjels AI Owner Token",
+      "description": "Private owner token for Nyjels AI. Must match the NYJELS_OWNER_TOKEN secret on your Cloudflare Worker. Do not share it.",
+      "type": "string",
+      "default": ""
+    },
     "music-notifications": {
       "name": "Music Notifications",
       "description": "Show or hide notifications for playback, tracks, and downloads.",
