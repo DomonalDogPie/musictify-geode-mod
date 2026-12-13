@@ -166,8 +166,8 @@ class MusictifySavedThemesPopup : public geode::Popup {
 protected:
     bool init() {
         auto win = CCDirector::get()->getWinSize();
-        float w = std::max(230.f, std::min(330.f, win.width - 20.f));
-        float h = std::max(190.f, std::min(300.f, win.height - 20.f));
+        float w = std::max(1.f, std::min(330.f, win.width - 20.f));
+        float h = std::max(1.f, std::min(300.f, win.height - 20.f));
         if (!Popup::init(w, h)) return false;
         setTitle("Saved Themes");
         auto cs = m_mainLayer->getContentSize();
@@ -271,8 +271,8 @@ class MusictifyThemePopup : public geode::Popup {
 protected:
     bool init() {
         auto win = CCDirector::get()->getWinSize();
-        float popupW = std::max(250.f, std::min(330.f, win.width - 20.f));
-        float popupH = std::max(220.f, std::min(280.f, win.height - 20.f));
+        float popupW = std::max(1.f, std::min(330.f, win.width - 20.f));
+        float popupH = std::max(1.f, std::min(280.f, win.height - 20.f));
         if (!Popup::init(popupW, popupH)) return false;
         this->setTitle("Appearance & Themes");
         auto cs = m_mainLayer->getContentSize();
@@ -453,8 +453,8 @@ class MusictifySettingsPopup : public geode::Popup {
 protected:
     bool init() {
         auto win = CCDirector::get()->getWinSize();
-        float w = std::max(230.f, std::min(320.f, win.width - 20.f));
-        float h = std::max(160.f, std::min(190.f, win.height - 20.f));
+        float w = std::max(1.f, std::min(320.f, win.width - 20.f));
+        float h = std::max(1.f, std::min(190.f, win.height - 20.f));
         if (!Popup::init(w, h)) return false;
         this->setTitle("Musictify Settings");
         auto cs = m_mainLayer->getContentSize();
@@ -507,8 +507,8 @@ class MusictifyInfoPopup : public geode::Popup {
 protected:
     bool init(std::string const& title, std::string const& body) {
         auto win = CCDirector::get()->getWinSize();
-        float w = std::max(230.f, std::min(340.f, win.width - 20.f));
-        float h = std::max(190.f, std::min(260.f, win.height - 20.f));
+        float w = std::max(1.f, std::min(340.f, win.width - 20.f));
+        float h = std::max(1.f, std::min(260.f, win.height - 20.f));
         if (!Popup::init(w, h)) return false;
         this->setTitle(title);
         auto cs = m_mainLayer->getContentSize();
@@ -543,8 +543,8 @@ MusicPlayerPopup* MusicPlayerPopup::create() {
 
 static CCSize popupSizeForScreen() {
     auto win = CCDirector::get()->getWinSize();
-    float w = std::clamp(win.width - 24.f, 260.f, 440.f);
-    float h = std::clamp(win.height - 24.f, 220.f, 320.f);
+    float w = std::max(1.f, std::min(win.width - 24.f, 440.f));
+    float h = std::max(1.f, std::min(win.height - 24.f, 320.f));
     // on very wide screens keep it reasonable
     if (win.width > 560.f) w = std::min(w, 460.f);
     return {w, h};
