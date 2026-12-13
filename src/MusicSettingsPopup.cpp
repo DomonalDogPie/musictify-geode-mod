@@ -28,7 +28,7 @@ ccColor4B MusicSettingsPopup::backgroundColor() {
     auto t = selectedTheme();
     if (t == "apple") return {24, 24, 28, 255};
     if (t == "youtube") return {22, 22, 22, 255};
-    if (t == "custom") return parseHex(Mod::get()->getSavedValue<std::string>("custom-theme-color", "4A90E2"), {74,144,226,255});
+    if (t == "custom") { auto c = parseHex(Mod::get()->getSavedValue<std::string>("custom-theme-color", "4A90E2"), {74,144,226,255}); return {static_cast<GLubyte>(c.r / 5), static_cast<GLubyte>(c.g / 5), static_cast<GLubyte>(c.b / 5), 255};}
     return {18, 18, 18, 255};
 }
 ccColor4B MusicSettingsPopup::accentColor() {
@@ -79,7 +79,7 @@ bool MusicSettingsPopup::init() {
         spr->setScale(0.43f);
         auto btn = CCMenuItemExt::createSpriteExtra(spr, [key](auto) {
             Mod::get()->setSavedValue("theme", std::string(key));
-            MusicSettingsPopup::open();
+            FLAlertLayer::create("Musictify", "Theme applied. Close and reopen Musictify to refresh the player colours.", "OK")->show();
         });
         btn->setPosition({x, cs.height - 76.f});
         menu->addChild(btn);
