@@ -32,10 +32,12 @@ bool FloatingMusicButton::init() {
     this->setTouchPriority(-500);
 
     m_circle = CCDrawNode::create();
+    if (!m_circle) return false;
     this->addChild(m_circle);
     updateVisual(false);
 
     m_label = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt"); // ♪
+    if (!m_label) return false;
     m_label->setScale(0.6f);
     m_label->setPosition({m_radius, m_radius + 1.f});
     this->addChild(m_label);
