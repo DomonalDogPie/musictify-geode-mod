@@ -14,6 +14,11 @@ MusicManager& MusicManager::get() {
 }
 
 void MusicManager::load() {
+    // The popup can be opened many times. Load persisted state only once so
+    // reopening the UI does not reset the current selection or playback state.
+    if (m_loaded) return;
+    m_loaded = true;
+
     m_tracks.clear();
     m_index = 0;
     auto path = jsonPath();
