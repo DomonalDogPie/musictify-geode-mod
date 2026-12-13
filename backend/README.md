@@ -44,3 +44,4 @@ The Worker returns a plain-text answer.
 - Do not enable Nyjels by comparing a client-supplied name with a username.
 - Before enabling Nyjels, implement and test a trusted login/assertion mechanism and verify it on the Worker. Until then, Nyjels stays locked.
 - Configure usage alerts and spending controls where available. Free-tier limits can change.
+edit
