@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.0.8
+- Keep the blue music shortcut on the main menu only; leave the purple AI shortcut in the level editor.
+- Add distinct conversational personalities for Rotedlodpo and Nyjels.
+- Add per-session AI conversation context, bounded to 12 recent messages.
+- Improve AI response status and chat transcript presentation.
+- Document owner-token limitations and deployment/testing requirements.
+
+
 ## v2.0.6
 - Added an optional asynchronous HTTPS chat connection for Rotedlodpo AI.
 - Added a Geode setting for the AI backend URL; blank keeps the offline preview active.
