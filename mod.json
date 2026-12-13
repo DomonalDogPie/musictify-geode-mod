@@ -18,6 +18,18 @@
       "description": "HTTPS URL of your Musictify AI Worker. Leave blank to use the offline preview.",
       "type": "string",
       "default": ""
+    },
+    "music-notifications": {
+      "name": "Music Notifications",
+      "description": "Show or hide notifications for playback, tracks, and downloads.",
+      "type": "bool",
+      "default": true
+    },
+    "ai-notifications": {
+      "name": "AI Notifications",
+      "description": "Show or hide notifications when the AI builder generates a preview or receives a response.",
+      "type": "bool",
+      "default": true
     }
   },
   "tags": [
