@@ -46,7 +46,7 @@ static std::string toLowerStr(std::string s) {
     return s;
 }
 
-static void animateEntrance(CCNode* node, float delay = 0.f) {
+static void animateEntrance(CCMenuItemSpriteExtra* node, float delay = 0.f) {
     if (!node) return;
     node->setScale(0.88f);
     node->setOpacity(0);
