@@ -18,8 +18,8 @@ protected:
 
     geode::TextInput* m_promptInput = nullptr;
     cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
-    cocos2d::CCMenuItemSpriteExtra* m_generateButton = nullptr;
-    cocos2d::CCMenuItemSpriteExtra* m_assistantButton = nullptr;
+    CCMenuItemSpriteExtra* m_generateButton = nullptr;
+    CCMenuItemSpriteExtra* m_assistantButton = nullptr;
     LevelEditorLayer* m_editorLayer = nullptr;
     geode::async::TaskHolder<geode::utils::web::WebResponse> m_aiRequest;
     bool m_nyjelsSelected = false;
