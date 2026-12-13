@@ -51,6 +51,13 @@ class $modify(MyMenuLayer, MenuLayer) {
             this->addChild(myMenu);
         }
 
+        // Optional auto-play is restricted to the main menu.
+        auto& music = MusicManager::get();
+        music.load();
+        if (Mod::get()->getSavedValue<bool>("auto-play", false)) {
+            music.play();
+        }
+
         // Also ensure floating button exists on main menu (remembers position).
         FloatingMusicButton::ensureInParent(this, 100);
 
