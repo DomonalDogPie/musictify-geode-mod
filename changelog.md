@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.0.4
+- Added saved Emerald, Ocean, and Violet player themes.
+- Added a theme switch control.
+- Added a subtle player popup entrance animation.
+- Updated project metadata and build workflow for development-branch testing.
+
+
 ## v1.1.1
 - Updated target versions for Android Geometry Dash 2.2091 (Geode 4.10.0).
 - Added GitHub Actions workflow to build Android `.geode` packages.
