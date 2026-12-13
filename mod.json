@@ -8,9 +8,9 @@
   },
   "id": "dominaldogpie.musictify",
   "name": "Musictify",
-  "version": "v2.0.2",
+  "version": "v2.0.3",
   "developer": "DominalDogPie",
-  "description": "A Geometry Dash music player with an early offline building-assistant prototype. AI suggestions are not yet connected to editor object placement.",
+  "description": "A Geometry Dash music player with an in-game offline AI builder preview. Online AI and automatic editor object placement are not yet available.",
   "links": {},
   "tags": [
     "music",
