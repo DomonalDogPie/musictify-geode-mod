@@ -8,10 +8,18 @@
   },
   "id": "dominaldogpie.musictify",
   "name": "Musictify",
-  "version": "v2.0.5",
+  "version": "v2.0.6",
   "developer": "DominalDogPie",
-  "description": "A Geometry Dash music player with an offline AI builder; editor placement no longer has a fixed 40-object ceiling.",
+  "description": "Geometry Dash music player with an offline builder and an optional secure Rotedlodpo AI backend.",
   "links": {},
+  "settings": {
+    "ai-backend-url": {
+      "name": "AI Backend URL",
+      "description": "HTTPS URL of your Musictify AI Worker. Leave blank to use the offline preview.",
+      "type": "string",
+      "default": ""
+    }
+  },
   "tags": [
     "music",
     "interface",
