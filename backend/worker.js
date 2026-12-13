@@ -101,18 +101,22 @@ export default {
     // Session context is supplied by the mod and bounded to avoid oversized requests.
     // It is not persisted by this Worker.
     const history = Array.isArray(body?.history) ? body.history.slice(-12) : [];
-    const contents = [];
+    const recentContents = [];
     let historyChars = 0;
 
-    for (const item of history) {
+    // Keep the newest context first when applying the character budget. This
+    // prevents a long older exchange from crowding out the latest messages.
+    for (let i = history.length - 1; i >= 0; --i) {
+      const item = history[i];
       if (!item || !["user", "model"].includes(item.role) || typeof item.text !== "string") continue;
       const text = item.text.trim();
       if (!text || text.length > 4000) continue;
+      if (historyChars + text.length > 12000) break;
       historyChars += text.length;
-      if (historyChars > 12000) break;
-      contents.push({ role: item.role, parts: [{ text }] });
+      recentContents.push({ role: item.role, parts: [{ text }] });
     }
 
+    const contents = recentContents.reverse();
     contents.push({ role: "user", parts: [{ text: prompt }] });
 
     const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" +
