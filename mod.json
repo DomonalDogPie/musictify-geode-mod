@@ -10,14 +10,14 @@
   "name": "Musictify",
   "version": "v2.0.7",
   "developer": "DominalDogPie",
-  "description": "Geometry Dash music player with an offline builder and an optional secure Rotedlodpo AI backend.",
+  "description": "Geometry Dash music player with an optional Rotedlodpo AI backend and offline builder.",
   "links": {},
   "settings": {
     "ai-backend-url": {
       "name": "AI Backend URL",
       "description": "HTTPS URL of your Musictify AI Worker. Leave blank to use the offline preview.",
       "type": "string",
-      "default": ""
+      "default": "https://musictify-geode-mod.nyjelone.workers.dev"
     },
     "music-notifications": {
       "name": "Music Notifications",
