@@ -95,13 +95,21 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
-      const configured = Boolean(env.GEMINI_API_KEY && env.GEMINI_MODEL);
-      return reply(JSON.stringify({
+      const apiKeyConfigured = Boolean(env.GEMINI_API_KEY);
+      const modelConfigured = Boolean(env.GEMINI_MODEL);
+      const configured = apiKeyConfigured && modelConfigured;
+      return new Response(JSON.stringify({
         online: true,
         providerConfigured: configured,
+        apiKeyConfigured,
+        modelConfigured,
         nyjelsOwnerAuthConfigured: Boolean(env.NYJELS_OWNER_TOKEN),
-        nyjelsModel: env.GEMINI_NYJELS_MODEL || env.GEMINI_MODEL
-      }), configured ? 200 : 503);
+        rotedlodpoModel: env.GEMINI_MODEL || null,
+        nyjelsModel: env.GEMINI_NYJELS_MODEL || env.GEMINI_MODEL || null
+      }), {
+        status: configured ? 200 : 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" }
+      });
     }
 
     if (request.method !== "POST") {
