@@ -201,6 +201,7 @@ bool AIChatPopup::init() {
         auto apply = CCMenuItemSpriteExtra::create(applySprite, this, menu_selector(AIChatPopup::onApplyLayout));
         apply->setPosition({size.width / 2.f + 65.f, 25.f});
         menu->addChild(apply);
+        m_applyButton = apply;
     }
 
     return true;
@@ -350,7 +351,7 @@ void AIChatPopup::onSettings(CCObject*) {
 }
 
 void AIChatPopup::onApplyLayout(CCObject*) {
-    if (!m_editorLayer || !m_resultLabel) return;
+    if (!m_editorLayer || !m_resultLabel || m_layoutRequestInProgress) return;
     auto prompt = trimWhitespace(m_promptInput ? m_promptInput->getString() : std::string{});
     if (prompt.empty()) {
         setResponseText("Describe the layout you want before placing it.");
@@ -373,6 +374,8 @@ void AIChatPopup::onApplyLayout(CCObject*) {
             return;
         }
 
+        m_layoutRequestInProgress = true;
+        if (m_applyButton) m_applyButton->setEnabled(false);
         setResponseText(m_nyjelsSelected ? "Nyjels AI is planning the layout, checking constraints, and preparing editor objects..." : "Rotedlodpo AI is designing the layout, checking gameplay space, and preparing editor objects...");
         std::string body = fmt::format(
             "{{\"assistant\":\"{}\",\"prompt\":\"{}\",\"history\":[",
@@ -393,6 +396,8 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         request.bodyString(body);
         request.timeout(asp::Duration::fromSecs(90));
         m_aiRequest.spawn(request.post(backendURL + "/v1/layout"), [this](web::WebResponse response) {
+            m_layoutRequestInProgress = false;
+            if (m_applyButton) m_applyButton->setEnabled(true);
             if (!m_resultLabel || !m_editorLayer) return;
             if (!response.ok()) {
                 setResponseText(fmt::format("AI layout request failed (HTTP {}).\n{}", response.code(),
