@@ -17,6 +17,11 @@ Musictify is a Spotify-style in-game music player for Geometry Dash (Geode).
 - Track info and rules/guidelines
 
 ## v2.0.4
+- Added six selectable saved color palettes: Emerald, Ocean, Violet, Sunset, Rose, and Aqua.
+- Added a local Top Tracks leaderboard based on play counts stored on the device.
+- Track play counts are saved with the playlist and ranked in the player.
+
+## v2.0.4
 - Added three saved player color themes: Emerald, Ocean, and Violet.
 - Added a theme switch in the player header; selection persists between sessions.
 - Added a gentle popup entrance animation.
