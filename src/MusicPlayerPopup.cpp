@@ -322,12 +322,36 @@ protected:
         auto menu = CCMenu::create();
         menu->setPosition({0, 0});
         m_mainLayer->addChild(menu);
+
+        // Small in-popup preview: edits can be checked before they are saved.
+        auto previewTitle = CCLabelBMFont::create("LIVE THEME PREVIEW", "chatFont.fnt");
+        previewTitle->setScale(0.34f);
+        previewTitle->setColor({185, 185, 185});
+        previewTitle->setPosition({cs.width / 2.f, cs.height - 184.f});
+        m_mainLayer->addChild(previewTitle);
+
+        auto previewSwatch = CCLayerColor::create({18, 18, 18, 255}, 112.f, 24.f);
+        previewSwatch->setPosition({cs.width / 2.f - 56.f, cs.height - 211.f});
+        m_mainLayer->addChild(previewSwatch, 1);
+
+        auto previewCaption = CCLabelBMFont::create("Musictify  |  PLAY  •  TRACK NAME", "chatFont.fnt");
+        previewCaption->setScale(0.30f);
+        previewCaption->setColor({30, 215, 96});
+        previewCaption->setPosition({cs.width / 2.f, cs.height - 199.f});
+        m_mainLayer->addChild(previewCaption, 2);
+
+        auto updatePreview = [previewSwatch, previewCaption](int r, int g, int b, int ar, int ag, int ab) {
+            previewSwatch->setColor({static_cast<GLubyte>(r), static_cast<GLubyte>(g), static_cast<GLubyte>(b)});
+            previewCaption->setColor({static_cast<GLubyte>(ar), static_cast<GLubyte>(ag), static_cast<GLubyte>(ab)});
+        };
+
         auto addPreset = [&](char const* label, float x, int r, int g, int b, int ar, int ag, int ab, char const* button) {
             auto spr = ButtonSprite::create(label, "bigFont.fnt", button, 0.7f);
             spr->setScale(0.48f);
             auto item = CCMenuItemExt::createSpriteExtra(spr, [=](auto) {
                 saveThemeColors(r, g, b, ar, ag, ab);
-                FLAlertLayer::create("Musictify", "Theme saved. Reopen Musictify to apply it.", "OK")->show();
+                updatePreview(r, g, b, ar, ag, ab);
+                FLAlertLayer::create("Musictify", "Preset selected and preview updated. Save a named copy below if you want to keep it.", "OK")->show();
             });
             item->setPosition({x, cs.height - 56.f});
             menu->addChild(item);
@@ -358,17 +382,33 @@ protected:
         input->setScale(0.8f);
         m_mainLayer->addChild(input);
 
-        auto applySpr = ButtonSprite::create("Apply", "bigFont.fnt", "GJ_button_01.png", 0.7f);
-        applySpr->setScale(0.42f);
-        auto apply = CCMenuItemExt::createSpriteExtra(applySpr, [input](auto) {
+        auto previewSpr = ButtonSprite::create("Preview", "bigFont.fnt", "GJ_button_04.png", 0.7f);
+        previewSpr->setScale(0.38f);
+        auto previewBtn = CCMenuItemExt::createSpriteExtra(previewSpr, [input, updatePreview](auto) {
             unsigned int rgb = 0;
             auto value = input->getString();
             if (value.size() != 6 || !std::all_of(value.begin(), value.end(), [](unsigned char c) { return std::isxdigit(c) != 0; }) || std::sscanf(value.c_str(), "%6x", &rgb) != 1) {
                 FLAlertLayer::create("Musictify", "Enter exactly six hexadecimal characters, such as 20242A.", "OK")->show();
                 return;
             }
-            saveThemeColors((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 30, 215, 96);
-            FLAlertLayer::create("Musictify", "Custom background saved. Reopen Musictify to apply it.", "OK")->show();
+            updatePreview((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 30, 215, 96);
+        });
+        previewBtn->setPosition({cs.width / 2.f - 88.f, cs.height - 163.f});
+        menu->addChild(previewBtn);
+
+        auto applySpr = ButtonSprite::create("Apply", "bigFont.fnt", "GJ_button_01.png", 0.7f);
+        applySpr->setScale(0.38f);
+        auto apply = CCMenuItemExt::createSpriteExtra(applySpr, [input, updatePreview](auto) {
+            unsigned int rgb = 0;
+            auto value = input->getString();
+            if (value.size() != 6 || !std::all_of(value.begin(), value.end(), [](unsigned char c) { return std::isxdigit(c) != 0; }) || std::sscanf(value.c_str(), "%6x", &rgb) != 1) {
+                FLAlertLayer::create("Musictify", "Enter exactly six hexadecimal characters, such as 20242A.", "OK")->show();
+                return;
+            }
+            int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+            saveThemeColors(r, g, b, 30, 215, 96);
+            updatePreview(r, g, b, 30, 215, 96);
+            FLAlertLayer::create("Musictify", "Custom background saved and preview updated.", "OK")->show();
         });
         apply->setPosition({cs.width / 2.f + 88.f, cs.height - 163.f});
         menu->addChild(apply);
