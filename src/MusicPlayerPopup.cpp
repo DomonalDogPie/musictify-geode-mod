@@ -1,6 +1,6 @@
 #include "MusicPlayerPopup.hpp"
 #include "MusicManager.hpp"
-#include <Geode/ui/ScrollLayer.hpp>
+#include <include/API.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/file.hpp>
 #include <Geode/utils/web.hpp>
@@ -13,6 +13,7 @@
 #include <cctype>
 #include <fstream>
 #include <cstdio>
+#include <memory>
 
 using namespace geode::prelude;
 
@@ -46,6 +47,692 @@ static std::string toLowerStr(std::string s) {
     return s;
 }
 
+static void animateEntrance(CCMenuItemSpriteExtra* node, float delay = 0.f) {
+    if (!node) return;
+    node->setScale(0.88f);
+    node->setOpacity(0);
+    node->runAction(CCSequence::create(
+        CCDelayTime::create(delay),
+        CCSpawn::create(
+            CCScaleTo::create(0.20f, 1.f),
+            CCFadeTo::create(0.20f, 255),
+            nullptr
+        ),
+        nullptr
+    ));
+}
+
+
+static void saveThemeColors(int r, int g, int b, int ar, int ag, int ab) {
+    auto mod = Mod::get();
+    mod->setSavedValue("theme-bg-r", r);
+    mod->setSavedValue("theme-bg-g", g);
+    mod->setSavedValue("theme-bg-b", b);
+    mod->setSavedValue("theme-accent-r", ar);
+    mod->setSavedValue("theme-accent-g", ag);
+    mod->setSavedValue("theme-accent-b", ab);
+}
+
+static int themeInt(matjson::Value const& value, char const* key, int fallback) {
+    if (!value.contains(key)) return fallback;
+    auto parsed = value[key].asInt();
+    return parsed.isOk() ? parsed.unwrap() : fallback;
+}
+
+static std::string themeString(matjson::Value const& value, char const* key, std::string fallback = "") {
+    if (!value.contains(key)) return fallback;
+    auto parsed = value[key].asString();
+    return parsed.isOk() ? parsed.unwrap() : fallback;
+}
+
+static bool saveNamedTheme(std::string const& name) {
+    auto path = Mod::get()->getSaveDir() / "themes.json";
+    matjson::Value root = matjson::makeObject({});
+    std::error_code ec;
+    if (std::filesystem::exists(std::filesystem::path(path.string()), ec) && !ec) {
+        auto contents = file::readString(path.string());
+        if (contents) {
+            auto parsed = matjson::parse(contents.unwrap());
+            if (parsed.isOk()) {
+                auto parsedRoot = parsed.unwrap();
+                if (parsedRoot.isObject()) root = parsedRoot;
+            }
+        }
+    }
+
+    matjson::Value themes = matjson::Value::array();
+    if (root.contains("themes") && root["themes"].isArray()) {
+        auto existing = root["themes"].asArray();
+        if (existing.isOk()) themes = existing.unwrap();
+    }
+
+    auto theme = matjson::makeObject({});
+    theme["name"] = name;
+    theme["bg-r"] = Mod::get()->getSavedValue<int>("theme-bg-r", 18);
+    theme["bg-g"] = Mod::get()->getSavedValue<int>("theme-bg-g", 18);
+    theme["bg-b"] = Mod::get()->getSavedValue<int>("theme-bg-b", 18);
+    theme["accent-r"] = Mod::get()->getSavedValue<int>("theme-accent-r", 30);
+    theme["accent-g"] = Mod::get()->getSavedValue<int>("theme-accent-g", 215);
+    theme["accent-b"] = Mod::get()->getSavedValue<int>("theme-accent-b", 96);
+    theme["image"] = Mod::get()->getSavedValue<std::string>("theme-image-path", "");
+
+    // Saving with an existing name updates that theme instead of creating duplicates.
+    bool replaced = false;
+    for (auto& savedTheme : themes) {
+        if (themeString(savedTheme, "name") == name) {
+            savedTheme = theme;
+            replaced = true;
+            break;
+        }
+    }
+    if (!replaced) themes.push(theme);
+    root["themes"] = themes;
+    return file::writeString(path.string(), root.dump()).isOk();
+}
+
+static bool deleteNamedTheme(size_t index) {
+    auto path = Mod::get()->getSaveDir() / "themes.json";
+    auto contents = file::readString(path.string());
+    if (!contents) return false;
+    auto parsed = matjson::parse(contents.unwrap());
+    if (!parsed.isOk()) return false;
+    auto root = parsed.unwrap();
+    if (!root.contains("themes") || !root["themes"].isArray()) return false;
+    auto arrayResult = root["themes"].asArray();
+    if (!arrayResult.isOk()) return false;
+    auto existing = arrayResult.unwrap();
+    if (index >= existing.size()) return false;
+
+    auto updated = matjson::Value::array();
+    for (size_t i = 0; i < existing.size(); ++i) {
+        if (i != index) updated.push(existing[i]);
+    }
+    root["themes"] = updated;
+    return file::writeString(path.string(), root.dump()).isOk();
+}
+
+static void applyNamedTheme(matjson::Value const& theme) {
+    auto mod = Mod::get();
+    mod->setSavedValue("theme-bg-r", themeInt(theme, "bg-r", 18));
+    mod->setSavedValue("theme-bg-g", themeInt(theme, "bg-g", 18));
+    mod->setSavedValue("theme-bg-b", themeInt(theme, "bg-b", 18));
+    mod->setSavedValue("theme-accent-r", themeInt(theme, "accent-r", 30));
+    mod->setSavedValue("theme-accent-g", themeInt(theme, "accent-g", 215));
+    mod->setSavedValue("theme-accent-b", themeInt(theme, "accent-b", 96));
+    mod->setSavedValue("theme-image-path", themeString(theme, "image"));
+    mod->setSavedValue("theme-custom-name", themeString(theme, "name", "Custom theme"));
+}
+
+static bool validThemeLibrary(matjson::Value const& root) {
+    if (!root.isObject() || !root.contains("themes") || !root["themes"].isArray()) return false;
+    auto array = root["themes"].asArray();
+    if (!array.isOk()) return false;
+    for (auto const& theme : array.unwrap()) {
+        if (!theme.isObject() || themeString(theme, "name").empty()) return false;
+        for (auto key : {"bg-r", "bg-g", "bg-b", "accent-r", "accent-g", "accent-b"}) {
+            if (theme.contains(key)) {
+                auto value = theme[key].asInt();
+                if (!value.isOk() || value.unwrap() < 0 || value.unwrap() > 255) return false;
+            }
+        }
+    }
+    return true;
+}
+
+static bool exportThemeLibrary(std::string& exportedPath) {
+    auto source = Mod::get()->getSaveDir() / "themes.json";
+    auto contents = file::readString(source.string());
+    if (!contents) return false;
+    auto parsed = matjson::parse(contents.unwrap());
+    if (!parsed.isOk() || !validThemeLibrary(parsed.unwrap())) return false;
+    auto destination = Mod::get()->getSaveDir() / "themes-export.json";
+    if (!file::writeString(destination.string(), parsed.unwrap().dump()).isOk()) return false;
+    exportedPath = destination.string();
+    return true;
+}
+
+class MusictifySavedThemesPopup : public geode::Popup {
+protected:
+    bool init() {
+        auto win = CCDirector::get()->getWinSize();
+        float w = std::max(1.f, std::min(330.f, win.width - 20.f));
+        float h = std::max(1.f, std::min(300.f, win.height - 20.f));
+        if (!Popup::init(w, h)) return false;
+        setTitle("Saved Themes");
+        auto cs = m_mainLayer->getContentSize();
+        auto path = Mod::get()->getSaveDir() / "themes.json";
+        auto contents = file::readString(path.string());
+        if (!contents) {
+            auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
+            empty->setScale(0.42f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        auto parsed = matjson::parse(contents.unwrap());
+        if (!parsed.isOk()) {
+            auto empty = CCLabelBMFont::create("The saved theme library is empty or invalid.", "chatFont.fnt");
+            empty->setScale(0.40f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        auto root = parsed.unwrap();
+        if (!root.contains("themes") || !root["themes"].isArray()) {
+            auto empty = CCLabelBMFont::create("The saved theme library is empty or invalid.", "chatFont.fnt");
+            empty->setScale(0.40f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        auto arrayResult = root["themes"].asArray();
+        if (!arrayResult.isOk()) {
+            auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
+            empty->setScale(0.42f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        auto themes = arrayResult.unwrap();
+        if (themes.empty()) {
+            auto empty = CCLabelBMFont::create("No saved themes yet. Create one first.", "chatFont.fnt");
+            empty->setScale(0.42f);
+            empty->setPosition({cs.width / 2.f, cs.height / 2.f});
+            m_mainLayer->addChild(empty);
+            return true;
+        }
+        float viewW = cs.width - 20.f;
+        float viewH = cs.height - 28.f;
+        auto scroll = alpha::ui::AdvancedScrollLayer::create({viewW, viewH});
+        scroll->setDraggingEnabled(true);
+        scroll->setVerticalScrollWheel(true);
+        scroll->setOvershoot(12.f);
+        scroll->setFriction(0.90f);
+        scroll->setPosition({10.f, 10.f});
+        m_mainLayer->addChild(scroll);
+        auto menu = CCMenu::create();
+        menu->setPosition({0.f, 0.f});
+        float rowH = 34.f;
+        float totalH = std::max(viewH, rowH * static_cast<float>(themes.size()));
+        menu->setContentSize({viewW, totalH});
+        scroll->setInnerContentSize({viewW, totalH});
+        scroll->getContentLayer()->addChild(menu);
+        for (size_t i = 0; i < themes.size(); ++i) {
+            auto theme = themes[i];
+            auto name = themeString(theme, "name", fmt::format("Theme {}", i + 1));
+            auto sprite = ButtonSprite::create(name.c_str(), "bigFont.fnt", "GJ_button_04.png", 0.7f);
+            sprite->setScale(0.40f);
+            auto item = CCMenuItemExt::createSpriteExtra(sprite, [theme](auto) {
+                applyNamedTheme(theme);
+                FLAlertLayer::create("Musictify", "Theme loaded. Reopen Musictify to apply it.", "OK")->show();
+            });
+            item->setPosition({viewW * 0.39f, totalH - rowH * (static_cast<float>(i) + 0.5f)});
+            item->setID(fmt::format("musictify-saved-theme-{}", i));
+            menu->addChild(item);
+
+            auto deleteSprite = ButtonSprite::create("Delete", "bigFont.fnt", "GJ_button_06.png", 0.7f);
+            deleteSprite->setScale(0.34f);
+            Ref<MusictifySavedThemesPopup> self = this;
+            auto deleteItem = CCMenuItemExt::createSpriteExtra(deleteSprite, [i, name, self](auto) {
+                if (!deleteNamedTheme(i)) {
+                    FLAlertLayer::create("Musictify", "Could not delete that saved theme.", "OK")->show();
+                    return;
+                }
+                // Rebuild the list immediately so row indices stay in sync with themes.json.
+                self->removeFromParentAndCleanup(true);
+                auto refreshed = MusictifySavedThemesPopup::create();
+                if (refreshed) refreshed->show();
+                FLAlertLayer::create("Musictify", fmt::format("Deleted theme: {}", name).c_str(), "OK")->show();
+            });
+            deleteItem->setPosition({viewW * 0.83f, totalH - rowH * (static_cast<float>(i) + 0.5f)});
+            deleteItem->setID(fmt::format("musictify-delete-theme-{}", i));
+            menu->addChild(deleteItem);
+        }
+        scroll->setScrollY(0.f);
+        return true;
+    }
+public:
+    static MusictifySavedThemesPopup* create() {
+        auto ret = new MusictifySavedThemesPopup();
+        if (ret && ret->init()) { ret->autorelease(); return ret; }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+};
+
+
+struct MusictifyThemeDraft {
+    int bgR = 18, bgG = 18, bgB = 18;
+    int accentR = 30, accentG = 215, accentB = 96;
+};
+
+class MusictifyThemePopup : public geode::Popup {
+protected:
+    bool init() {
+        auto win = CCDirector::get()->getWinSize();
+        float popupW = std::max(1.f, std::min(330.f, win.width - 20.f));
+        float popupH = std::max(1.f, std::min(280.f, win.height - 20.f));
+        if (!Popup::init(popupW, popupH)) return false;
+        this->setTitle("Appearance & Themes");
+        auto cs = m_mainLayer->getContentSize();
+        auto bg = CCLayerColor::create({24, 24, 24, 255}, cs.width - 16.f, cs.height - 16.f);
+        bg->setPosition({8.f, 8.f});
+        m_mainLayer->addChild(bg, -1);
+
+        auto heading = CCLabelBMFont::create("CHOOSE A STYLE", "chatFont.fnt");
+        heading->setScale(0.48f);
+        heading->setColor({180, 180, 180});
+        heading->setPosition({cs.width / 2.f, cs.height - 42.f});
+        m_mainLayer->addChild(heading);
+
+        auto menu = CCMenu::create();
+        menu->setPosition({0, 0});
+        m_mainLayer->addChild(menu);
+
+        // Small in-popup preview: edits can be checked before they are saved.
+        auto previewTitle = CCLabelBMFont::create("LIVE THEME PREVIEW", "chatFont.fnt");
+        previewTitle->setScale(0.34f);
+        previewTitle->setColor({185, 185, 185});
+        previewTitle->setPosition({cs.width / 2.f, cs.height - 184.f});
+        m_mainLayer->addChild(previewTitle);
+
+        auto previewSwatch = CCLayerColor::create({18, 18, 18, 255}, 112.f, 24.f);
+        previewSwatch->setPosition({cs.width / 2.f - 56.f, cs.height - 211.f});
+        m_mainLayer->addChild(previewSwatch, 1);
+
+        auto previewCaption = CCLabelBMFont::create("Musictify  |  PLAY  •  TRACK NAME", "chatFont.fnt");
+        previewCaption->setScale(0.30f);
+        previewCaption->setColor({30, 215, 96});
+        previewCaption->setPosition({cs.width / 2.f, cs.height - 199.f});
+        m_mainLayer->addChild(previewCaption, 2);
+
+        auto draft = std::make_shared<MusictifyThemeDraft>();
+        draft->bgR = Mod::get()->getSavedValue<int>("theme-bg-r", 18);
+        draft->bgG = Mod::get()->getSavedValue<int>("theme-bg-g", 18);
+        draft->bgB = Mod::get()->getSavedValue<int>("theme-bg-b", 18);
+        draft->accentR = Mod::get()->getSavedValue<int>("theme-accent-r", 30);
+        draft->accentG = Mod::get()->getSavedValue<int>("theme-accent-g", 215);
+        draft->accentB = Mod::get()->getSavedValue<int>("theme-accent-b", 96);
+
+        auto updatePreview = [previewSwatch, previewCaption](int r, int g, int b, int ar, int ag, int ab) {
+            previewSwatch->setColor({static_cast<GLubyte>(r), static_cast<GLubyte>(g), static_cast<GLubyte>(b)});
+            previewCaption->setColor({static_cast<GLubyte>(ar), static_cast<GLubyte>(ag), static_cast<GLubyte>(ab)});
+        };
+        updatePreview(draft->bgR, draft->bgG, draft->bgB,
+            draft->accentR, draft->accentG, draft->accentB);
+
+        auto addPreset = [&](char const* label, float x, int r, int g, int b, int ar, int ag, int ab, char const* button) {
+            auto spr = ButtonSprite::create(label, "bigFont.fnt", button, 0.7f);
+            spr->setScale(0.48f);
+            auto item = CCMenuItemExt::createSpriteExtra(spr, [draft, updatePreview, r, g, b, ar, ag, ab](auto) {
+                draft->bgR = r; draft->bgG = g; draft->bgB = b;
+                draft->accentR = ar; draft->accentG = ag; draft->accentB = ab;
+                updatePreview(r, g, b, ar, ag, ab);
+            });
+            item->setPosition({x, cs.height - 56.f});
+            menu->addChild(item);
+        };
+        addPreset("Spotify", cs.width / 2.f - 78.f, 18, 18, 18, 30, 215, 96, "GJ_button_01.png");
+        addPreset("Apple", cs.width / 2.f, 24, 24, 30, 255, 75, 75, "GJ_button_04.png");
+        addPreset("YT Music", cs.width / 2.f + 78.f, 24, 24, 24, 255, 55, 55, "GJ_button_05.png");
+
+        auto themeNameLabel = CCLabelBMFont::create("Name your custom theme:", "chatFont.fnt");
+        themeNameLabel->setScale(0.36f);
+        themeNameLabel->setColor({190, 190, 190});
+        themeNameLabel->setPosition({cs.width / 2.f, cs.height - 91.f});
+        m_mainLayer->addChild(themeNameLabel);
+
+        auto themeNameInput = geode::TextInput::create(150.f, "My theme", "chatFont.fnt");
+        themeNameInput->setPosition({cs.width / 2.f, cs.height - 111.f});
+        themeNameInput->setScale(0.72f);
+        m_mainLayer->addChild(themeNameInput);
+
+        auto customLabel = CCLabelBMFont::create("Custom background colour (HEX, e.g. 20242A):", "chatFont.fnt");
+        customLabel->setScale(0.38f);
+        customLabel->setColor({190, 190, 190});
+        customLabel->setPosition({cs.width / 2.f, cs.height - 137.f});
+        m_mainLayer->addChild(customLabel);
+
+        auto input = geode::TextInput::create(150.f, "20242A", "chatFont.fnt");
+        input->setPosition({cs.width / 2.f - 38.f, cs.height - 163.f});
+        input->setScale(0.8f);
+        m_mainLayer->addChild(input);
+
+        auto previewSpr = ButtonSprite::create("Preview", "bigFont.fnt", "GJ_button_04.png", 0.7f);
+        previewSpr->setScale(0.38f);
+        auto previewBtn = CCMenuItemExt::createSpriteExtra(previewSpr, [input, draft, updatePreview](auto) {
+            unsigned int rgb = 0;
+            auto value = input->getString();
+            if (value.size() != 6 || !std::all_of(value.begin(), value.end(), [](unsigned char c) { return std::isxdigit(c) != 0; }) || std::sscanf(value.c_str(), "%6x", &rgb) != 1) {
+                FLAlertLayer::create("Musictify", "Enter exactly six hexadecimal characters, such as 20242A.", "OK")->show();
+                return;
+            }
+            draft->bgR = (rgb >> 16) & 255;
+            draft->bgG = (rgb >> 8) & 255;
+            draft->bgB = rgb & 255;
+            updatePreview(draft->bgR, draft->bgG, draft->bgB,
+                draft->accentR, draft->accentG, draft->accentB);
+        });
+        previewBtn->setPosition({cs.width / 2.f - 88.f, cs.height - 163.f});
+        menu->addChild(previewBtn);
+
+        auto applySpr = ButtonSprite::create("Apply", "bigFont.fnt", "GJ_button_01.png", 0.7f);
+        applySpr->setScale(0.38f);
+        auto apply = CCMenuItemExt::createSpriteExtra(applySpr, [input, draft, updatePreview](auto) {
+            unsigned int rgb = 0;
+            auto value = input->getString();
+            if (value.size() != 6 || !std::all_of(value.begin(), value.end(), [](unsigned char c) { return std::isxdigit(c) != 0; }) || std::sscanf(value.c_str(), "%6x", &rgb) != 1) {
+                FLAlertLayer::create("Musictify", "Enter exactly six hexadecimal characters, such as 20242A.", "OK")->show();
+                return;
+            }
+            draft->bgR = (rgb >> 16) & 255;
+            draft->bgG = (rgb >> 8) & 255;
+            draft->bgB = rgb & 255;
+            draft->accentR = 30; draft->accentG = 215; draft->accentB = 96;
+            saveThemeColors(draft->bgR, draft->bgG, draft->bgB,
+                draft->accentR, draft->accentG, draft->accentB);
+            updatePreview(draft->bgR, draft->bgG, draft->bgB,
+                draft->accentR, draft->accentG, draft->accentB);
+            FLAlertLayer::create("Musictify", "Custom background saved and preview updated.", "OK")->show();
+        });
+        apply->setPosition({cs.width / 2.f + 88.f, cs.height - 163.f});
+        menu->addChild(apply);
+
+        auto imageMenu = CCMenu::create();
+        imageMenu->setPosition({0, 0});
+        m_mainLayer->addChild(imageMenu);
+
+        // Image preview thumbnail. It uses the same local image path as the player
+        // background, so the user can check the selected picture before saving.
+        auto imagePreviewFrame = CCLayerColor::create({12, 12, 12, 255}, 52.f, 38.f);
+        imagePreviewFrame->setPosition({cs.width / 2.f - 94.f, 20.f});
+        imagePreviewFrame->setID("musictify-theme-image-preview-frame");
+        m_mainLayer->addChild(imagePreviewFrame, 2);
+
+        auto savedImagePath = Mod::get()->getSavedValue<std::string>("theme-image-path", "");
+        std::error_code savedImageError;
+        bool savedImageExists = !savedImagePath.empty() &&
+            std::filesystem::exists(savedImagePath, savedImageError) && !savedImageError;
+        if (savedImageExists) {
+            auto thumbnail = CCSprite::create(savedImagePath.c_str());
+            if (thumbnail) {
+                auto size = thumbnail->getContentSize();
+                if (size.width > 0.f && size.height > 0.f) {
+                    thumbnail->setScale(std::min(48.f / size.width, 34.f / size.height));
+                    thumbnail->setPosition({26.f, 19.f});
+                    thumbnail->setID("musictify-theme-image-preview");
+                    imagePreviewFrame->addChild(thumbnail);
+                }
+            }
+        }
+
+        auto imagePreviewLabel = CCLabelBMFont::create(
+            savedImageExists ? "Selected image" : "No image",
+            "chatFont.fnt"
+        );
+        imagePreviewLabel->setScale(0.27f);
+        imagePreviewLabel->setColor({185, 185, 185});
+        imagePreviewLabel->setPosition({cs.width / 2.f - 28.f, 10.f});
+        imagePreviewLabel->setID("musictify-theme-image-preview-label");
+        m_mainLayer->addChild(imagePreviewLabel, 3);
+
+        auto imageSpr = ButtonSprite::create("Choose Image", "bigFont.fnt", "GJ_button_05.png", 0.7f);
+        imageSpr->setScale(0.38f);
+        auto imageBtn = CCMenuItemExt::createSpriteExtra(imageSpr, [this](auto) {
+            file::FilePickOptions options;
+            options.filters.push_back({
+                .description = "Image Files",
+                .files = { "*.png", "*.jpg", "*.jpeg" }
+            });
+            Ref<MusictifyThemePopup> self = this;
+            async::spawn(file::pick(file::PickMode::OpenFile, options), [self](file::PickResult result) {
+                if (!self || !result.isOk()) return;
+                auto picked = result.unwrap();
+                if (!picked.has_value()) return;
+                auto source = std::filesystem::path(picked.value().string());
+                auto ext = toLowerStr(source.extension().string());
+                if (ext != ".png" && ext != ".jpg" && ext != ".jpeg") {
+                    FLAlertLayer::create("Musictify", "Choose a PNG or JPG image.", "OK")->show();
+                    return;
+                }
+                auto folder = Mod::get()->getSaveDir() / "theme-backgrounds";
+                std::error_code ec;
+                auto nativeFolder = std::filesystem::path(folder.string());
+                std::filesystem::create_directories(nativeFolder, ec);
+                auto destination = folder / ("custom-background" + ext);
+                auto nativeDestination = std::filesystem::path(destination.string());
+                std::filesystem::copy_file(source, nativeDestination, std::filesystem::copy_options::overwrite_existing, ec);
+                if (ec) {
+                    FLAlertLayer::create("Musictify", "Could not copy that image into Musictify's save folder.", "OK")->show();
+                    return;
+                }
+                Mod::get()->setSavedValue("theme-image-path", destination.string());
+
+                // Refresh the thumbnail immediately after a successful selection.
+                if (auto frame = self->m_mainLayer->getChildByID("musictify-theme-image-preview-frame")) {
+                    frame->removeChildByID("musictify-theme-image-preview");
+                    auto thumbnail = CCSprite::create(destination.string().c_str());
+                    if (thumbnail) {
+                        auto size = thumbnail->getContentSize();
+                        if (size.width > 0.f && size.height > 0.f) {
+                            thumbnail->setScale(std::min(48.f / size.width, 34.f / size.height));
+                            thumbnail->setPosition({26.f, 19.f});
+                            thumbnail->setID("musictify-theme-image-preview");
+                            frame->addChild(thumbnail);
+                        }
+                    }
+                }
+                if (auto label = typeinfo_cast<CCLabelBMFont*>(self->m_mainLayer->getChildByID("musictify-theme-image-preview-label"))) {
+                    label->setString("Selected image");
+                }
+                FLAlertLayer::create("Musictify", "Background image selected. Check the preview, then save your theme.", "OK")->show();
+            });
+        });
+        imageBtn->setPosition({cs.width / 2.f + 58.f, 38.f});
+        imageMenu->addChild(imageBtn);
+
+        // A clearly visible theme-search action, separate from the music search.
+        auto themeSearchSpr = ButtonSprite::create("Search Themes", "bigFont.fnt", "GJ_button_01.png", 0.7f);
+        themeSearchSpr->setScale(0.34f);
+        auto themeSearchBtn = CCMenuItemExt::createSpriteExtra(themeSearchSpr, [](auto) {
+            web::openLinkInBrowser("https://www.google.com/search?q=Geometry+Dash+Geode+UI+themes");
+        });
+        themeSearchBtn->setPosition({cs.width / 2.f - 76.f, 66.f});
+        imageMenu->addChild(themeSearchBtn);
+
+        auto savedThemesSpr = ButtonSprite::create("Saved Themes", "bigFont.fnt", "GJ_button_04.png", 0.7f);
+        savedThemesSpr->setScale(0.31f);
+        auto savedThemesBtn = CCMenuItemExt::createSpriteExtra(savedThemesSpr, [](auto) {
+            auto popup = MusictifySavedThemesPopup::create();
+            if (popup) popup->show();
+        });
+        savedThemesBtn->setPosition({cs.width / 2.f, 66.f});
+        imageMenu->addChild(savedThemesBtn);
+
+        // Import/export controls use a portable JSON theme-library format.
+        auto importSpr = ButtonSprite::create("Import JSON", "bigFont.fnt", "GJ_button_04.png", 0.7f);
+        importSpr->setScale(0.32f);
+        auto importBtn = CCMenuItemExt::createSpriteExtra(importSpr, [this](auto) {
+            file::FilePickOptions options;
+            options.filters.push_back({
+                .description = "Musictify Theme Library",
+                .files = { "*.json" }
+            });
+            Ref<MusictifyThemePopup> self = this;
+            async::spawn(file::pick(file::PickMode::OpenFile, options), [self](file::PickResult result) {
+                if (!self || !result.isOk()) return;
+                auto picked = result.unwrap();
+                if (!picked.has_value()) return;
+                auto contents = file::readString(picked.value().string());
+                if (!contents) {
+                    FLAlertLayer::create("Musictify", "Could not read that JSON file.", "OK")->show();
+                    return;
+                }
+                auto parsed = matjson::parse(contents.unwrap());
+                if (!parsed.isOk() || !validThemeLibrary(parsed.unwrap())) {
+                    FLAlertLayer::create("Musictify", "Invalid theme library. Choose a Musictify themes JSON export.", "OK")->show();
+                    return;
+                }
+                auto destination = Mod::get()->getSaveDir() / "themes.json";
+                auto existing = file::readString(destination.string());
+                if (existing) {
+                    auto backup = Mod::get()->getSaveDir() / "themes-backup.json";
+                    file::writeString(backup.string(), existing.unwrap());
+                }
+                if (!file::writeString(destination.string(), parsed.unwrap().dump()).isOk()) {
+                    FLAlertLayer::create("Musictify", "Could not import the theme library.", "OK")->show();
+                    return;
+                }
+                FLAlertLayer::create("Musictify", "Theme library imported. Open Saved Themes to load one.", "OK")->show();
+            });
+        });
+        importBtn->setPosition({cs.width / 2.f - 54.f, cs.height - 68.f});
+        imageMenu->addChild(importBtn);
+
+        auto exportSpr = ButtonSprite::create("Export JSON", "bigFont.fnt", "GJ_button_05.png", 0.7f);
+        exportSpr->setScale(0.32f);
+        auto exportBtn = CCMenuItemExt::createSpriteExtra(exportSpr, [](auto) {
+            std::string path;
+            if (!exportThemeLibrary(path)) {
+                FLAlertLayer::create("Musictify", "No valid saved theme library to export. Save a theme first.", "OK")->show();
+                return;
+            }
+            FLAlertLayer::create("Musictify", fmt::format("Theme library exported to:\\n{}", path).c_str(), "OK")->show();
+        });
+        exportBtn->setPosition({cs.width / 2.f + 54.f, cs.height - 68.f});
+        imageMenu->addChild(exportBtn);
+
+        auto saveHint = CCLabelBMFont::create("Tip: save again with the same name to update a theme.", "chatFont.fnt");
+        saveHint->setScale(0.27f);
+        saveHint->setColor({145, 145, 145});
+        saveHint->setPosition({cs.width / 2.f, 88.f});
+        m_mainLayer->addChild(saveHint);
+
+        auto saveThemeSpr = ButtonSprite::create("Save Theme", "bigFont.fnt", "GJ_button_05.png", 0.7f);
+        saveThemeSpr->setScale(0.31f);
+        auto saveThemeBtn = CCMenuItemExt::createSpriteExtra(saveThemeSpr, [themeNameInput, draft, updatePreview](auto) {
+            auto name = themeNameInput->getString();
+            auto first = name.find_first_not_of(" \t\r\n");
+            if (first == std::string::npos) name.clear();
+            else name = name.substr(first, name.find_last_not_of(" \t\r\n") - first + 1);
+            if (name.empty()) {
+                FLAlertLayer::create("Musictify", "Enter a name for your custom theme first.", "OK")->show();
+                return;
+            }
+            // Save exactly what is shown in the live preview, including a selected preset.
+            saveThemeColors(draft->bgR, draft->bgG, draft->bgB,
+                draft->accentR, draft->accentG, draft->accentB);
+            updatePreview(draft->bgR, draft->bgG, draft->bgB,
+                draft->accentR, draft->accentG, draft->accentB);
+            Mod::get()->setSavedValue("theme-custom-name", name);
+            if (!saveNamedTheme(name)) {
+                FLAlertLayer::create("Musictify", "Could not save the theme library file.", "OK")->show();
+                return;
+            }
+            FLAlertLayer::create("Musictify", fmt::format("Saved or updated theme: {}", name).c_str(), "OK")->show();
+        });
+        saveThemeBtn->setPosition({cs.width / 2.f + 84.f, 66.f});
+        imageMenu->addChild(saveThemeBtn);
+
+        auto note = CCLabelBMFont::create("Colors and image are saved for the next opening.", "chatFont.fnt");
+        note->setScale(0.30f);
+        note->setColor({145, 145, 145});
+        note->setPosition({cs.width / 2.f, 16.f});
+        m_mainLayer->addChild(note);
+        return true;
+    }
+public:
+    static MusictifyThemePopup* create() {
+        auto ret = new MusictifyThemePopup();
+        if (ret && ret->init()) { ret->autorelease(); return ret; }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+};
+
+
+class MusictifySettingsPopup : public geode::Popup {
+protected:
+    bool init() {
+        auto win = CCDirector::get()->getWinSize();
+        float w = std::max(1.f, std::min(320.f, win.width - 20.f));
+        float h = std::max(1.f, std::min(190.f, win.height - 20.f));
+        if (!Popup::init(w, h)) return false;
+        this->setTitle("Musictify Settings");
+        auto cs = m_mainLayer->getContentSize();
+
+        auto label = CCLabelBMFont::create("Automatic music on the main menu", "chatFont.fnt");
+        label->setScale(0.42f);
+        label->setPosition({cs.width / 2.f, cs.height - 62.f});
+        label->setColor({220, 220, 220});
+        label->setWidth(cs.width - 30.f);
+        label->setAlignment(kCCTextAlignmentCenter);
+        m_mainLayer->addChild(label);
+
+        auto menu = CCMenu::create();
+        menu->setPosition({0, 0});
+        m_mainLayer->addChild(menu);
+        bool enabled = Mod::get()->getSavedValue<bool>("auto-play", false);
+        auto sprite = ButtonSprite::create(enabled ? "ON" : "OFF", "bigFont.fnt",
+            enabled ? "GJ_button_01.png" : "GJ_button_06.png", 0.7f);
+        sprite->setScale(0.52f);
+        auto toggle = CCMenuItemExt::createSpriteExtra(sprite, [](auto item) {
+            bool next = !Mod::get()->getSavedValue<bool>("auto-play", false);
+            Mod::get()->setSavedValue("auto-play", next);
+            auto nextSprite = ButtonSprite::create(next ? "ON" : "OFF", "bigFont.fnt",
+                next ? "GJ_button_01.png" : "GJ_button_06.png", 0.7f);
+            nextSprite->setScale(0.52f);
+            item->setNormalImage(nextSprite);
+        });
+        toggle->setPosition({cs.width / 2.f, cs.height - 105.f});
+        menu->addChild(toggle);
+
+        auto note = CCLabelBMFont::create("Only plays from the main menu. Gameplay and level testing always stop Musictify.", "chatFont.fnt");
+        note->setScale(0.32f);
+        note->setColor({150, 150, 150});
+        note->setWidth(cs.width - 28.f);
+        note->setAlignment(kCCTextAlignmentCenter);
+        note->setPosition({cs.width / 2.f, 28.f});
+        m_mainLayer->addChild(note);
+        return true;
+    }
+public:
+    static MusictifySettingsPopup* create() {
+        auto ret = new MusictifySettingsPopup();
+        if (ret && ret->init()) { ret->autorelease(); return ret; }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+};
+
+class MusictifyInfoPopup : public geode::Popup {
+protected:
+    bool init(std::string const& title, std::string const& body) {
+        auto win = CCDirector::get()->getWinSize();
+        float w = std::max(1.f, std::min(340.f, win.width - 20.f));
+        float h = std::max(1.f, std::min(260.f, win.height - 20.f));
+        if (!Popup::init(w, h)) return false;
+        this->setTitle(title);
+        auto cs = m_mainLayer->getContentSize();
+        auto label = CCLabelBMFont::create(body.c_str(), "chatFont.fnt");
+        label->setScale(0.40f);
+        label->setWidth(cs.width - 34.f);
+        label->setAlignment(kCCTextAlignmentLeft);
+        label->setAnchorPoint({0.5f, 0.5f});
+        label->setPosition({cs.width / 2.f, cs.height / 2.f - 4.f});
+        label->setColor({220, 220, 220});
+        m_mainLayer->addChild(label);
+        return true;
+    }
+public:
+    static MusictifyInfoPopup* create(std::string const& title, std::string const& body) {
+        auto ret = new MusictifyInfoPopup();
+        if (ret && ret->init(title, body)) { ret->autorelease(); return ret; }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+};
+
 MusicPlayerPopup* MusicPlayerPopup::create() {
     auto ret = new MusicPlayerPopup();
     if (ret && ret->init()) {
@@ -58,8 +745,8 @@ MusicPlayerPopup* MusicPlayerPopup::create() {
 
 static CCSize popupSizeForScreen() {
     auto win = CCDirector::get()->getWinSize();
-    float w = std::clamp(win.width - 24.f, 300.f, 440.f);
-    float h = std::clamp(win.height - 24.f, 260.f, 320.f);
+    float w = std::max(1.f, std::min(win.width - 24.f, 440.f));
+    float h = std::max(1.f, std::min(win.height - 24.f, 320.f));
     // on very wide screens keep it reasonable
     if (win.width > 560.f) w = std::min(w, 460.f);
     return {w, h};
@@ -81,22 +768,61 @@ bool MusicPlayerPopup::init() {
     float contentW = right - left;
 
     // Dark Spotify/YT Music-like background
-    auto panel = CCLayerColor::create({18, 18, 18, 245}, cs.width - pad * 2.f, cs.height - pad * 2.f);
+    auto bgR = Mod::get()->getSavedValue<int>("theme-bg-r", 18);
+    auto bgG = Mod::get()->getSavedValue<int>("theme-bg-g", 18);
+    auto bgB = Mod::get()->getSavedValue<int>("theme-bg-b", 18);
+    auto accentR = Mod::get()->getSavedValue<int>("theme-accent-r", 30);
+    auto accentG = Mod::get()->getSavedValue<int>("theme-accent-g", 215);
+    auto accentB = Mod::get()->getSavedValue<int>("theme-accent-b", 96);
+    auto imagePath = Mod::get()->getSavedValue<std::string>("theme-image-path", "");
+    std::error_code imagePathError;
+    bool hasImage = !imagePath.empty() && std::filesystem::exists(imagePath, imagePathError) && !imagePathError;
+    if (hasImage) {
+        auto image = CCSprite::create(imagePath.c_str());
+        if (image) {
+            image->setID("musictify-image-background");
+            image->setPosition({cs.width / 2.f, cs.height / 2.f});
+            auto imageSize = image->getContentSize();
+            if (imageSize.width > 0.f && imageSize.height > 0.f) {
+                image->setScaleX(cs.width / imageSize.width);
+                image->setScaleY(cs.height / imageSize.height);
+            }
+            image->setOpacity(115);
+            m_mainLayer->addChild(image, -2);
+        }
+    }
+    GLubyte panelAlpha = hasImage ? 175 : 245;
+    auto panel = CCLayerColor::create({(GLubyte)bgR, (GLubyte)bgG, (GLubyte)bgB, panelAlpha}, cs.width - pad * 2.f, cs.height - pad * 2.f);
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
+    panel->setOpacity(0);
+    panel->runAction(CCFadeTo::create(0.18f, panelAlpha));
 
-    auto accent = CCLayerColor::create({30, 215, 96, 255}, 5.f, cs.height - pad * 2.f);
+    auto accent = CCLayerColor::create({(GLubyte)accentR, (GLubyte)accentG, (GLubyte)accentB, 255}, 5.f, cs.height - pad * 2.f);
     accent->setPosition({pad, pad});
     m_mainLayer->addChild(accent, 0);
+    accent->setOpacity(0);
+    accent->runAction(CCFadeTo::create(0.18f, 255));
 
     // Header
     auto title = CCLabelBMFont::create("Musictify", "goldFont.fnt");
     title->setAnchorPoint({0.f, 0.5f});
     title->setScale(0.68f);
     title->setPosition({left + 8.f, cs.height - 24.f});
-    title->setColor({30, 215, 96});
+    title->setColor({(GLubyte)accentR, (GLubyte)accentG, (GLubyte)accentB});
     m_mainLayer->addChild(title);
+
+    for (int i = 0; i < 4; ++i) {
+        auto bar = CCLayerColor::create({(GLubyte)accentR, (GLubyte)accentG, (GLubyte)accentB, 230}, 3.f, 7.f + (i % 2) * 4.f);
+        bar->setAnchorPoint({0.5f, 0.f});
+        bar->setPosition({left + 132.f + i * 5.f, cs.height - 37.f});
+        bar->setID(fmt::format("musictify-equalizer-{}", i));
+        auto up = CCScaleTo::create(0.20f + i * 0.04f, 1.f, 1.8f);
+        auto down = CCScaleTo::create(0.20f + i * 0.04f, 1.f, 0.65f);
+        bar->runAction(CCRepeatForever::create(CCSequence::create(up, down, nullptr)));
+        m_mainLayer->addChild(bar);
+    }
 
     auto by = CCLabelBMFont::create("by DominalDogPie | Made by AI", "chatFont.fnt");
     by->setAnchorPoint({0.f, 0.5f});
@@ -133,12 +859,15 @@ bool MusicPlayerPopup::init() {
     actionsMenu->setPosition({0, 0});
     m_mainLayer->addChild(actionsMenu);
 
+    float entranceDelay = 0.f;
     auto mkSmallBtn = [&](char const* label, SEL_MenuHandler sel, float x, float y, char const* bg = "GJ_button_04.png", float scale = 0.40f) {
         auto spr = ButtonSprite::create(label, "bigFont.fnt", bg, 0.7f);
         spr->setScale(scale);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, sel);
         btn->setPosition({x, y});
         actionsMenu->addChild(btn);
+        animateEntrance(btn, entranceDelay);
+        entranceDelay += 0.045f;
         return btn;
     };
 
@@ -152,7 +881,11 @@ bool MusicPlayerPopup::init() {
         dlX = std::min(rightBtnEdge - 2.f, filesX + 60.f);
     }
     mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 360.f ? 0.34f : 0.40f);
-    mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
+    mkSmallBtn("Search", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
+
+    // Settings button; theme customization remains under the playlist + button.
+    mkSmallBtn("SET", menu_selector(MusicPlayerPopup::onSettings), right - 50.f, cs.height - 24.f,
+        "GJ_button_05.png", cs.width < 360.f ? 0.28f : 0.32f);
 
     // Guidelines "!" icon
     auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
@@ -197,7 +930,7 @@ bool MusicPlayerPopup::init() {
     m_statusLabel->setAnchorPoint({0.f, 0.5f});
     m_statusLabel->setScale(0.32f);
     m_statusLabel->setPosition({left + 10.f, pad + 14.f});
-    m_statusLabel->setColor({30, 215, 96});
+    m_statusLabel->setColor({(GLubyte)accentR, (GLubyte)accentG, (GLubyte)accentB});
     m_statusLabel->limitLabelWidth(contentW - 150.f, 0.32f, 0.1f);
     m_mainLayer->addChild(m_statusLabel);
 
@@ -249,21 +982,35 @@ bool MusicPlayerPopup::init() {
     auto listHint = CCLabelBMFont::create("Tap play | ? info | X remove", "chatFont.fnt");
     listHint->setAnchorPoint({1.f, 0.5f});
     listHint->setScale(0.28f);
-    listHint->setPosition({right - 6.f, listBottom + listH + 8.f});
+    listHint->setPosition({right - 34.f, listBottom + listH + 8.f});
     listHint->setColor({110, 110, 110});
-    listHint->limitLabelWidth(contentW * 0.55f, 0.28f, 0.1f);
+    listHint->limitLabelWidth(contentW * 0.36f, 0.28f, 0.1f);
     m_mainLayer->addChild(listHint);
+
+    auto appearanceSpr = ButtonSprite::create("+", "bigFont.fnt", "GJ_button_01.png", 0.7f);
+    appearanceSpr->setScale(0.34f);
+    auto appearanceBtn = CCMenuItemSpriteExtra::create(appearanceSpr, this, menu_selector(MusicPlayerPopup::onAppearance));
+    appearanceBtn->setPosition({right - 12.f, listBottom + listH + 8.f});
+    auto appearanceMenu = CCMenu::createWithItem(appearanceBtn);
+    appearanceMenu->setPosition({0, 0});
+    m_mainLayer->addChild(appearanceMenu);
 
     float scrollW = contentW - 8.f;
     float scrollH = std::max(60.f, listH - 8.f);
-    m_scroll = geode::ScrollLayer::create({scrollW, scrollH});
+    m_scroll = alpha::ui::AdvancedScrollLayer::create({scrollW, scrollH});
+    m_scroll->setDraggingEnabled(true);
+    m_scroll->setVerticalScrollWheel(true);
+    m_scroll->setOvershoot(18.f);
+    m_scroll->setFriction(0.90f);
+    m_scroll->setID("musictify-playlist-scroll");
     m_scroll->setPosition({left + 4.f, listBottom + 4.f});
     m_mainLayer->addChild(m_scroll);
 
     m_listMenu = CCMenu::create();
+    m_listMenu->setID("musictify-playlist-content");
     m_listMenu->setPosition({0, 0});
     m_listMenu->setContentSize({scrollW, scrollH});
-    m_scroll->m_contentLayer->addChild(m_listMenu);
+    m_scroll->getContentLayer()->addChild(m_listMenu);
 
     refreshList();
     refreshControls();
@@ -287,7 +1034,7 @@ void MusicPlayerPopup::refreshNowPlaying() {
         m_subLabel->setColor(mgr.isPlaying() ? ccColor3B{30, 215, 96} : ccColor3B{160, 160, 160});
     } else {
         m_nowLabel->setString("No track selected");
-        m_subLabel->setString("Import with Files or Search/DL");
+        m_subLabel->setString("Import with Files or Search");
         m_subLabel->setColor({160, 160, 160});
     }
     m_subLabel->limitLabelWidth(contentW - 150.f, 0.34f, 0.1f);
@@ -323,16 +1070,16 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         rows.push_back({i, tracks[i]});
     }
 
-    float rowH = 24.f;
+    float rowH = 28.f;
     float width = m_scroll->getContentSize().width;
     float viewH = m_scroll->getContentSize().height;
     float totalH = std::max(viewH, rowH * std::max<size_t>(rows.size(), 1));
 
     m_listMenu->setContentSize({width, totalH});
-    m_scroll->m_contentLayer->setContentSize({width, totalH});
+    m_scroll->setInnerContentSize({width, totalH});
 
     if (rows.empty()) {
-        auto msg = tracks.empty() ? "No tracks yet. Tap Files or Search/DL." : "No matches for your search.";
+        auto msg = tracks.empty() ? "No tracks yet. Tap Files or Search." : "No matches for your search.";
         auto empty = CCLabelBMFont::create(msg, "chatFont.fnt");
         empty->setScale(0.44f);
         empty->setAnchorPoint({0.5f, 0.5f});
@@ -340,7 +1087,7 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         empty->setColor({150, 150, 150});
         empty->limitLabelWidth(width - 20.f, 0.44f, 0.1f);
         m_listMenu->addChild(empty);
-        m_scroll->moveToTop();
+        m_scroll->setScrollY(0.f);
         return;
     }
 
@@ -352,36 +1099,44 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         // row background
         auto rowBg = CCLayerColor::create(r % 2 == 0 ? ccColor4B{26, 26, 26, 255} : ccColor4B{20, 20, 20, 255}, width, rowH - 1.f);
         rowBg->setPosition({0.f, y - rowH / 2.f + 0.5f});
+        rowBg->setID(fmt::format("musictify-row-bg-{}", idx));
+        rowBg->setOpacity(225);
         m_listMenu->addChild(rowBg);
 
         bool isCurrent = (mgr.currentIndex() == idx);
 
         auto num = CCLabelBMFont::create(fmt::format("{:02}", idx + 1).c_str(), "chatFont.fnt");
-        num->setAnchorPoint({0.f, 0.5f});
+        num->setAnchorPoint({0.5f, 0.5f});
         num->setScale(0.32f);
-        num->setPosition({4.f, y});
+        num->setPosition({16.f, y});
+        num->setID(fmt::format("musictify-row-number-{}", idx));
         num->setColor(isCurrent ? ccColor3B{30, 215, 96} : ccColor3B{120, 120, 120});
         m_listMenu->addChild(num);
 
-        float rightReserved = 62.f; // space for ? and X
-        float nameMaxW = std::max(60.f, width - 34.f - rightReserved);
+        float infoX = width - 40.f;
+        float removeX = width - 16.f;
+        float nameLeft = 34.f;
+        float nameRight = infoX - 18.f;
+        float nameMaxW = std::max(48.f, nameRight - nameLeft);
+        float nameCenter = (nameLeft + nameRight) / 2.f;
         std::string name = t.name;
-        // manual trim guard for very small widths
         auto nameLabel = CCLabelBMFont::create(name.c_str(), "bigFont.fnt");
-        nameLabel->setAnchorPoint({0.f, 0.5f});
+        nameLabel->setAnchorPoint({0.5f, 0.5f});
         nameLabel->setScale(0.28f);
-        nameLabel->setPosition({30.f, y});
+        nameLabel->setPosition({nameCenter, y});
+        nameLabel->setID(fmt::format("musictify-row-name-{}", idx));
         nameLabel->limitLabelWidth(nameMaxW, 0.28f, 0.1f);
         if (isCurrent) nameLabel->setColor({30, 215, 96});
         m_listMenu->addChild(nameLabel);
 
         // clickable area to play
         auto hit = CCMenuItemSpriteExtra::create(
-            CCLayerColor::create({0,0,0,0}, nameMaxW + 28.f, rowH - 2.f),
+            CCLayerColor::create({0,0,0,0}, nameMaxW, rowH - 2.f),
             this,
             menu_selector(MusicPlayerPopup::onPlayTrack)
         );
-        hit->setPosition({(nameMaxW + 28.f) / 2.f + 2.f, y});
+        hit->setPosition({nameCenter, y});
+        hit->setID(fmt::format("musictify-row-play-{}", idx));
         hit->setTag(idx);
         m_listMenu->addChild(hit);
 
@@ -389,7 +1144,8 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         auto qSpr = ButtonSprite::create("?", "bigFont.fnt", "GJ_button_04.png", 0.6f);
         qSpr->setScale(0.34f);
         auto qBtn = CCMenuItemSpriteExtra::create(qSpr, this, menu_selector(MusicPlayerPopup::onTrackInfo));
-        qBtn->setPosition({width - 40.f, y});
+        qBtn->setPosition({infoX, y});
+        qBtn->setID(fmt::format("musictify-row-info-{}", idx));
         qBtn->setTag(idx);
         m_listMenu->addChild(qBtn);
 
@@ -397,12 +1153,23 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
         auto xSpr = ButtonSprite::create("X", "bigFont.fnt", "GJ_button_06.png", 0.6f);
         xSpr->setScale(0.34f);
         auto xBtn = CCMenuItemSpriteExtra::create(xSpr, this, menu_selector(MusicPlayerPopup::onRemoveTrack));
-        xBtn->setPosition({width - 16.f, y});
+        xBtn->setPosition({removeX, y});
+        xBtn->setID(fmt::format("musictify-row-remove-{}", idx));
         xBtn->setTag(idx);
         m_listMenu->addChild(xBtn);
     }
 
-    m_scroll->moveToTop();
+    m_scroll->setScrollY(0.f);
+}
+
+void MusicPlayerPopup::onAppearance(CCObject*) {
+    auto popup = MusictifyThemePopup::create();
+    if (popup) popup->show();
+}
+
+void MusicPlayerPopup::onSettings(CCObject*) {
+    auto popup = MusictifySettingsPopup::create();
+    if (popup) popup->show();
 }
 
 void MusicPlayerPopup::onPlayStop(CCObject*) {
@@ -494,9 +1261,11 @@ public:
 
 void MusicPlayerPopup::onDownload(CCObject*) {
     auto win = CCDirector::get()->getWinSize();
-    float pw = std::clamp(win.width - 30.f, 280.f, 380.f);
-    float ph = std::clamp(win.height - 30.f, 230.f, 270.f);
-    auto popup = SimplePopup::create(pw, ph, "Search / Download Music");
+    // Keep this popup inside even very small phone viewports. std::clamp
+    // is invalid when the viewport is smaller than its lower bound.
+    float pw = std::max(1.f, std::min(380.f, win.width - 30.f));
+    float ph = std::max(1.f, std::min(270.f, win.height - 30.f));
+    auto popup = SimplePopup::create(pw, ph, "Search Music");
     if (!popup) return;
 
     auto cs = popup->m_mainLayer->getContentSize();
@@ -587,14 +1356,14 @@ void MusicPlayerPopup::onDownload(CCObject*) {
 
 void MusicPlayerPopup::onGuidelines(CCObject*) {
     std::string rules =
-        "<cg>Musictify Rules & Guidelines</c>\n\n"
-        "<cy>1.</c> Only import/download music you own or have permission to use.\n"
-        "<cy>2.</c> This mod plays files from your device; it does not host or share music.\n"
-        "<cy>3.</c> Keep volume at a safe level.\n"
-        "<cy>4.</c> If a track won't play, make sure the file still exists and is a supported format (.mp3/.ogg/.wav/.m4a).\n"
-        "<cy>5.</c> Respect community and platform rules when using custom audio.\n\n"
-        "<cl>Made by DominalDogPie</c>\n<co>This mod was made by AI.</c>";
-    FLAlertLayer::create("Rules & Guidelines", rules.c_str(), "OK")->show();
+        "MUSICTIFY RULES & GUIDELINES\n\n"
+        "1. Import or download only audio you own or have permission to use.\n\n"
+        "2. Musictify plays audio files from your device. It does not host music.\n\n"
+        "3. Keep playback volume at a comfortable level.\n\n"
+        "4. Supported formats depend on your device and may include MP3, OGG, WAV, M4A and FLAC.\n\n"
+        "5. If a file is moved or deleted, remove it from the playlist and import it again.";
+    auto popup = MusictifyInfoPopup::create("Rules & Guidelines", rules);
+    if (popup) popup->show();
 }
 
 void MusicPlayerPopup::onTrackInfo(CCObject* sender) {
@@ -617,7 +1386,8 @@ void MusicPlayerPopup::onTrackInfo(CCObject* sender) {
         info += "<cr>Status:</c> File not found (it may have been moved or deleted).";
     }
 
-    FLAlertLayer::create("Track Info", info.c_str(), "OK")->show();
+    auto popup = MusictifyInfoPopup::create("Track Info", info);
+    if (popup) popup->show();
 }
 
 void MusicPlayerPopup::onPlayTrack(CCObject* sender) {
@@ -664,13 +1434,20 @@ void MusicPlayerPopup::doDownloadFromUrl(std::string const& url, std::string con
     std::error_code ec;
     auto destDirFs = std::filesystem::path(destDir.string());
     std::filesystem::create_directories(destDirFs, ec);
+    if (ec) {
+        MusicManager::get().setStatus("Could not create the downloads folder.");
+        refreshControls();
+        return;
+    }
     auto dest = destDirFs / filename;
-    if (std::filesystem::exists(dest)) {
+    ec.clear();
+    if (std::filesystem::exists(dest, ec) && !ec) {
         auto stem = dest.stem().string();
         auto ext = dest.extension().string();
         for (int i = 1; i < 1000; ++i) {
             auto cand = destDirFs / (stem + "_" + std::to_string(i) + ext);
-            if (!std::filesystem::exists(cand)) { dest = cand; break; }
+            std::error_code candidateError;
+            if (!std::filesystem::exists(cand, candidateError) && !candidateError) { dest = cand; break; }
         }
     }
 

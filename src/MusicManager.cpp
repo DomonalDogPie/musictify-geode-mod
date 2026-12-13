@@ -17,7 +17,8 @@ void MusicManager::load() {
     m_tracks.clear();
     m_index = 0;
     auto path = jsonPath();
-    if (!std::filesystem::exists(path)) return;
+    std::error_code pathError;
+    if (!std::filesystem::exists(path, pathError) || pathError) return;
 
     auto dataRes = file::readString(path);
     if (!dataRes) return;
@@ -148,7 +149,9 @@ bool MusicManager::playFile(std::string const& path) {
         return false;
     }
 
-    if (!std::filesystem::exists(path)) {
+    std::error_code pathError;
+    if (!std::filesystem::exists(path, pathError) || pathError) {
+        engine->resumeAllMusic();
         m_status = "File not found.";
         m_playing = false;
         return false;
@@ -157,6 +160,7 @@ bool MusicManager::playFile(std::string const& path) {
     FMOD::Sound* sound = nullptr;
     auto result = engine->m_system->createSound(path.c_str(), FMOD_DEFAULT | FMOD_LOOP_NORMAL, nullptr, &sound);
     if (result != FMOD_OK || !sound) {
+        engine->resumeAllMusic();
         m_status = "Could not load audio file (unsupported format?).";
         m_playing = false;
         return false;
@@ -166,6 +170,7 @@ bool MusicManager::playFile(std::string const& path) {
     result = engine->m_system->playSound(sound, nullptr, false, &channel);
     if (result != FMOD_OK || !channel) {
         sound->release();
+        engine->resumeAllMusic();
         m_status = "Could not play audio file.";
         m_playing = false;
         return false;

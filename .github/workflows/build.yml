@@ -2,10 +2,15 @@ name: Build Geode Mod
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - "main"
+      - "master"
   push:
     branches:
       - "main"
       - "master"
+      - "feature/musictify-redesign-implementation"
 
 jobs:
   build:
