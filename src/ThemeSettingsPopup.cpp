@@ -34,6 +34,7 @@ bool ThemeSettingsPopup::init() {
         spr->setScale(0.46f);
         auto item = CCMenuItemSpriteExtra::create(spr, this, handler);
         item->setPosition(pos);
+        item->setTag(std::string(label).find("YT") != std::string::npos ? 1 : (std::string(label).find("Apple") != std::string::npos ? 2 : 0));
         menu->addChild(item);
     };
     float mid = cs.width / 2.f;
@@ -61,12 +62,7 @@ bool ThemeSettingsPopup::init() {
 
 void ThemeSettingsPopup::chooseTheme(CCObject* sender) {
     auto item = static_cast<CCMenuItemSpriteExtra*>(sender);
-    auto spr = static_cast<ButtonSprite*>(item->getNormalImage());
-    auto label = spr ? spr->getChildByType<CCLabelBMFont>(0) : nullptr;
-    std::string name = label ? label->getString() : "Spotify style";
-    std::string theme = "spotify";
-    if (name.find("YT") != std::string::npos) theme = "youtube";
-    else if (name.find("Apple") != std::string::npos) theme = "apple";
+    std::string theme = item->getTag() == 1 ? "youtube" : (item->getTag() == 2 ? "apple" : "spotify");
     Mod::get()->setSavedValue("musictify-theme", theme);
     FLAlertLayer::create("Musictify", "Theme saved. Reopen the player to apply it.", "OK")->show();
 }
