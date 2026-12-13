@@ -24,6 +24,7 @@ protected:
     void onSearch(cocos2d::CCObject*);
     void onDownload(cocos2d::CCObject*);
     void onAppearance(cocos2d::CCObject*);
+    void onSettings(cocos2d::CCObject*);
 
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
     cocos2d::CCLabelBMFont* m_nowLabel = nullptr;
