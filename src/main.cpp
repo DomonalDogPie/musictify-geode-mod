@@ -5,6 +5,7 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include "MusicPlayerPopup.hpp"
 #include "FloatingButton.hpp"
+#include "AIStudioFloatingButton.hpp"
 #include "MusicManager.hpp"
 
 using namespace geode::prelude;
@@ -94,8 +95,10 @@ class $modify(MyLevelEditorLayer, LevelEditorLayer) {
         // Add floating button to editor UI.
         if (m_uiLayer) {
             FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
+            AIStudioFloatingButton::ensureInParent(m_uiLayer, 1100);
         } else {
             FloatingMusicButton::ensureInParent(this, 1000);
+            AIStudioFloatingButton::ensureInParent(this, 1100);
         }
         return true;
     }
