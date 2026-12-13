@@ -3,6 +3,7 @@
 #include "AIChatPopup.hpp"
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
+#include <Geode/ui/Notification.hpp>
 #include <Geode/utils/file.hpp>
 #include <Geode/utils/web.hpp>
 #include <Geode/utils/async.hpp>
@@ -16,6 +17,10 @@
 #include <cstdio>
 
 using namespace geode::prelude;
+
+static void showMusictifyNotice(std::string const& message, NotificationIcon icon = NotificationIcon::Info) {
+    Notification::create(message, icon, NOTIFICATION_DEFAULT_TIME)->show();
+}
 
 static std::string fileSizeString(std::uintmax_t bytes) {
     if (bytes < 1024) return fmt::format("{} B", bytes);
@@ -418,10 +423,13 @@ void MusicPlayerPopup::onPlayStop(CCObject*) {
     if (mgr.isPlaying()) {
         mgr.stop();
         mgr.setStatus("Stopped.");
+        showMusictifyNotice("Playback stopped", NotificationIcon::Info);
     } else {
         if (mgr.currentIndex() < 0 && !mgr.tracks().empty()) mgr.selectIndex(0);
         if (!mgr.play()) {
-            // message already set
+            showMusictifyNotice(mgr.statusMessage().empty() ? "Could not start playback" : mgr.statusMessage(), NotificationIcon::Warning);
+        } else {
+            showMusictifyNotice("Now playing", NotificationIcon::Success);
         }
     }
     refreshControls();
@@ -467,6 +475,9 @@ void MusicPlayerPopup::onFiles(CCObject*) {
             if (added) {
                 int last = static_cast<int>(mgr.tracks().size()) - 1;
                 mgr.selectIndex(last);
+                showMusictifyNotice("Track added to your library", NotificationIcon::Success);
+            } else {
+                showMusictifyNotice("Could not add that audio file", NotificationIcon::Warning);
             }
             mgr.save();
             self->refreshList(self->m_filter);
@@ -646,6 +657,7 @@ void MusicPlayerPopup::onRemoveTrack(CCObject* sender) {
     auto& mgr = MusicManager::get();
     mgr.removeTrack(idx);
     mgr.setStatus("Track removed.");
+    showMusictifyNotice("Track removed", NotificationIcon::Info);
     refreshList(m_filter);
     refreshControls();
 }
@@ -697,6 +709,7 @@ void MusicPlayerPopup::doDownloadFromUrl(std::string const& url, std::string con
         auto& mgr = MusicManager::get();
         if (!res.ok()) {
             mgr.setStatus("Download failed. Check URL/connection.");
+            showMusictifyNotice("Music download failed", NotificationIcon::Error);
             self->refreshControls();
             FLAlertLayer::create("Musictify", "Download failed.\nMake sure the URL is a direct audio file link and you have internet access.", "OK")->show();
             return;
@@ -723,6 +736,7 @@ void MusicPlayerPopup::doDownloadFromUrl(std::string const& url, std::string con
             int last = static_cast<int>(mgr.tracks().size()) - 1;
             mgr.selectIndex(last);
             mgr.setStatus("Downloaded: " + destCopy.filename().string());
+            showMusictifyNotice("Download complete - track added", NotificationIcon::Success);
         } else {
             mgr.setStatus("Downloaded but could not add to playlist.");
         }
