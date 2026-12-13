@@ -3,6 +3,7 @@
 
 #include <Geode/ui/GeodeUI.hpp>
 #include <fmt/format.h>
+#include <algorithm>
 
 using namespace geode::prelude;
 
