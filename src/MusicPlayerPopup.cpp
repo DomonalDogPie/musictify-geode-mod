@@ -153,7 +153,7 @@ bool MusicPlayerPopup::init() {
     float contentW = right - left;
 
     // Warm brown/orange frame from the supplied Geometry Dash reference.
-    auto panel = CCLayerColor::create(musictifyTheme() == 1 ? ccColor4B{255, 255, 255, 255} : ccColor4B{24, 24, 24, 255}, cs.width - pad * 2.f, cs.height - pad * 2.f);
+    auto panel = CCLayerColor::create(playerPanelColor(), cs.width - pad * 2.f, cs.height - pad * 2.f);
     panel->setPosition({pad, pad});
     panel->setID("musictify-bg");
     m_mainLayer->addChild(panel, -1);
@@ -517,7 +517,7 @@ void MusicPlayerPopup::onSettings(CCObject*) {
 
     auto heading = CCLabelBMFont::create("CHOOSE YOUR PLAYER DESIGN", "bigFont.fnt");
     heading->setScale(0.48f);
-    heading->setColor(musictifyTheme() == 1 ? ccColor3B{250,45,85} : ccColor3B{30,215,96});
+    heading->setColor(playerAccentColor());
     heading->setPosition({cs.width / 2.f, cs.height - 52.f});
     popup->m_mainLayer->addChild(heading);
 
