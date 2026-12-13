@@ -201,6 +201,13 @@ bool MusicPlayerPopup::init() {
     mkSmallBtn("Files", menu_selector(MusicPlayerPopup::onFiles), filesX, searchY, "GJ_button_05.png", cs.width < 360.f ? 0.34f : 0.40f);
     mkSmallBtn("Search/DL", menu_selector(MusicPlayerPopup::onDownload), dlX, searchY, "GJ_button_01.png", cs.width < 360.f ? 0.32f : 0.38f);
 
+    // Theme selector: cycling also persists the selected preset in Geode settings.
+    auto themeSprite = ButtonSprite::create("Theme", "bigFont.fnt", "GJ_button_05.png", 0.7f);
+    themeSprite->setScale(0.31f);
+    auto themeButton = CCMenuItemSpriteExtra::create(themeSprite, this, menu_selector(MusicPlayerPopup::onTheme));
+    themeButton->setPosition({left + 105.f, cs.height - 24.f});
+    actionsMenu->addChild(themeButton);
+
     // AI builder shortcut in the header.
     auto aiSprite = ButtonSprite::create("AI", "bigFont.fnt", "GJ_button_02.png", 0.7f);
     aiSprite->setScale(0.38f);
@@ -643,6 +650,19 @@ void MusicPlayerPopup::onDownload(CCObject*) {
     popup->m_mainLayer->addChild(note);
 
     popup->show();
+}
+
+void MusicPlayerPopup::onTheme(CCObject*) {
+    static std::vector<std::string> const themes = {"ocean", "purple", "sunset", "forest"};
+    auto current = Mod::get()->getSettingValue<std::string>("music-theme");
+    auto it = std::find(themes.begin(), themes.end(), current);
+    auto next = (it == themes.end() || ++it == themes.end()) ? themes.front() : *it;
+    Mod::get()->setSettingValue<std::string>("music-theme", next);
+    FLAlertLayer::create(
+        "Musictify Theme",
+        fmt::format("Theme set to <cy>{}</c>. Reopen Musictify to apply it everywhere.", next).c_str(),
+        "OK"
+    )->show();
 }
 
 void MusicPlayerPopup::onOpenAI(CCObject*) {
