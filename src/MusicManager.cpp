@@ -17,7 +17,8 @@ void MusicManager::load() {
     m_tracks.clear();
     m_index = 0;
     auto path = jsonPath();
-    if (!std::filesystem::exists(path)) return;
+    std::error_code pathError;
+    if (!std::filesystem::exists(path, pathError) || pathError) return;
 
     auto dataRes = file::readString(path);
     if (!dataRes) return;
@@ -148,7 +149,8 @@ bool MusicManager::playFile(std::string const& path) {
         return false;
     }
 
-    if (!std::filesystem::exists(path)) {
+    std::error_code pathError;
+    if (!std::filesystem::exists(path, pathError) || pathError) {
         m_status = "File not found.";
         m_playing = false;
         return false;
