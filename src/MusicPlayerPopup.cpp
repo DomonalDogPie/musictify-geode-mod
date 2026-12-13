@@ -66,6 +66,30 @@ static ccColor4B musicThemeColor(std::string const& slot) {
         if (slot == "list") return {42, 24, 36, 255};
         if (slot == "row-a") return {69, 39, 57, 255};
         if (slot == "row-b") return {53, 30, 45, 255};
+    } else if (theme == "neon") {
+        if (slot == "panel") return {14, 18, 34, 250};
+        if (slot == "accent") return {70, 245, 220, 255};
+        if (slot == "search") return {24, 39, 58, 255};
+        if (slot == "now") return {24, 47, 57, 255};
+        if (slot == "list") return {17, 29, 45, 255};
+        if (slot == "row-a") return {29, 49, 65, 255};
+        if (slot == "row-b") return {22, 39, 55, 255};
+    } else if (theme == "ice") {
+        if (slot == "panel") return {18, 28, 42, 250};
+        if (slot == "accent") return {145, 215, 255, 255};
+        if (slot == "search") return {34, 53, 72, 255};
+        if (slot == "now") return {34, 56, 78, 255};
+        if (slot == "list") return {23, 39, 56, 255};
+        if (slot == "row-a") return {39, 61, 81, 255};
+        if (slot == "row-b") return {30, 49, 68, 255};
+    } else if (theme == "gold") {
+        if (slot == "panel") return {35, 28, 17, 250};
+        if (slot == "accent") return {255, 204, 92, 255};
+        if (slot == "search") return {59, 47, 29, 255};
+        if (slot == "now") return {66, 51, 27, 255};
+        if (slot == "list") return {42, 34, 22, 255};
+        if (slot == "row-a") return {67, 53, 31, 255};
+        if (slot == "row-b") return {53, 42, 26, 255};
     } else if (theme == "mono") {
         if (slot == "panel") return {20, 20, 22, 250};
         if (slot == "accent") return {205, 210, 220, 255};
