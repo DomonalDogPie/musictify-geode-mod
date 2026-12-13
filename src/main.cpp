@@ -68,12 +68,8 @@ class $modify(MyPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
-        // Add floating button to UI layer so it stays on screen (not affected by camera).
-        if (m_uiLayer) {
-            FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
-        } else {
-            FloatingMusicButton::ensureInParent(this, 1000);
-        }
+        // Never allow custom music to continue into gameplay or level testing.
+        MusicManager::get().stop();
 
         return true;
     }
@@ -82,8 +78,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 class $modify(MyPauseLayer, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
-        // Add the floating button on pause screen too so user can control music while paused.
-        FloatingMusicButton::ensureInParent(this, 1000);
+        // Keep the player unavailable in gameplay, including the pause screen.
     }
 };
 
@@ -91,12 +86,8 @@ class $modify(MyLevelEditorLayer, LevelEditorLayer) {
     bool init(GJGameLevel* level, bool p1) {
         if (!LevelEditorLayer::init(level, p1)) return false;
 
-        // Add floating button to editor UI.
-        if (m_uiLayer) {
-            FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
-        } else {
-            FloatingMusicButton::ensureInParent(this, 1000);
-        }
+        // Level editor / test mode must not start or continue custom music.
+        MusicManager::get().stop();
         return true;
     }
 };
