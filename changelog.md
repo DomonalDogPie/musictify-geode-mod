@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Trim whitespace from AI prompts and reject prompts over 4,000 characters before making a network request.
+- Fix visible `\\n` text in offline preview suggestions and AI settings messages.
+
 ## v2.0.8
 - Keep the blue music shortcut on the main menu only; leave the purple AI shortcut in the level editor.
 - Add distinct conversational personalities for Rotedlodpo and Nyjels.
