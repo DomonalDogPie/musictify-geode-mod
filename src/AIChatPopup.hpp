@@ -26,6 +26,8 @@ protected:
     geode::ScrollLayer* m_responseScroll = nullptr;
     CCMenuItemSpriteExtra* m_generateButton = nullptr;
     CCMenuItemSpriteExtra* m_assistantButton = nullptr;
+    CCMenuItemSpriteExtra* m_applyButton = nullptr;
+    bool m_layoutRequestInProgress = false;
     LevelEditorLayer* m_editorLayer = nullptr;
     geode::async::TaskHolder<geode::utils::web::WebResponse> m_aiRequest;
     bool m_nyjelsSelected = false;
