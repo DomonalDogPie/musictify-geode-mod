@@ -106,11 +106,12 @@ export default {
       const layoutPrompt = [
         "Design a compact Geometry Dash decoration layout as JSON.",
         "Return only the schema requested. Coordinates are grid cells, x 0..23 and y 0..11.",
-        "Use 1..120 unique cells. Keep the central gameplay corridor mostly open.",
-        "Return a typed objects array. Each object must have type 'block' and integer x/y grid coordinates.",
-        "The current client allowlist supports only type 'block'. Do not invent other type names or object IDs.",
-        "The mod places only allowlisted ordinary blocks through the native editor API; do not claim triggers, colors, or effects are created.",
-        "Choose a concise style, palette, and layout description. Also return 2..5 original visual effect ideas that fit the requested style, such as glow accents, pulse timing, color transitions, parallax layers, particles, or camera emphasis. These are editor setup recommendations only, not placed triggers."
+        "Return 1..120 unique editor objects with integer x/y grid coordinates from 0..23 and 0..11. Keep the central gameplay corridor mostly open.",
+        "Supported object types are 'block' and 'alpha_trigger' only. Never invent object IDs or other type names.",
+        "Use mostly 'block' objects. You may add 0..3 'alpha_trigger' objects when a fade effect improves the design. Every block is assigned to group 1 by the client, and each alpha trigger targets group 1.",
+        "For alpha_trigger objects, include integer durationTenths from 1..50 (0.1..5.0 seconds) and opacityPercent from 20..100. Use gentle fades and do not make the decorations fully invisible.",
+        "The client creates native editor objects: basic blocks (ID 1) and alpha fade triggers (ID 1007). Do not claim move, pulse, color, camera, or other triggers are placed.",
+        "Choose a concise style, palette, and layout description. Also return 2..5 original additional visual effect ideas such as glow accents, color transitions, parallax layers, particles, or camera emphasis; those additional ideas are suggestions, not automatically placed effects."
       ].join(" ");
       let layoutResponse;
       try {
@@ -144,9 +145,11 @@ export default {
                     items: {
                       type: "OBJECT",
                       properties: {
-                        type: { type: "STRING", enum: ["block"] },
+                        type: { type: "STRING", enum: ["block", "alpha_trigger"] },
                         x: { type: "INTEGER", minimum: 0, maximum: 23 },
-                        y: { type: "INTEGER", minimum: 0, maximum: 11 }
+                        y: { type: "INTEGER", minimum: 0, maximum: 11 },
+                        durationTenths: { type: "INTEGER", minimum: 1, maximum: 50 },
+                        opacityPercent: { type: "INTEGER", minimum: 20, maximum: 100 }
                       },
                       required: ["type", "x", "y"]
                     }
@@ -178,19 +181,32 @@ export default {
       }
       const seen = new Set();
       const objects = [];
+      let blockCount = 0;
+      let alphaTriggerCount = 0;
       for (const object of generated.objects) {
         const type = object?.type;
         const x = Number(object?.x), y = Number(object?.y);
-        if (type !== "block" || !Number.isInteger(x) || !Number.isInteger(y) ||
+        if (!["block", "alpha_trigger"].includes(type) || !Number.isInteger(x) || !Number.isInteger(y) ||
             x < 0 || x > 23 || y < 0 || y > 11) continue;
         const key = type + ":" + x + ":" + y;
         if (seen.has(key)) continue;
         seen.add(key);
-        objects.push({ type, x, y });
+        if (type === "block") {
+          blockCount++;
+          objects.push({ type, x, y });
+        } else {
+          if (alphaTriggerCount >= 3) continue;
+          const durationTenths = Number.isInteger(object.durationTenths)
+            ? Math.max(1, Math.min(50, object.durationTenths)) : 5;
+          const opacityPercent = Number.isInteger(object.opacityPercent)
+            ? Math.max(20, Math.min(100, object.opacityPercent)) : 65;
+          alphaTriggerCount++;
+          objects.push({ type, x, y, durationTenths, opacityPercent });
+        }
       }
-      if (!objects.length) return reply("The AI layout contained no usable allowlisted objects.", 502);
-      // Keep legacy cells for older clients while the typed schema rolls out.
-      const cells = objects.map(({ x, y }) => ({ x, y }));
+      if (!objects.length || blockCount === 0) return reply("The AI layout contained no usable decoration blocks.", 502);
+      // Legacy clients receive only blocks, never misinterpret triggers as blocks.
+      const cells = objects.filter(({ type }) => type === "block").map(({ x, y }) => ({ x, y }));
       return new Response(JSON.stringify({
         style: String(generated.style || "Custom").slice(0, 80),
         palette: String(generated.palette || "Custom palette").slice(0, 160),
