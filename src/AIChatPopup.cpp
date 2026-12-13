@@ -171,12 +171,11 @@ void AIChatPopup::onSwitchAssistant(CCObject*) {
 
     if (m_nyjelsSelected) {
         m_resultLabel->setString(
-            "NYJELS AI IS LOCKED\\n\\nSecure owner verification is not available yet. "
-            "A password stored in the mod would not be secure, so this assistant stays disabled "
-            "until trusted server-side sign-in is implemented."
+            "NYJELS AI\\n\\nAdvanced owner assistant: planning, creative work, coding explanations, debugging, learning, and Geometry Dash help. "
+            "Configure the private owner token in Musictify settings and the matching Worker secret to use it."
         );
         m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 50.f, 0.40f, 0.1f);
-        showAINotice("Nyjels AI is not enabled yet", NotificationIcon::Warning);
+        showAINotice("Nyjels AI selected — owner token required", NotificationIcon::Info);
     } else if (m_resultLabel) {
         m_resultLabel->setString("Rotedlodpo AI selected. Enter a building request and tap Generate.");
         m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 50.f, 0.40f, 0.1f);
@@ -186,13 +185,14 @@ void AIChatPopup::onSwitchAssistant(CCObject*) {
 void AIChatPopup::onGenerate(CCObject*) {
     if (!m_promptInput || !m_resultLabel) return;
 
-    if (m_nyjelsSelected) {
+    auto ownerToken = Mod::get()->getSettingValue<std::string>("nyjels-owner-token");
+    if (m_nyjelsSelected && ownerToken.empty()) {
         m_resultLabel->setString(
-            "Nyjels AI cannot be used yet. Secure owner verification must be implemented "
-            "on the server before this assistant can be enabled."
+            "Nyjels AI needs your private owner token. Add it in Geode > Musictify settings. "
+            "The matching token must also be configured as the NYJELS_OWNER_TOKEN Worker secret."
         );
         m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
-        showAINotice("Nyjels AI is locked", NotificationIcon::Warning);
+        showAINotice("Nyjels owner token is not configured", NotificationIcon::Warning);
         return;
     }
 
@@ -224,13 +224,14 @@ void AIChatPopup::onGenerate(CCObject*) {
     m_resultLabel->setString("Connecting to Rotedlodpo AI...");
     if (m_generateButton) m_generateButton->setEnabled(false);
     auto requestBody = fmt::format(
-        "{{\"assistant\":\"rotedlodpo\",\"prompt\":\"{}\"}}",
+        "{{\"assistant\":\"{}\",\"prompt\":\"{}\"}}",
+        m_nyjelsSelected ? "nyjels" : "rotedlodpo",
         jsonEscape(prompt)
     );
-
     auto request = web::WebRequest();
     request.header("Content-Type", "application/json");
     request.header("Accept", "text/plain");
+    if (m_nyjelsSelected) request.header("Authorization", fmt::format("Bearer {}", ownerToken));
     request.bodyString(requestBody);
     request.timeout(asp::Duration::fromSecs(45));
 
