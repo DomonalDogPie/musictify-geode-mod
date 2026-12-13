@@ -117,10 +117,15 @@ bool MusicPlayerPopup::init() {
     auto themeMenu = CCMenu::create();
     themeMenu->setPosition({0, 0});
     m_mainLayer->addChild(themeMenu);
+    auto topSpr = ButtonSprite::create("Top", "bigFont.fnt", "GJ_button_05.png", 0.65f);
+    topSpr->setScale(0.34f);
+    auto topBtn = CCMenuItemSpriteExtra::create(topSpr, this, menu_selector(MusicPlayerPopup::onLeaderboard));
+    topBtn->setPosition({right - 78.f, cs.height - 44.f});
+    themeMenu->addChild(topBtn);
     auto themeSpr = ButtonSprite::create("Theme", "bigFont.fnt", "GJ_button_04.png", 0.65f);
     themeSpr->setScale(0.34f);
     auto themeBtn = CCMenuItemSpriteExtra::create(themeSpr, this, menu_selector(MusicPlayerPopup::onTheme));
-    themeBtn->setPosition({right - 38.f, cs.height - 44.f});
+    themeBtn->setPosition({right - 34.f, cs.height - 44.f});
     themeMenu->addChild(themeBtn);
 
     // Search row
@@ -285,18 +290,21 @@ bool MusicPlayerPopup::init() {
 }
 
 void MusicPlayerPopup::applyTheme() {
-    // 0 = Emerald, 1 = Ocean, 2 = Violet. Stored locally for the next launch.
-    static constexpr std::array<ccColor4B, 3> accents = {{
-        {30, 215, 96, 255}, {55, 155, 245, 255}, {175, 105, 245, 255}
+    // Six selectable color presets, saved locally and applied immediately.
+    static constexpr std::array<ccColor4B, 6> accents = {{
+        {30, 215, 96, 255}, {55, 155, 245, 255}, {175, 105, 245, 255},
+        {245, 145, 45, 255}, {245, 75, 115, 255}, {35, 205, 195, 255}
     }};
-    static constexpr std::array<ccColor4B, 3> panels = {{
-        {18, 18, 18, 245}, {14, 20, 30, 245}, {24, 16, 30, 245}
+    static constexpr std::array<ccColor4B, 6> panels = {{
+        {18, 18, 18, 245}, {14, 20, 30, 245}, {24, 16, 30, 245},
+        {29, 20, 13, 245}, {29, 15, 21, 245}, {12, 25, 25, 245}
     }};
-    static constexpr std::array<ccColor4B, 3> surfaces = {{
-        {28, 28, 28, 255}, {24, 34, 48, 255}, {38, 26, 48, 255}
+    static constexpr std::array<ccColor4B, 6> surfaces = {{
+        {28, 28, 28, 255}, {24, 34, 48, 255}, {38, 26, 48, 255},
+        {46, 31, 20, 255}, {45, 23, 32, 255}, {20, 39, 39, 255}
     }};
     int theme = Mod::get()->getSavedValue<int>("musictify-theme", 0);
-    theme = (theme % 3 + 3) % 3;
+    theme = (theme % 6 + 6) % 6;
     if (m_panel) m_panel->setColor({panels[theme].r, panels[theme].g, panels[theme].b});
     if (m_accent) m_accent->setColor({accents[theme].r, accents[theme].g, accents[theme].b});
     if (m_nowBg) m_nowBg->setColor({surfaces[theme].r, surfaces[theme].g, surfaces[theme].b});
@@ -308,11 +316,30 @@ void MusicPlayerPopup::applyTheme() {
 
 void MusicPlayerPopup::onTheme(CCObject*) {
     int theme = Mod::get()->getSavedValue<int>("musictify-theme", 0);
-    theme = (theme + 1) % 3;
+    theme = (theme + 1) % 6;
     Mod::get()->setSavedValue<int>("musictify-theme", theme);
     applyTheme();
-    static constexpr char const* names[] = {"Emerald", "Ocean", "Violet"};
-    FLAlertLayer::create("Musictify Theme", fmt::format("Theme changed to {}. Your choice is saved.", names[theme]).c_str(), "OK")->show();
+    static constexpr char const* names[] = {"Emerald", "Ocean", "Violet", "Sunset", "Rose", "Aqua"};
+    FLAlertLayer::create("Musictify Theme Studio", fmt::format("Previewing {}. Tap Theme again to explore the palettes. Your selection is saved.", names[theme]).c_str(), "OK")->show();
+}
+
+void MusicPlayerPopup::onLeaderboard(CCObject*) {
+    auto tracks = MusicManager::get().tracks();
+    if (tracks.empty()) {
+        FLAlertLayer::create("Musictify Top Tracks", "Play some music first. Your most-played tracks will appear here.", "OK")->show();
+        return;
+    }
+    std::stable_sort(tracks.begin(), tracks.end(), [](TrackInfo const& a, TrackInfo const& b) {
+        if (a.plays != b.plays) return a.plays > b.plays;
+        return a.name < b.name;
+    });
+    std::string report = "Your local listening leaderboard (this device only):\n\n";
+    int shown = 0;
+    for (auto const& track : tracks) {
+        if (shown++ == 10) break;
+        report += fmt::format("<cg>{}.</c> {}  <cy>({} plays)</c>\n", shown, track.name, track.plays);
+    }
+    FLAlertLayer::create("Musictify Top Tracks", report.c_str(), "OK")->show();
 }
 
 void MusicPlayerPopup::refreshControls() {
