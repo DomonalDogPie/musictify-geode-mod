@@ -358,30 +358,33 @@ void MusicPlayerPopup::refreshList(std::string const& filter) {
 
         auto num = CCLabelBMFont::create(fmt::format("{:02}", idx + 1).c_str(), "chatFont.fnt");
         num->setAnchorPoint({0.f, 0.5f});
-        num->setScale(0.32f);
-        num->setPosition({4.f, y});
+        // Keep the number inside the visible viewport with a dedicated left gutter.
+        num->setScale(0.36f);
+        num->setPosition({12.f, y});
         num->setColor(isCurrent ? ccColor3B{30, 215, 96} : ccColor3B{120, 120, 120});
         m_listMenu->addChild(num);
 
+        constexpr float numberColumnW = 30.f;
+        constexpr float nameLeft = 42.f;
         float rightReserved = 62.f; // space for ? and X
-        float nameMaxW = std::max(60.f, width - 34.f - rightReserved);
+        float nameMaxW = std::max(48.f, width - nameLeft - rightReserved);
         std::string name = t.name;
-        // manual trim guard for very small widths
         auto nameLabel = CCLabelBMFont::create(name.c_str(), "bigFont.fnt");
         nameLabel->setAnchorPoint({0.f, 0.5f});
         nameLabel->setScale(0.28f);
-        nameLabel->setPosition({30.f, y});
+        nameLabel->setPosition({nameLeft, y});
         nameLabel->limitLabelWidth(nameMaxW, 0.28f, 0.1f);
         if (isCurrent) nameLabel->setColor({30, 215, 96});
         m_listMenu->addChild(nameLabel);
 
-        // clickable area to play
+        // Keep the play hit target to the right of the number column so it
+        // cannot cover or steal taps intended for the number/info controls.
         auto hit = CCMenuItemSpriteExtra::create(
-            CCLayerColor::create({0,0,0,0}, nameMaxW + 28.f, rowH - 2.f),
+            CCLayerColor::create({0,0,0,0}, nameMaxW, rowH - 2.f),
             this,
             menu_selector(MusicPlayerPopup::onPlayTrack)
         );
-        hit->setPosition({(nameMaxW + 28.f) / 2.f + 2.f, y});
+        hit->setPosition({nameLeft + nameMaxW / 2.f, y});
         hit->setTag(idx);
         m_listMenu->addChild(hit);
 
@@ -586,15 +589,50 @@ void MusicPlayerPopup::onDownload(CCObject*) {
 }
 
 void MusicPlayerPopup::onGuidelines(CCObject*) {
+    auto win = CCDirector::get()->getWinSize();
+    // Leave a safe margin on short Android screens; Popup supplies its own close control.
+    float popupW = std::clamp(win.width - 24.f, 260.f, 390.f);
+    float popupH = std::clamp(win.height - 24.f, 180.f, 290.f);
+    auto popup = SimplePopup::create(popupW, popupH, "Rules & Guidelines");
+    if (!popup) return;
+
+    auto cs = popup->m_mainLayer->getContentSize();
+    float innerW = std::max(180.f, cs.width - 32.f);
+    float scrollH = std::max(76.f, cs.height - 54.f);
+
     std::string rules =
-        "<cg>Musictify Rules & Guidelines</c>\n\n"
-        "<cy>1.</c> Only import/download music you own or have permission to use.\n"
-        "<cy>2.</c> This mod plays files from your device; it does not host or share music.\n"
-        "<cy>3.</c> Keep volume at a safe level.\n"
-        "<cy>4.</c> If a track won't play, make sure the file still exists and is a supported format (.mp3/.ogg/.wav/.m4a).\n"
-        "<cy>5.</c> Respect community and platform rules when using custom audio.\n\n"
-        "<cl>Made by DominalDogPie</c>\n<co>This mod was made by AI.</c>";
-    FLAlertLayer::create("Rules & Guidelines", rules.c_str(), "OK")->show();
+        "1. Import music you own or have permission to use.\n\n"
+        "2. Musictify plays files stored on your device; it does not host or share music.\n\n"
+        "3. Keep your volume at a comfortable, safe level.\n\n"
+        "4. If a track will not play, check that the file still exists and uses a supported format: MP3, OGG, WAV, M4A or FLAC.\n\n"
+        "5. Follow community and platform rules when using custom audio.\n\n"
+        "Made by DominalDogPie | This mod was made with AI assistance.";
+
+    auto scroll = geode::ScrollLayer::create({innerW, scrollH});
+    scroll->setPosition({(cs.width - innerW) / 2.f, 38.f});
+    popup->m_mainLayer->addChild(scroll);
+
+    auto label = CCLabelBMFont::create(rules.c_str(), "chatFont.fnt");
+    label->setAnchorPoint({0.f, 1.f});
+    label->setAlignment(kCCTextAlignmentLeft);
+    label->setWidth(innerW - 20.f);
+    label->setScale(0.42f);
+    label->setColor({225, 225, 225});
+
+    float textH = label->getContentSize().height * label->getScale() + 20.f;
+    float contentH = std::max(scrollH, textH);
+    scroll->m_contentLayer->setContentSize({innerW, contentH});
+    label->setPosition({10.f, contentH - 10.f});
+    scroll->m_contentLayer->addChild(label);
+    scroll->moveToTop();
+
+    auto hint = CCLabelBMFont::create("Scroll to read all guidelines", "chatFont.fnt");
+    hint->setScale(0.30f);
+    hint->setColor({150, 150, 150});
+    hint->setPosition({cs.width / 2.f, 22.f});
+    popup->m_mainLayer->addChild(hint);
+
+    popup->show();
 }
 
 void MusicPlayerPopup::onTrackInfo(CCObject* sender) {
