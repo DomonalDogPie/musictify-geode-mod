@@ -4,7 +4,7 @@ A Geometry Dash Geode music player with a draggable main-menu button, local play
 
 **Mod ID:** `dominaldogpie.musictify`  
 **Developer:** DomonalDogPie  
-**Version:** v2.1.0  
+**Version:** v2.2.0  
 **Targets:** Geometry Dash 2.2091 / Geode 6.0.0
 
 ## Features
@@ -17,6 +17,8 @@ A Geometry Dash Geode music player with a draggable main-menu button, local play
 - Search for community theme ideas in the browser.
 - Optional automatic playback when opening Musictify from the main menu (off by default).
 - Direct audio-file URL import; streaming services are not extracted or bypassed.
+- Animated Musictify loading screen with an equalizer-style motion and progress bar.
+- Smooth entrance animations for the player title, buttons and playlist rows.
 
 ## Android 64-bit build
 The GitHub Actions workflow builds Android32 and Android64 variants and combines the resulting Geode packages. A successful workflow run publishes a Musictify-geode artifact.
