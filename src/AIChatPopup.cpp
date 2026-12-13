@@ -9,6 +9,7 @@
 #include <fmt/format.h>
 #include <algorithm>
 #include <cmath>
+#include <cctype>
 
 using namespace geode::prelude;
 
@@ -18,6 +19,17 @@ static void showAINotice(std::string const& message, NotificationIcon icon) {
 }
 
 namespace {
+std::string trimWhitespace(std::string value) {
+    auto first = std::find_if_not(value.begin(), value.end(), [](unsigned char c) {
+        return std::isspace(c) != 0;
+    });
+    auto last = std::find_if_not(value.rbegin(), value.rend(), [](unsigned char c) {
+        return std::isspace(c) != 0;
+    }).base();
+    if (first >= last) return {};
+    return std::string(first, last);
+}
+
 std::string jsonEscape(std::string const& value) {
     std::string out;
     out.reserve(value.size() + 16);
@@ -215,10 +227,14 @@ void AIChatPopup::onGenerate(CCObject*) {
         return;
     }
 
-    auto prompt = m_promptInput->getString();
+    auto prompt = trimWhitespace(m_promptInput->getString());
 
     if (prompt.empty()) {
         setResponseText("Please describe what you want to build first.");
+        return;
+    }
+    if (prompt.size() > 4000) {
+        setResponseText("That message is too long. Please keep prompts under 4,000 characters.");
         return;
     }
 
