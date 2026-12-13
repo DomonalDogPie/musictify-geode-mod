@@ -225,6 +225,7 @@ void AIChatPopup::setResponseText(std::string const& text) {
 }
 
 void AIChatPopup::onSwitchAssistant(CCObject*) {
+    if (m_chatRequestInProgress || m_layoutRequestInProgress) return;
     m_nyjelsSelected = !m_nyjelsSelected;
     m_history.clear(); // Keep each assistant's conversation separate.
     auto label = m_nyjelsSelected ? "Nyjels AI  v" : "Rotedlodpo AI  v";
@@ -244,7 +245,7 @@ void AIChatPopup::onSwitchAssistant(CCObject*) {
 }
 
 void AIChatPopup::onGenerate(CCObject*) {
-    if (!m_promptInput || !m_resultLabel) return;
+    if (!m_promptInput || !m_resultLabel || m_chatRequestInProgress || m_layoutRequestInProgress) return;
 
     auto ownerToken = Mod::get()->getSettingValue<std::string>("nyjels-owner-token");
     if (m_nyjelsSelected && ownerToken.empty()) {
@@ -285,7 +286,9 @@ void AIChatPopup::onGenerate(CCObject*) {
     m_resultLabel->runAction(CCRepeatForever::create(CCSequence::create(
         CCFadeTo::create(0.45f, 145), CCFadeTo::create(0.45f, 255), nullptr
     )));
+    m_chatRequestInProgress = true;
     if (m_generateButton) m_generateButton->setEnabled(false);
+    if (m_applyButton) m_applyButton->setEnabled(false);
     auto assistantName = m_nyjelsSelected ? std::string("nyjels") : std::string("rotedlodpo");
     std::string requestBody = fmt::format(
         "{{\"assistant\":\"{}\",\"prompt\":\"{}\",\"history\":[",
@@ -309,7 +312,9 @@ void AIChatPopup::onGenerate(CCObject*) {
     m_aiRequest.spawn(
         request.post(backendURL),
         [this, prompt, assistantName](web::WebResponse response) {
+            m_chatRequestInProgress = false;
             if (m_generateButton) m_generateButton->setEnabled(true);
+            if (m_applyButton) m_applyButton->setEnabled(true);
             if (!m_resultLabel) return;
             m_resultLabel->stopAllActions();
             m_resultLabel->setOpacity(255);
@@ -351,7 +356,7 @@ void AIChatPopup::onSettings(CCObject*) {
 }
 
 void AIChatPopup::onApplyLayout(CCObject*) {
-    if (!m_editorLayer || !m_resultLabel || m_layoutRequestInProgress) return;
+    if (!m_editorLayer || !m_resultLabel || m_layoutRequestInProgress || m_chatRequestInProgress) return;
     auto prompt = trimWhitespace(m_promptInput ? m_promptInput->getString() : std::string{});
     if (prompt.empty()) {
         setResponseText("Describe the layout you want before placing it.");
@@ -376,6 +381,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
 
         m_layoutRequestInProgress = true;
         if (m_applyButton) m_applyButton->setEnabled(false);
+        if (m_generateButton) m_generateButton->setEnabled(false);
         setResponseText(m_nyjelsSelected ? "Nyjels AI is planning the layout, checking constraints, and preparing editor objects..." : "Rotedlodpo AI is designing the layout, checking gameplay space, and preparing editor objects...");
         std::string body = fmt::format(
             "{{\"assistant\":\"{}\",\"prompt\":\"{}\",\"history\":[",
@@ -398,6 +404,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
         m_aiRequest.spawn(request.post(backendURL + "/v1/layout"), [this](web::WebResponse response) {
             m_layoutRequestInProgress = false;
             if (m_applyButton) m_applyButton->setEnabled(true);
+            if (m_generateButton) m_generateButton->setEnabled(true);
             if (!m_resultLabel || !m_editorLayer) return;
             if (!response.ok()) {
                 setResponseText(fmt::format("AI layout request failed (HTTP {}).\n{}", response.code(),
