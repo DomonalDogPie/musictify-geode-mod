@@ -131,7 +131,8 @@ std::optional<TrackInfo> MusicManager::currentTrack() const {
     return m_tracks[m_index];
 }
 
-bool MusicManager::playFile(std::string const& path) {\n    if (m_gameplayBlocked) { m_status = "Music is disabled during gameplay and level testing."; return false; }
+bool MusicManager::playFile(std::string const& path) {
+    if (m_gameplayBlocked) { m_status = "Music is disabled during gameplay and level testing."; return false; }
     if (m_channel) {
         m_channel->stop();
         m_channel = nullptr;
@@ -198,7 +199,8 @@ void MusicManager::selectIndex(int index) {
     m_status = "Selected: " + m_tracks[m_index].name;
 }
 
-bool MusicManager::play() {\n    if (m_gameplayBlocked) { m_status = "Music is disabled during gameplay and level testing."; return false; }
+bool MusicManager::play() {
+    if (m_gameplayBlocked) { m_status = "Music is disabled during gameplay and level testing."; return false; }
     auto t = currentTrack();
     if (!t) {
         m_status = "No tracks. Use Files to import music.";
