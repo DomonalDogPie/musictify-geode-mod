@@ -77,3 +77,12 @@ The bearer-token check is a shared-secret gate, not a full identity provider. An
 After changing `backend/worker.js`, deploy the updated Worker using the Cloudflare dashboard or the adult-managed Wrangler workflow. Confirm the deployment by checking `/health`, then test a Rotedlodpo follow-up question to confirm session history works. The health endpoint alone cannot prove which source revision is deployed. After deploying these changes, test multi-turn chat and a layout follow-up with both assistants. The Worker selects a model per assistant. The Wrangler defaults are Gemini 3.8 Flash for Rotedlodpo and Gemini 4 Neon with XHIGH thinking for Nyjels. Gemini 4 model access may depend on project eligibility, region, quota, and billing. If the API key cannot access Gemini 4 Neon, Nyjels requests will fail until an eligible model is configured. Update the deployed Cloudflare `GEMINI_NYJELS_MODEL` variable and redeploy the Worker.
 
 An eligible adult/project administrator should review hosting/provider terms and manage provider accounts and billing. Free-tier quotas and model availability can change.
+
+
+## AI-generated decoration and effect behavior
+
+The `/v1/layout` endpoint returns a validated editor layout containing native decoration objects and one to three alpha-fade triggers. The client assigns generated decoration objects to a newly reserved group and configures each alpha trigger to target only that group.
+
+The Worker reserves a response slot for a fallback alpha trigger when the model omits one. It never replaces a generated decoration object to make room for that trigger. Layouts are bounded to 120 objects and use unique grid cells within the supported 24-by-12 layout.
+
+The `effects` array contains manual effect blueprints. These are suggestions for a creator to configure in the Geometry Dash editor; they are not automatically placed triggers. At present, alpha fade is the only effect trigger automatically configured by the mod. Do not interpret suggestions for pulse, color, movement, camera, or particle effects as implemented automatic placement.
