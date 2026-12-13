@@ -5,6 +5,9 @@
 #include <Geode/Geode.hpp>
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/web.hpp>
+#include <string>
+#include <utility>
+#include <vector>
 
 class LevelEditorLayer;
 
@@ -23,6 +26,7 @@ protected:
     LevelEditorLayer* m_editorLayer = nullptr;
     geode::async::TaskHolder<geode::utils::web::WebResponse> m_aiRequest;
     bool m_nyjelsSelected = false;
+    std::vector<std::pair<std::string, std::string>> m_history;
 
 public:
     static AIChatPopup* create(LevelEditorLayer* editorLayer = nullptr);
