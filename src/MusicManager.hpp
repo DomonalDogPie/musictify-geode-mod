@@ -32,7 +32,10 @@ public:
     void togglePlayStop();
     void next();
     void prev();
-    void enforcePlaying(); // keep GD music paused while custom track is active\n    void setGameplayBlocked(bool blocked);\n    void maybeAutoPlay();\n    bool isGameplayBlocked() const { return m_gameplayBlocked; }
+    void enforcePlaying(); // keep GD music paused while custom track is active
+    void setGameplayBlocked(bool blocked);
+    void maybeAutoPlay();
+    bool isGameplayBlocked() const { return m_gameplayBlocked; }
 
     std::optional<TrackInfo> currentTrack() const;
 
@@ -44,7 +47,8 @@ private:
 
     std::vector<TrackInfo> m_tracks;
     int m_index = 0;
-    bool m_playing = false;\n    bool m_gameplayBlocked = false;
+    bool m_playing = false;
+    bool m_gameplayBlocked = false;
     std::string m_status;
     FMOD::Channel* m_channel = nullptr;
     FMOD::Sound* m_sound = nullptr;
