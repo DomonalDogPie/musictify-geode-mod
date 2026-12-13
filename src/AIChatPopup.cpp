@@ -507,10 +507,10 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                 return value.isOk() ? value.unwrap() : std::string(fallback);
             };
             auto message = fmt::format(
-                "AI layout placement finished.\\nStyle: {}\\nPalette: {}\\n{}\\n\\nCreated {} of {} requested basic blocks. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
+                "AI layout placement finished.\nStyle: {}\nPalette: {}\n{}\n\nCreated {} of {} requested basic blocks. Check the editor before continuing; use the editor's normal undo controls if you want to revert.",
                 getText("style", "Custom"), getText("palette", "Custom"), getText("summary", "Layout ready."), placed, positions.size()
             );
-            message += "\\n\\nEFFECT BLUEPRINT (manual editor setup)";
+            message += "\n\nEFFECT BLUEPRINT (manual editor setup)";
             if (root.contains("effects") && root["effects"].isArray()) {
                 auto effectsResult = root["effects"].asArray();
                 if (effectsResult.isOk()) {
@@ -520,14 +520,14 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                         if (!effectText.isOk() || effectCount >= 5) continue;
                         auto value = effectText.unwrap();
                         if (value.size() > 120) value.resize(120);
-                        message += "\\n- " + value;
+                        message += "\n- " + value;
                         ++effectCount;
                     }
                 }
             }
-            message += "\\nThese are effect setup suggestions; this build does not automatically create effect triggers.";
+            message += "\nThese are effect setup suggestions; this build does not automatically create effect triggers.";
             if (static_cast<size_t>(placed) != positions.size()) {
-                message += "\\nSome blocks could not be created; review the partial layout.";
+                message += "\nSome blocks could not be created; review the partial layout.";
             }
             setResponseText(message);
             showAINotice(fmt::format("AI placed {} editor blocks", placed), NotificationIcon::Success);
@@ -584,7 +584,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
     }
     auto message = fmt::format("Placed {} of {} basic offline blocks for the {} layout. Check the editor before continuing; use the editor's normal undo controls if you want to revert.", placed, plan.cells.size(), plan.style);
     if (static_cast<size_t>(placed) != plan.cells.size()) {
-        message += "\\nSome blocks could not be created; review the partial layout.";
+        message += "\nSome blocks could not be created; review the partial layout.";
     }
     setResponseText(message);
     showAINotice(fmt::format("Offline layout placed: {} blocks", placed), NotificationIcon::Success);
