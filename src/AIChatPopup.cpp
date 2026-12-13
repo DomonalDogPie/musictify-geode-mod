@@ -127,6 +127,19 @@ void AIChatPopup::onGenerate(CCObject*) {
     if (!m_promptInput || !m_resultLabel) return;
 
     auto prompt = m_promptInput->getString();
+
+    // Nyjels phrase is a menu shortcut only, never proof of account ownership.
+    // Owner verification must be performed by the trusted backend before access.
+    if (prompt == "nyjelsaiismenyjel") {
+        m_resultLabel->setString(
+            "NYJELS AI\nPhrase recognized. Owner access is still locked until secure "
+            "account verification is configured on the backend. This phrase is only "
+            "a shortcut, not a password or proof of ownership."
+        );
+        m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
+        return;
+    }
+
     if (prompt.empty()) {
         m_resultLabel->setString("Please describe what you want to build first.");
         return;
