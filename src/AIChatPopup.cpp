@@ -12,7 +12,6 @@
 #include <cmath>
 #include <cctype>
 #include <set>
-#include <unordered_set>
 
 using namespace geode::prelude;
 
@@ -538,7 +537,7 @@ void AIChatPopup::onApplyLayout(CCObject*) {
 
             // Reserve a group ID that is unused anywhere in the current level.
             // This prevents generated fade effects from affecting pre-existing objects.
-            std::unordered_set<int> usedGroupIDs;
+            std::set<int> usedGroupIDs;
             for (unsigned int i = 0; i < m_editorLayer->m_objects->count(); ++i) {
                 auto existing = typeinfo_cast<GameObject*>(m_editorLayer->m_objects->objectAtIndex(i));
                 if (!existing) continue;
@@ -546,8 +545,11 @@ void AIChatPopup::onApplyLayout(CCObject*) {
                     usedGroupIDs.insert(existing->getGroupID(groupIndex));
                 }
             }
-            int decorationGroupID = m_editorLayer->getNextFreeGroupID(usedGroupIDs);
-            if (decorationGroupID <= 0) {
+            int decorationGroupID = 1;
+            while (decorationGroupID <= 9999 && usedGroupIDs.count(decorationGroupID)) {
+                ++decorationGroupID;
+            }
+            if (decorationGroupID > 9999) {
                 setResponseText("The editor could not reserve a safe group ID for the generated effects. Nothing was placed.");
                 return;
             }
