@@ -4,6 +4,8 @@
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/Geode.hpp>
 
+namespace alpha::ui { class AdvancedScrollLayer; }
+
 class MusicPlayerPopup : public geode::Popup {
 protected:
     bool init() override;
@@ -23,12 +25,13 @@ protected:
     void onRemoveTrack(cocos2d::CCObject* sender);
     void onSearch(cocos2d::CCObject*);
     void onDownload(cocos2d::CCObject*);
+    void onSettings(cocos2d::CCObject*);
 
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
     cocos2d::CCLabelBMFont* m_nowLabel = nullptr;
     cocos2d::CCLabelBMFont* m_subLabel = nullptr;
     cocos2d::CCMenu* m_listMenu = nullptr;
-    geode::ScrollLayer* m_scroll = nullptr;
+    alpha::ui::AdvancedScrollLayer* m_scroll = nullptr;
     CCMenuItemSpriteExtra* m_playStopBtn = nullptr;
     geode::TextInput* m_searchInput = nullptr;
     std::string m_filter;

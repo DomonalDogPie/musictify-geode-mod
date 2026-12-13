@@ -58,9 +58,85 @@ class $modify(MyMenuLayer, MenuLayer) {
         return true;
     }
 
-    void onMusictify(CCObject*) {
+    void openMusictifyAfterLoading() {
+        if (auto overlay = this->getChildByID("musictify-loading")) {
+            overlay->removeFromParentAndCleanup(true);
+        }
         auto popup = MusicPlayerPopup::create();
         if (popup) popup->show();
+    }
+
+    void onMusictify(CCObject*) {
+        // Avoid stacking multiple loading screens if the button is tapped repeatedly.
+        if (this->getChildByID("musictify-loading")) return;
+
+        auto win = CCDirector::get()->getWinSize();
+        auto overlay = CCLayerColor::create({8, 10, 18, 248}, win.width, win.height);
+        if (!overlay) {
+            openMusictifyAfterLoading();
+            return;
+        }
+        overlay->setPosition({0.f, 0.f});
+        overlay->setID("musictify-loading");
+        this->addChild(overlay, 9999);
+
+        auto glow = CCLayerColor::create({35, 145, 235, 255}, 54.f, 3.f);
+        glow->setPosition({win.width / 2.f - 27.f, win.height / 2.f + 37.f});
+        overlay->addChild(glow);
+
+        auto note = CCLabelBMFont::create("\xE2\x99\xAA", "bigFont.fnt");
+        note->setScale(1.55f);
+        note->setColor({80, 175, 255});
+        note->setPosition({win.width / 2.f, win.height / 2.f + 4.f});
+        overlay->addChild(note);
+        note->runAction(CCRepeatForever::create(CCSequence::create(
+            CCScaleTo::create(0.38f, 1.68f),
+            CCScaleTo::create(0.38f, 1.48f),
+            nullptr
+        )));
+
+        auto title = CCLabelBMFont::create("MUSICTIFY", "goldFont.fnt");
+        title->setScale(0.72f);
+        title->setColor({235, 240, 250});
+        title->setPosition({win.width / 2.f, win.height / 2.f - 28.f});
+        overlay->addChild(title);
+
+        auto subtitle = CCLabelBMFont::create("Preparing your music space...", "chatFont.fnt");
+        subtitle->setScale(0.42f);
+        subtitle->setColor({155, 170, 190});
+        subtitle->setPosition({win.width / 2.f, win.height / 2.f - 52.f});
+        overlay->addChild(subtitle);
+
+        auto track = CCLayerColor::create({38, 46, 60, 255}, 180.f, 4.f);
+        track->setPosition({win.width / 2.f - 90.f, win.height / 2.f - 72.f});
+        overlay->addChild(track);
+
+        auto fill = CCLayerColor::create({75, 175, 255, 255}, 180.f, 4.f);
+        fill->setAnchorPoint({0.f, 0.5f});
+        fill->setPosition({win.width / 2.f - 90.f, win.height / 2.f - 72.f});
+        fill->setScaleX(0.02f);
+        overlay->addChild(fill);
+        fill->runAction(CCEaseSineInOut::create(CCScaleTo::create(0.78f, 1.f, 1.f)));
+
+        // Small equalizer bars add motion without expensive particle effects.
+        for (int i = 0; i < 3; ++i) {
+            auto bar = CCLayerColor::create({75, 175, 255, 230}, 5.f, 12.f);
+            bar->setAnchorPoint({0.5f, 0.f});
+            bar->setPosition({win.width / 2.f + (i - 1) * 12.f, win.height / 2.f + 56.f});
+            overlay->addChild(bar);
+            bar->runAction(CCRepeatForever::create(CCSequence::create(
+                CCDelayTime::create(i * 0.09f),
+                CCScaleTo::create(0.18f, 1.f, 1.65f),
+                CCScaleTo::create(0.18f, 1.f, 0.72f),
+                nullptr
+            )));
+        }
+
+        overlay->runAction(CCSequence::create(
+            CCDelayTime::create(0.85f),
+            CCCallFunc::create(this, callfunc_selector(MyMenuLayer::openMusictifyAfterLoading)),
+            nullptr
+        ));
     }
 };
 
@@ -68,12 +144,8 @@ class $modify(MyPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
-        // Add floating button to UI layer so it stays on screen (not affected by camera).
-        if (m_uiLayer) {
-            FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
-        } else {
-            FloatingMusicButton::ensureInParent(this, 1000);
-        }
+        // Never allow custom music to continue into gameplay or level testing.
+        MusicManager::get().stop();
 
         return true;
     }
@@ -82,8 +154,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 class $modify(MyPauseLayer, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
-        // Add the floating button on pause screen too so user can control music while paused.
-        FloatingMusicButton::ensureInParent(this, 1000);
+        // Keep the player unavailable in gameplay, including the pause screen.
     }
 };
 
@@ -91,12 +162,8 @@ class $modify(MyLevelEditorLayer, LevelEditorLayer) {
     bool init(GJGameLevel* level, bool p1) {
         if (!LevelEditorLayer::init(level, p1)) return false;
 
-        // Add floating button to editor UI.
-        if (m_uiLayer) {
-            FloatingMusicButton::ensureInParent(m_uiLayer, 1000);
-        } else {
-            FloatingMusicButton::ensureInParent(this, 1000);
-        }
+        // Level editor / test mode must not start or continue custom music.
+        MusicManager::get().stop();
         return true;
     }
 };
