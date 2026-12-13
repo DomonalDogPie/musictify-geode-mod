@@ -143,9 +143,11 @@ protected:
                 }
                 auto folder = Mod::get()->getSaveDir() / "theme-backgrounds";
                 std::error_code ec;
-                std::filesystem::create_directories(folder, ec);
+                auto nativeFolder = std::filesystem::path(folder.string());
+                std::filesystem::create_directories(nativeFolder, ec);
                 auto destination = folder / ("custom-background" + ext);
-                std::filesystem::copy_file(source, destination, std::filesystem::copy_options::overwrite_existing, ec);
+                auto nativeDestination = std::filesystem::path(destination.string());
+                std::filesystem::copy_file(source, nativeDestination, std::filesystem::copy_options::overwrite_existing, ec);
                 if (ec) {
                     FLAlertLayer::create("Musictify", "Could not copy that image into Musictify's save folder.", "OK")->show();
                     return;
