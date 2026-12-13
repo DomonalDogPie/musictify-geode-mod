@@ -60,15 +60,15 @@ bool AIChatPopup::init() {
     bg->setPosition({6.f, 6.f});
     m_mainLayer->addChild(bg, -1);
 
-    auto title = CCLabelBMFont::create("MUSICTIFY AI BUILDER", "goldFont.fnt");
+    auto title = CCLabelBMFont::create("MUSICTIFY AI", "goldFont.fnt");
     title->setScale(0.58f);
     title->setColor({90, 175, 255});
     title->setPosition({size.width / 2.f, size.height - 25.f});
     m_mainLayer->addChild(title);
 
     auto subtitleText = m_editorLayer
-        ? "Rotedlodpo AI - editor building assistant"
-        : "Rotedlodpo AI - building assistant";
+        ? "Rotedlodpo AI  |  Editor building assistant"
+        : "Rotedlodpo AI  |  Building assistant";
     auto subtitle = CCLabelBMFont::create(subtitleText, "chatFont.fnt");
     subtitle->setScale(0.36f);
     subtitle->setColor({165, 175, 190});
@@ -105,6 +105,13 @@ bool AIChatPopup::init() {
     auto menu = CCMenu::create();
     menu->setPosition({0.f, 0.f});
     m_mainLayer->addChild(menu);
+
+    // Keep the settings control in the header so it is easy to find on mobile.
+    auto settingsSprite = ButtonSprite::create("Settings", "bigFont.fnt", "GJ_button_05.png", 0.65f);
+    settingsSprite->setScale(0.34f);
+    auto settingsButton = CCMenuItemSpriteExtra::create(settingsSprite, this, menu_selector(AIChatPopup::onSettings));
+    settingsButton->setPosition({size.width - 48.f, size.height - 25.f});
+    menu->addChild(settingsButton);
 
     auto generateSprite = ButtonSprite::create("Generate", "bigFont.fnt", "GJ_button_01.png", 0.8f);
     generateSprite->setScale(0.55f);
@@ -188,6 +195,19 @@ void AIChatPopup::onGenerate(CCObject*) {
             m_resultLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 42.f, 0.40f, 0.1f);
         }
     );
+}
+
+void AIChatPopup::onSettings(CCObject*) {
+    auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
+    std::string message;
+    if (backendURL.empty()) {
+        message = "AI backend: Not configured\\n\\nThe builder will use its offline preview. An HTTPS backend URL can be set in Geode's Musictify mod settings.";
+    } else if (backendURL.rfind("https://", 0) == 0) {
+        message = "AI backend: URL configured\\n\\nThe connection is checked when you press Generate. Your API key should stay private on the backend and must never be placed in the mod.";
+    } else {
+        message = "AI backend: Invalid URL\\n\\nFor safety, the backend address must begin with https://.";
+    }
+    FLAlertLayer::create("Musictify AI Settings", message.c_str(), "OK")->show();
 }
 
 void AIChatPopup::onApplyLayout(CCObject*) {
