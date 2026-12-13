@@ -108,7 +108,7 @@ export default {
         "Return only the schema requested. Coordinates are grid cells, x 0..23 and y 0..11.",
         "Use 1..120 unique cells. Keep the central gameplay corridor mostly open.",
         "The mod will place these as ordinary basic block objects; do not claim triggers, colors, or effects are created.",
-        "Choose a concise style, palette, and layout description."
+        "Choose a concise style, palette, and layout description. Also return 2..5 original visual effect ideas that fit the requested style, such as glow accents, pulse timing, color transitions, parallax layers, particles, or camera emphasis. These are editor setup recommendations only, not placed triggers."
       ].join(" ");
       let layoutResponse;
       try {
@@ -129,6 +129,12 @@ export default {
                   palette: { type: "STRING" },
                   layout: { type: "STRING" },
                   summary: { type: "STRING" },
+                  effects: {
+                    type: "ARRAY",
+                    minItems: 2,
+                    maxItems: 5,
+                    items: { type: "STRING" }
+                  },
                   cells: {
                     type: "ARRAY",
                     minItems: 1,
@@ -143,7 +149,7 @@ export default {
                     }
                   }
                 },
-                required: ["style", "palette", "layout", "summary", "cells"]
+                required: ["style", "palette", "layout", "summary", "effects", "cells"]
               }
             }
           })
@@ -183,6 +189,9 @@ export default {
         palette: String(generated.palette || "Custom palette").slice(0, 160),
         layout: String(generated.layout || "Grid decoration").slice(0, 160),
         summary: String(generated.summary || "AI layout ready for editor placement.").slice(0, 300),
+        effects: Array.isArray(generated.effects)
+          ? generated.effects.filter(item => typeof item === "string").slice(0, 5).map(item => item.slice(0, 120))
+          : ["Add subtle glow accents", "Use a slow color pulse", "Keep the gameplay route clear"],
         cells
       }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" } });
     }
