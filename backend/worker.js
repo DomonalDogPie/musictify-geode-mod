@@ -98,6 +98,9 @@ export default {
       return reply("Backend not configured. Set GEMINI_API_KEY as a private Worker secret and GEMINI_MODEL as a Worker variable.", 503);
     }
 
+    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(env.GEMINI_MODEL) + ":generateContent";
+
     // Structured layout endpoint: return editor-safe grid cells, never executable code.
     if (url.pathname === "/v1/layout") {
       const layoutPrompt = [
@@ -204,9 +207,6 @@ export default {
 
     const contents = recentContents.reverse();
     contents.push({ role: "user", parts: [{ text: prompt }] });
-
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" +
-      encodeURIComponent(env.GEMINI_MODEL) + ":generateContent";
 
     let upstream;
     try {
