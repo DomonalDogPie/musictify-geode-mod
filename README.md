@@ -4,7 +4,7 @@ A Geometry Dash Geode mod that adds a music player with a floating button.
 
 **Mod ID:** `dominaldogpie.musictify`  
 **Developer:** DominalDogPie  
-**Version:** 1.1.1
+**Version:** 2.0.4
 
 ## What it does
 - Adds a circular **♪** button on the Geometry Dash main menu.
@@ -15,10 +15,13 @@ A Geometry Dash Geode mod that adds a music player with a floating button.
   - Playlist (1–100 tracks) with a **?** button per track to view file info
   - **!** button for rules/guidelines
   - Built-in **X** close button (top corner)
-- Saves your playlist between sessions.
+- Saves your playlist and per-track play counts between sessions.
+- Six saved color palettes and a local Top Tracks leaderboard.
 
 ## Build (to get a .geode file)
 This is a Geode mod source project. To build it you need the [Geode SDK](https://docs.geode-sdk.org/getting-started/) installed.
+
+Current development work is on the `dev/v3.0.0` branch. The published metadata remains v2.0.4 until the major update is complete and merged.
 
 ### Mobile (Android) note
 I can only provide the **source code** from here (no Android/Geode build toolchain in this environment). To use it on mobile you need a compiled Android `.geode` built for **Geometry Dash 2.2091** / Geode 4.x.
