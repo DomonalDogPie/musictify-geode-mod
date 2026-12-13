@@ -122,6 +122,74 @@ DecorationPlan OfflineBuilder::generate(std::string const& prompt) {
             "#..#.#..#",
             "#########"
         });
+    } else if (has(request, "underwater") || has(request, "ocean") || has(request, "sea")) {
+        plan.style = "Underwater";
+        plan.palette = "Deep teal, ocean blue, aqua, and pearl white";
+        plan.layout = "A coral-like arch framing an open center";
+        plan.suggestions = {
+            "Use curved-looking stepped silhouettes to suggest coral and reefs.",
+            "Layer teal and blue shades to create depth.",
+            "Keep the center lane open and use bubbles as sparse accents."
+        };
+        parsePattern(plan, {
+            "..##...##",
+            ".#..#.#..",
+            "#.......#",
+            ".#.....#.",
+            "..#...#..",
+            "###...###"
+        });
+    } else if (has(request, "castle") || has(request, "medieval") || has(request, "fortress")) {
+        plan.style = "Castle";
+        plan.palette = "Stone gray, midnight blue, gold, and muted red";
+        plan.layout = "A symmetrical battlement with two towers";
+        plan.suggestions = {
+            "Build a strong silhouette with towers and stepped battlements.",
+            "Use gold sparingly for windows or important details.",
+            "Vary tower heights between sections to avoid repetition."
+        };
+        parsePattern(plan, {
+            "#..###..#",
+            "#..#.#..#",
+            "#########",
+            "##.....##",
+            "##.....##",
+            "#########"
+        });
+    } else if (has(request, "machine") || has(request, "mechanical") || has(request, "factory")) {
+        plan.style = "Mechanical";
+        plan.palette = "Gunmetal gray, steel blue, orange, and white";
+        plan.layout = "A layered industrial frame with central supports";
+        plan.suggestions = {
+            "Repeat rectangular forms to create an engineered look.",
+            "Use orange as a warning accent rather than a full fill.",
+            "Keep moving hazards visually distinct from decoration."
+        };
+        parsePattern(plan, {
+            "#########",
+            "#..#.#..#",
+            "#..#.#..#",
+            "#########",
+            "..#...#..",
+            "#########"
+        });
+    } else if (has(request, "haunted") || has(request, "horror") || has(request, "spooky")) {
+        plan.style = "Haunted";
+        plan.palette = "Charcoal, muted violet, ghostly cyan, and pale gray";
+        plan.layout = "An uneven broken arch with a clear central passage";
+        plan.suggestions = {
+            "Use asymmetry and broken silhouettes to create an eerie mood.",
+            "Reserve pale accents for focal points.",
+            "Keep gameplay hazards readable against the dark background."
+        };
+        parsePattern(plan, {
+            "#.......#",
+            "##.....#.",
+            ".#.....##",
+            "..#...#..",
+            "...#.#...",
+            "##.....##"
+        });
     } else {
         plan.style = "Custom";
         plan.palette = "Choose one dark base and two accent colors";
