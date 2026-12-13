@@ -193,7 +193,7 @@ void AIChatPopup::onSwitchAssistant(CCObject*) {
 
     if (m_nyjelsSelected) {
         setResponseText(
-            "NYJELS AI\\n\\nAdvanced owner assistant: planning, creative work, coding explanations, debugging, learning, and Geometry Dash help. "
+            "NYJELS AI\n\nAdvanced owner assistant: planning, creative work, coding explanations, debugging, learning, and Geometry Dash help. "
             "Configure the private owner token in Musictify settings and the matching Worker secret to use it."
         );
         showAINotice("Nyjels AI selected — owner token required", NotificationIcon::Info);
@@ -225,10 +225,10 @@ void AIChatPopup::onGenerate(CCObject*) {
     auto backendURL = Mod::get()->getSettingValue<std::string>("ai-backend-url");
     if (backendURL.empty()) {
         auto plan = musictify::ai::OfflineBuilder::generate(prompt);
-        std::string result = "OFFLINE PREVIEW (not connected to real AI)\\n";
-        result += fmt::format("Style: {}\\nPalette: {}\\nLayout: {}\\n\\n", plan.style, plan.palette, plan.layout);
+        std::string result = "OFFLINE PREVIEW (not connected to real AI)\n";
+        result += fmt::format("Style: {}\nPalette: {}\nLayout: {}\n\n", plan.style, plan.palette, plan.layout);
         for (auto const& suggestion : plan.suggestions) result += "- " + suggestion + "\\n";
-        result += fmt::format("\\n{}\\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
+        result += fmt::format("\n{}\nBasic blocks in preview: {}", plan.summary, plan.cells.size());
         setResponseText(result.c_str());
         showAINotice("Offline building preview generated", NotificationIcon::Success);
         return;
@@ -276,7 +276,7 @@ void AIChatPopup::onGenerate(CCObject*) {
 
             auto result = response.string().unwrapOr("The server returned an unreadable response.");
             if (!response.ok()) {
-                result = fmt::format("AI connection error (HTTP {}).\\n{}", response.code(), result);
+                result = fmt::format("AI connection error (HTTP {}).\n{}", response.code(), result);
                 showAINotice("AI request failed", NotificationIcon::Error);
             } else {
                 m_history.emplace_back("user", prompt);
